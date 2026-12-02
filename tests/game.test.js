@@ -47,3 +47,54 @@ test("guesses are cleaned and capped", () => {
   assert.strictEqual(cleanGuess("x".repeat(81)), null);
   assert.strictEqual(cleanGuess({ $gt: "" }), null);
 });
+
+test("puzzle days are dated, in order, with no gaps", () => {
+  const { DAYS, START, isoDay } = require("../api/_lib/game");
+  assert.strictEqual(DAYS[0].date, new Date(START).toISOString().slice(0, 10));
+  DAYS.forEach((d, i) => assert.strictEqual(d.date, isoDay(i), `day ${i + 1} should be ${isoDay(i)}, found ${d.date}`));
+});
+
+test("every prompt is well formed and has a deep cut", () => {
+  const bad = [];
+  PUZZLES.forEach((day, d) => day.forEach((p) => {
+    const where = `day ${d + 1} "${p.q}"`;
+    if (typeof p.q !== "string" || !p.q || typeof p.src !== "string" || !p.src) bad.push(where + ": needs q and src");
+    if (!Array.isArray(p.a) || p.a.length < 5) bad.push(where + ": needs at least 5 answers");
+    if (!p.a.some((e) => e[0] <= 1)) bad.push(where + ": needs an easy (tier 0 or 1) answer");
+    if (!p.a.some((e) => e[0] >= 3)) bad.push(where + ": needs a Signed Copy or First Edition answer");
+    p.a.forEach((e) => e.slice(1).forEach((s) => {
+      if (typeof s !== "string" || !s.trim() || s.length > 80 || /[<>\u0000-\u001f]/.test(s)) bad.push(where + `: bad spelling ${JSON.stringify(s)}`);
+    }));
+  }));
+  assert.deepStrictEqual(bad, []);
+});
+
+test("no prompt repeats within 90 days", () => {
+  const seen = new Map(), bad = [];
+  PUZZLES.forEach((day, d) => day.forEach((p) => {
+    const k = p.q.toLowerCase().trim();
+    if (seen.has(k) && d - seen.get(k) < 90) bad.push(`"${p.q}" on day ${seen.get(k) + 1} and day ${d + 1}`);
+    seen.set(k, d);
+  }));
+  assert.deepStrictEqual(bad, []);
+});
+
+test("matching on the new days", () => {
+  const { DAYS, puzzleFor } = require("../api/_lib/game");
+  const find = (q) => { for (const d of PUZZLES) for (const p of d) if (p.q === q) return p; throw new Error(q); };
+  const name = (p, g) => { const i = match(p, g); return i >= 0 ? p.a[i][1] : i; };
+  assert.strictEqual(name(find("Name a character in Fahrenheit 451"), "Montag"), "Guy Montag");
+  assert.strictEqual(name(find("Name a character in Les Misérables"), "Thenardier"), "Monsieur Thenardier");
+  assert.strictEqual(name(find("Name a character in Les Misérables"), "Thénardier"), "Monsieur Thenardier");
+  assert.strictEqual(name(find("Name a character in A Tale of Two Cities"), "Defarge"), -2);
+  assert.strictEqual(name(find("Name a character in Anna Karenina"), "Vronsky"), "Alexei Vronsky");
+  assert.strictEqual(name(find("Name a character in Anna Karenina"), "Alexei"), -2);
+  assert.strictEqual(name(find("Name a novel by Thomas Hardy"), "Far from the Maddening Crowd"), "Far from the Madding Crowd");
+  assert.strictEqual(name(find("Name a novel by Jules Verne"), "20,000 Leagues Under the Sea"), "Twenty Thousand Leagues Under the Sea");
+  assert.strictEqual(name(find("Name a book by George Orwell"), "1984"), "Nineteen Eighty-Four");
+  assert.strictEqual(name(find("Name a play by Oscar Wilde"), "The Importance of Being Ernest"), "The Importance of Being Earnest");
+  assert.strictEqual(name(find("Name a book by Virginia Woolf"), "Dalloway"), "Mrs Dalloway");
+  // a date past the last written day still gets a puzzle
+  assert.ok(Array.isArray(puzzleFor(DAYS.length + 400)) && puzzleFor(DAYS.length + 400).length === 5);
+  assert.strictEqual(puzzleFor(7), DAYS[7].prompts);
+});

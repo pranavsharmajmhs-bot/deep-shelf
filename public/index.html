@@ -25,12 +25,17 @@
   <main>
     <!-- intro -->
     <section class="screen" id="s-intro">
-      <h1 class="title">Deep<br>Shelf</h1>
-      <p class="tag">How deep into the stacks can you go?</p>
-      <div class="box intro-box">
-        <p class="rules">Five prompts about classic books. Any right answer counts, but <b>the rarer your answer, the deeper you sink</b>. 30 seconds each, one try a day.</p>
-        <ul class="tiers" id="tier-list"></ul>
-        <button class="btn gold wide" id="start" disabled>Loading today's shelf&hellip;</button>
+      <div class="intro">
+        <h1 class="title" aria-label="Deep Shelf">
+          <span class="ln" aria-hidden="true"><i>D</i><i>e</i><i>e</i><i>p</i></span>
+          <span class="ln" aria-hidden="true"><i>S</i><i>h</i><i>e</i><i>l</i><i>f</i></span>
+        </h1>
+        <p class="tag">5 prompts, 20 seconds each.<br>Rarer answers get a better copy.</p>
+        <div class="copies" aria-hidden="true">
+          <div class="books" id="books"></div>
+          <div class="names"><span class="t0c">Paperback</span><span class="t1c">Library Copy</span><span class="t2c">Hardcover</span><span class="t3c">Signed Copy</span><span class="t4c">First Edition</span></div>
+        </div>
+        <button class="btn gold big" id="start" disabled>Opening the library</button>
         <p class="meta" id="intro-meta"></p>
       </div>
     </section>
@@ -76,7 +81,7 @@
       <div class="share-row">
         <button class="btn gold wide" id="share" type="button">Share result</button>
       </div>
-      <p class="next-in" id="next-in"></p>
+      <p class="next-in"><span class="glass" id="glass"></span><span id="next-in"></span></p>
       <div class="box passage" id="passage"></div>
     </section>
 

@@ -1,6 +1,12 @@
 // Shared server logic: which puzzle is live, answer matching, and safe request handling.
 // Nothing in api/_lib is exposed as an endpoint (Vercel skips files that start with "_").
-const PUZZLES = require("./puzzles");
+// puzzles.json is a list of {date, prompts}. Each prompt is {q, src, people?, a}, and each
+// answer is [tier, "Display name", ...other accepted spellings]. Tiers run from 0 (Paperback,
+// the answer most people give) to 4 (First Edition, the rarest). people: true lets a unique
+// first or last name count. See README.md for how new days are added.
+const DAYS = require("./puzzles.json");
+const PUZZLES = DAYS.map((d) => d.prompts);
+const BY_DATE = new Map(DAYS.map((d) => [d.date, d.prompts]));
 
 const START = Date.UTC(2026, 11, 1); // puzzle No. 1 is December 1, 2026
 const DAY = 86400000;
@@ -29,10 +35,14 @@ function dayIndex(dateStr) {
   if (idx < 0 || idx > latest) return null;
   return idx;
 }
-const puzzleFor = (idx) => PUZZLES[idx % PUZZLES.length];
+const isoDay = (idx) => new Date(START + idx * DAY).toISOString().slice(0, 10);
+// The puzzle written for that date. If the supply ever runs dry, an older day is
+// reused so the game never goes dark.
+const puzzleFor = (idx) => BY_DATE.get(isoDay(idx)) || PUZZLES[idx % PUZZLES.length];
 
 // ---------- matching ----------
-const STOP = new Set(["the","a","an","of","and","in","mr","mrs","miss","ms","dr","sir","de","la","le","von","van","young","old","little","great","lord","lady","king","queen","prince","count","captain","father","aunt","uncle","reverend","professor","governor","colonel","judge","sister","master","mistress","ghost","christmas"]);
+const STOP = new Set(["the","a","an","of","and","in","mr","mrs","miss","ms","dr","sir","de","la","le","von","van","young","old","little","great","lord","lady","king","queen","prince","count","captain","father","aunt","uncle","reverend","professor","governor","colonel","judge","sister","master","mistress","ghost","christmas",
+  "madame","monsieur","mademoiselle","duke","duchess","earl","baron","countess","princess","inspector","bishop","abbe","doctor","admiral","nurse"]);
 const HON = /^(mr|mrs|miss|ms|dr|sir) /;
 
 function norm(s) {
@@ -142,4 +152,4 @@ function cleanGuess(g) {
   return s;
 }
 
-module.exports = { PUZZLES, TIERS, MAX_GUESS, dayIndex, puzzleFor, norm, match, buildIndex, send, readJson, rateLimited, cleanGuess };
+module.exports = { DAYS, PUZZLES, START, isoDay, TIERS, MAX_GUESS, dayIndex, puzzleFor, norm, match, buildIndex, send, readJson, rateLimited, cleanGuess };

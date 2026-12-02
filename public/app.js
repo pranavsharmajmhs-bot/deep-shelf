@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   const NAME = "Deep Shelf";
-  const SECONDS = 30;
+  const SECONDS = 20;
   const TIERS = [
     { name: "Paperback", pts: 10, blurb: "The answer everyone gives", emoji: "\u{1F4D9}" },
     { name: "Library Copy", pts: 25, blurb: "Well known", emoji: "\u{1F4D7}" },
@@ -26,11 +26,15 @@
   const tierOf = (r) => (r && r.tier != null ? TIERS[r.tier] : MISS);
   const iconKey = (r) => (r && r.tier != null ? r.tier : "miss");
   const ICON = {};
-  function icon(key) { return ICON[key] || (ICON[key] = Scene.icon(key, 4)); }
+  function icon(key) { return ICON[key] || (ICON[key] = Scene.icon(key)); }
   function show(id) {
     document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("on", s.id === id));
-    document.body.classList.toggle("playing", id !== "s-intro");
+    document.body.classList.toggle("playing", id !== "s-intro" && id !== "s-error");
+    document.body.classList.toggle("on-intro", id === "s-intro");
+    document.body.classList.toggle("on-done", id === "s-done");
   }
+  // restarts a CSS animation by removing and re-adding its class
+  function replay(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
   let toastT;
   function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2200); }
   function pop(text) { const p = $("pop"); p.textContent = text; p.classList.remove("go"); void p.offsetWidth; p.classList.add("go"); }
@@ -57,15 +61,15 @@
     if (!animate) { shown = to; el.textContent = to; return; }
     box.classList.add("sinking");
     const step = () => {
-      if (shown < to) { shown++; el.textContent = shown; setTimeout(step, 70); }
+      if (shown < to) { shown++; el.textContent = shown; replay(el, "bump"); setTimeout(step, 70); }
       else box.classList.remove("sinking");
     };
     step();
   }
 
   // ---------- intro ----------
-  $("tier-list").innerHTML = TIERS.map((t, i) =>
-    `<li><img alt="" src="${icon(i)}"><span><b>${t.name}</b><small>${t.blurb}</small></span><span class="pts">${t.pts} pts</span></li>`).join("");
+  $("books").innerHTML = TIERS.map((_, i) => `<span class="bk">${icon(i)}</span>`).join("");
+  $("glass").innerHTML = Scene.hourglass();
 
   function streakNow() {
     const s = store.get("ds-streak", { last: null, n: 0 });
@@ -83,7 +87,7 @@
 
   async function load() {
     show("s-intro");
-    $("start").disabled = true; $("start").textContent = "Loading today's shelf…";
+    $("start").disabled = true; $("start").textContent = "Opening the library"; $("start").classList.add("loading");
     try {
       day = await api("/api/today?date=" + today);
     } catch (e) {
@@ -91,8 +95,9 @@
       return;
     }
     const st = streakNow();
-    $("intro-meta").textContent = `No. ${day.number} · ${new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}` + (st ? ` · streak ${st}` : "");
-    $("start").disabled = false; $("start").textContent = "Start today's shelf";
+    $("intro-meta").textContent = `No. ${day.number} · ${new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}` + (st ? ` · ${st} day streak` : "");
+    $("start").disabled = false; $("start").textContent = "Start today's shelf"; $("start").classList.remove("loading");
+    $("intro-meta").classList.add("in");
     if (state.done || state.results.length >= day.prompts.length) return finish(true);
     if (state.results.length > 0) { setDepth(shelves(), false); return startPrompt(); }
     setDepth(-1, false);
@@ -103,10 +108,10 @@
   // ---------- play ----------
   let cur = 0, timer = null, endAt = 0, tries = [], busy = false, locked = false;
 
-  function renderPips() {
+  function renderPips(fresh) {
     $("pips").innerHTML = day.prompts.map((_, i) => {
       const r = state.results[i];
-      const cls = r ? (r.tier != null ? "t" + r.tier : "miss") : i === cur ? "cur" : "";
+      const cls = (r ? (r.tier != null ? "t" + r.tier : "miss") : i === cur ? "cur" : "") + (fresh && i === state.results.length - 1 ? " new" : "");
       return `<span class="${cls}"></span>`;
     }).join("");
   }
@@ -115,7 +120,7 @@
     const t = $("timer");
     if (!t.children.length) t.innerHTML = "<i></i>".repeat(SECONDS);
     [...t.children].forEach((c, i) => c.classList.toggle("off", i >= on));
-    t.classList.toggle("low", on <= 8);
+    t.classList.toggle("low", on <= 5);
   }
 
   function startPrompt() {
@@ -128,9 +133,10 @@
     $("p-no").textContent = `Prompt ${cur + 1} of ${day.prompts.length}`;
     $("p-src").textContent = p.src;
     $("p-q").textContent = p.q;
+    replay($("p-q"), "wipe");
     $("p-input").hidden = false; $("p-reveal").hidden = true;
     $("feedback").textContent = ""; $("tries").innerHTML = ""; $("input").value = "";
-    const box = $("play-box"); box.classList.remove("shake"); box.style.animation = "none"; void box.offsetWidth; box.style.animation = "";
+    const box = $("play-box"); box.classList.remove("shake"); replay(box, "enter");
     endAt = Date.now() + SECONDS * 1000;
     clearInterval(timer); timer = setInterval(tick, 200); tick();
     setTimeout(() => $("input").focus(), 60);
@@ -147,7 +153,7 @@
     clearInterval(timer);
     const r = hit ? { tier: hit.tier, answer: hit.answer } : { tier: null, why };
     state.results.push(r); save();
-    renderPips();
+    renderPips(true);
     reveal(r);
     if (hit) { pop("+" + TIERS[hit.tier].pts); setDepth(shelves(), true); }
     else shakeScreen();
@@ -159,7 +165,7 @@
     const line = r.tier == null ? (r.why === "time" ? "Time's up! The candle burned out." : "Skipped. On to the next shelf.") : `You said <b>${esc(r.answer)}</b>.`;
     const hit = $("hit");
     hit.className = "hit" + (r.tier === 4 ? " tier4" : "");
-    hit.innerHTML = `<img alt="" src="${icon(k)}"><div><div class="tname ${r.tier != null ? "t" + r.tier + "c" : ""}">${t.name}</div><div class="tpts">${r.tier != null ? "+" + t.pts + " points" : "0 points"}</div></div><p class="yours">${line}</p>`;
+    hit.innerHTML = `${icon(k)}<div><div class="tname ${r.tier != null ? "t" + r.tier + "c" : ""}">${t.name}</div><div class="tpts">${r.tier != null ? "+" + t.pts + " points" : "0 points"}</div></div><p class="yours">${line}</p>`;
     $("next").textContent = cur === day.prompts.length - 1 ? "See my reader's card" : "Next prompt";
     $("others").innerHTML = "";
     setTimeout(() => $("next").focus(), 50);
@@ -190,9 +196,12 @@
       res.result === "ambiguous" ? "More than one answer fits that. Be more specific." :
       res.result === "error" ? "Lost the connection. Try again." : "Not on our shelf. Try another!";
     $("tries").innerHTML = tries.map((t) => `<span>${esc(t)}</span>`).join("");
+    replay($("feedback"), "nudge");
     const box = $("play-box"); box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
     $("input").value = ""; $("input").focus();
   });
+  // a small press on the input box for every key, like a typewriter
+  $("input").addEventListener("input", () => replay($("input"), "tap"));
   $("skip").onclick = () => { if (!busy) lockIn(null, "skip"); };
   $("next").onclick = () => startPrompt();
 
@@ -208,7 +217,7 @@
     setDepth(shelves(), !instant);
     $("card-no").textContent = `No. ${day.number}`;
     $("card-rows").innerHTML = state.results.map((r, i) =>
-      `<li><div><div class="q">${esc(day.prompts[i].q)}</div><div class="a">${r.tier != null ? esc(r.answer) : "—"}</div></div><div class="stamp"><img alt="${esc(tierOf(r).name)}" src="${icon(iconKey(r))}"></div></li>`).join("");
+      `<li><div><div class="q">${esc(day.prompts[i].q)}</div><div class="a">${r.tier != null ? esc(r.answer) : "—"}</div></div><div class="stamp">${icon(iconKey(r))}<span class="sr">${esc(tierOf(r).name)}</span></div></li>`).join("");
     $("total-shelves").textContent = shelves();
     $("card-sub").innerHTML = `${points()} of ${day.prompts.length * 100} points<br>Streak: ${streak} day${streak > 1 ? "s" : ""}<span class="icons">${state.results.map((r) => tierOf(r).emoji).join("")}</span>`;
     const stamps = [...document.querySelectorAll(".card-rows .stamp")];

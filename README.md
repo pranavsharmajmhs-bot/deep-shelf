@@ -1,6 +1,6 @@
 # Deep Shelf
 
-A daily classic literature game. Every day there are five prompts, like *Name a character in Hamlet*. Any correct answer counts, but the rarer your answer, the more it's worth, and the deeper you sink into a pixel-art library. Finish the day to unlock a passage from a classic book.
+A daily classic literature game. Every day there are five prompts, like *Name a character in Hamlet*, with 20 seconds each. Any correct answer counts, but the rarer your answer, the better the copy you earn and the deeper you sink into a pixel-art library. Finish the day to unlock a passage from a classic book.
 
 | Tier | Points |
 |---|---|
@@ -14,12 +14,12 @@ Your score is shown as *shelves deep* (10 points per shelf), with a shareable em
 
 ## How it's built
 
-- `public/` is the whole front end: plain HTML, CSS and JavaScript with no framework. The library scene is drawn on a small canvas and scaled up with crisp pixels (`scene.js`). Game flow is in `app.js`.
+- `public/` is the whole front end: plain HTML, CSS and JavaScript with no framework and no image files. The library scene is drawn on a small canvas and scaled up with crisp pixels, and the book icons are pixel sprites turned into inline SVG (`scene.js`). Game flow is in `app.js`.
 - `api/` holds three small serverless functions on Vercel:
   - `GET /api/today?date=YYYY-MM-DD` returns that day's prompts, without answers.
   - `POST /api/guess` checks one answer and returns its rarity tier.
   - `GET /api/reveal` shows a few of the rarest and most common answers after a prompt ends.
-- `api/_lib/puzzles.js` holds the puzzles and answer lists. Files under `api/_lib` are never served to browsers.
+- `api/_lib/puzzles.json` holds the puzzles and answer lists, one entry per date. Files under `api/_lib` are never served to browsers.
 
 ## Safety
 
@@ -35,14 +35,21 @@ Your score is shown as *shelves deep* (10 points per shelf), with a shareable em
 
 ```
 npm run dev     # http://localhost:3000
-npm test        # checks every accepted spelling, date rules and input limits
+npm test        # checks every puzzle and spelling, date rules and input limits
+npm run puzzles # how many days of puzzles are written, and which prompts were used recently
 ```
 
 Needs Node 20 or newer. No packages to install.
 
 ## Adding puzzles
 
-Add a day to `api/_lib/puzzles.js`: five prompts, each with answers as `[tier, "Display name", "other accepted spellings"...]`, where tier 0 is the most common answer and 4 the rarest. Run `npm test` before pushing.
+Puzzles are written ahead, one day per date, in `api/_lib/puzzles.json`. A scheduled task tops them up every week so there's always about two weeks ready; [PUZZLE_WRITING.md](PUZZLE_WRITING.md) has the rules it follows, and they work just as well by hand:
+
+1. `npm run puzzles` to see the last written date and the recent prompts.
+2. Write the new days in a scratch JSON file and run `node scripts/add-days.js that-file.json`. It dates them and formats the file.
+3. `npm test`, then push to `main`.
+
+Vercel runs `npm test` as the build step, so a broken puzzle file can't go live: the deploy fails and yesterday's version keeps serving. If the written puzzles ever run out, the game reuses an older day rather than going dark.
 
 ## Credits
 

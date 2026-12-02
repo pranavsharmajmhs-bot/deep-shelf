@@ -11,6 +11,7 @@
     o: "#e08a2e", O: "#9c5a1c", y: "#f2c14e", Y: "#b5832a",
     r: "#c8423b", b: "#3f6fb5", n: "#3f9a5b", s: "#cfc6b8", S: "#8d8496",
     f: "#ffd36b", F: "#ff8a3d", c: "#efe6d2",
+    N: "#2a6b3f", B: "#2b4a80", R: "#8a2a25", q: "#3a2363", Q: "#24143f",
   };
   const WORM = [
     [
@@ -69,43 +70,69 @@
     }
   }
 
-  // Renders a sprite to a data: URL so the HTML can show it as a crisp <img>.
-  function spriteURL(rows, scale) {
-    const c = document.createElement("canvas");
-    c.width = rows[0].length * scale; c.height = rows.length * scale;
-    const x = c.getContext("2d");
-    x.scale(scale, scale);
-    drawSprite(x, rows, 0, 0);
-    return c.toDataURL();
+  // Turns a sprite into inline SVG (one rect per run of same-coloured pixels), so the
+  // page needs no image files and the icons stay crisp at any size.
+  function spriteSVG(rows, cls) {
+    const h = rows.length, w = rows[0].length;
+    let out = "";
+    for (let y = 0; y < h; y++) {
+      const row = rows[y];
+      for (let x = 0; x < w;) {
+        const ch = row[x];
+        if (ch === ".") { x++; continue; }
+        let e = x + 1;
+        while (e < w && row[e] === ch) e++;
+        out += '<rect x="' + x + '" y="' + y + '" width="' + (e - x) + '" height="1" fill="' + PAL[ch] + '"/>';
+        x = e;
+      }
+    }
+    return '<svg class="' + (cls || "px") + '" viewBox="0 0 ' + w + " " + h + '" width="' + w + '" height="' + h +
+      '" shape-rendering="crispEdges" aria-hidden="true" focusable="false">' + out + "</svg>";
   }
+  const HOURGLASS = [
+    "YYYYYYY",
+    ".kyyyk.",
+    ".kyyyk.",
+    "..kyk..",
+    "...k...",
+    "..k.k..",
+    ".k.y.k.",
+    ".kyyyk.",
+    "YYYYYYY",
+  ];
 
-  // Small book icons, one per rarity tier, plus a "missed" slot.
-  function bookRows(body, band, page) {
-    return [
-      ".kkkkkkkk.",
-      ".k" + body.repeat(6) + "k" + page,
-      ".k" + body + band.repeat(4) + body + "k" + page,
-      ".k" + body.repeat(6) + "k" + page,
-      ".k" + body.repeat(6) + "k" + page,
-      ".k" + body + band.repeat(4) + body + "k" + page,
-      ".k" + body.repeat(6) + "k" + page,
-      ".k" + body.repeat(6) + "k" + page,
-      ".k" + body.repeat(6) + "k" + page,
-      ".k" + body + band.repeat(4) + body + "k" + page,
-      ".kkkkkkkk" + page,
-      "..wwwwwwww",
-    ];
+  // Book icons, one per rarity tier, plus an empty dashed slot for a miss. Each is
+  // drawn on a 12x14 grid: a page block behind, the cover in front, then its trim.
+  function bookIcon(cover, spine, pagesOff, trim) {
+    const g = Array.from({ length: 14 }, () => Array(12).fill("."));
+    const rect = (x, y, w, h, c) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) g[j][i] = c; };
+    const dot = (pts, c) => pts.forEach(([x, y]) => (g[y][x] = c));
+    const o = pagesOff;
+    rect(o, o, 10, 12, "k"); rect(o + 1, o + 1, 8, 10, "c");
+    for (let j = o + 2; j < o + 11; j += 2) g[j][o + 8] = "W";
+    rect(0, 0, 10, 12, "k"); rect(1, 1, 8, 10, cover); rect(1, 1, 1, 10, spine);
+    trim(rect, dot);
+    return g.map((r) => r.join(""));
   }
   const ICONS = {
-    0: bookRows("o", "w", "w"),
-    1: bookRows("n", "y", "w"),
-    2: bookRows("b", "y", "w"),
-    3: bookRows("r", "y", "w"),
-    4: bookRows("y", "k", "w"),
+    // Paperback: thin and plain, with a printed title block
+    0: bookIcon("o", "O", 1, (rect) => { rect(3, 3, 5, 1, "w"); rect(3, 5, 3, 1, "w"); }),
+    // Library Copy: a call-number sticker
+    1: bookIcon("n", "N", 2, (rect) => { rect(3, 2, 5, 1, "y"); rect(3, 7, 5, 3, "w"); rect(4, 8, 3, 1, "k"); }),
+    // Hardcover: gold bands and a stamped title
+    2: bookIcon("b", "B", 2, (rect) => { rect(2, 2, 7, 1, "y"); rect(2, 9, 7, 1, "y"); rect(4, 4, 3, 3, "y"); rect(5, 5, 1, 1, "b"); }),
+    // Signed Copy: gold bands and a signature scrawled across the cover
+    3: bookIcon("r", "R", 2, (rect, dot) => { rect(2, 2, 7, 1, "y"); rect(2, 9, 7, 1, "y"); dot([[2, 6], [3, 5], [4, 6], [4, 7], [5, 5], [6, 6], [7, 5], [8, 4]], "w"); }),
+    // First Edition: dark cloth, a gold frame and a jewel
+    4: bookIcon("q", "Q", 2, (rect, dot) => {
+      rect(2, 1, 7, 1, "y"); rect(2, 10, 7, 1, "y"); rect(2, 1, 1, 10, "y"); rect(8, 1, 1, 10, "y");
+      dot([[5, 3], [4, 4], [5, 4], [6, 4], [3, 5], [4, 5], [6, 5], [7, 5], [4, 6], [5, 6], [6, 6], [5, 7]], "y");
+      dot([[5, 5]], "f"); dot([[4, 5], [6, 5]], "Y");
+    }),
     miss: [
-      ".k.k.k.k..", "..........", ".k......k.", "..........", ".k......k.",
-      "..........", ".k......k.", "..........", ".k......k.", "..........",
-      ".k.k.k.k..", "..........",
+      "kk.kk.kk.k..", "............", "k........k..", "k........k..", "............",
+      "k........k..", "k........k..", "............", "k........k..", "k........k..",
+      "............", "kk.kk.kk.k..", "............", "............",
     ],
   };
 
@@ -326,7 +353,9 @@
     setDepth(shelves) {
       target = shelves < 0 ? -CEIL : shelves * ROW - Math.round(H * 0.18);
     },
-    icon(key, scale) { return spriteURL(ICONS[key], scale || 4); },
-    worm(scale) { return spriteURL(WORM[0], scale || 4); },
+    // inline SVG markup for a tier's book (0-4, or "miss"), the bookworm, or the hourglass
+    icon(key, cls) { return spriteSVG(ICONS[key], cls); },
+    worm(cls) { return spriteSVG(WORM[0], cls); },
+    hourglass(cls) { return spriteSVG(HOURGLASS, cls); },
   };
 })();
