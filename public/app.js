@@ -166,7 +166,7 @@
     const hit = $("hit");
     hit.className = "hit" + (r.tier === 4 ? " tier4" : "");
     hit.innerHTML = `${icon(k)}<div><div class="tname ${r.tier != null ? "t" + r.tier + "c" : ""}">${t.name}</div><div class="tpts">${r.tier != null ? "+" + t.pts + " points" : "0 points"}</div></div><p class="yours">${line}</p>`;
-    $("next").textContent = cur === day.prompts.length - 1 ? "See my reader's card" : "Next prompt";
+    $("next").textContent = cur === day.prompts.length - 1 ? "See my results" : "Next prompt";
     $("others").innerHTML = "";
     setTimeout(() => $("next").focus(), 50);
     try {
@@ -205,31 +205,172 @@
   $("skip").onclick = () => { if (!busy) lockIn(null, "skip"); };
   $("next").onclick = () => startPrompt();
 
-  // ---------- finish ----------
+  // ---------- finish: the results page ----------
+  // Reading ranks by total shelves (0 to 50). Five Paperbacks land in the first,
+  // five Hardcovers in the middle, and the last one takes mostly First Editions.
+  const RANKS = [
+    { min: 0, max: 9, tier: 0, name: "Browser", line: "Still at the front table. Plenty of library below." },
+    { min: 10, max: 19, tier: 1, name: "Regular", line: "The librarian knows you by name." },
+    { min: 20, max: 29, tier: 2, name: "Bookworm", line: "Well past the reading room. Nice." },
+    { min: 30, max: 39, tier: 3, name: "Collector", line: "Rare books room. Someone fetch the white gloves." },
+    { min: 40, max: 50, tier: 4, name: "Archivist", line: "Down in the vaults with the first editions." },
+  ];
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const ptsOf = (r) => ((r && TIERS[r.tier]) || MISS).pts;
+  const missLine = (r) => (r.why === "time" ? "Out of time" : "Skipped");
+  let answers = null, answersFailed = false, cdTimer = null;
+
   function shareText() {
     return `${NAME} No. ${day.number}\n${shelves()} shelves deep \u{1F4DA}\n${state.results.map((r) => tierOf(r).emoji).join("")}\n${location.origin}`;
   }
+
   function finish(instant) {
     clearInterval(timer);
     if (!state.done) { state.done = true; save(); }
     const streak = bumpStreak();
     show("s-done");
+    window.scrollTo(0, 0);
     setDepth(shelves(), !instant);
-    $("card-no").textContent = `No. ${day.number}`;
-    $("card-rows").innerHTML = state.results.map((r, i) =>
-      `<li><div><div class="q">${esc(day.prompts[i].q)}</div><div class="a">${r.tier != null ? esc(r.answer) : "—"}</div></div><div class="stamp">${icon(iconKey(r))}<span class="sr">${esc(tierOf(r).name)}</span></div></li>`).join("");
-    $("total-shelves").textContent = shelves();
-    $("card-sub").innerHTML = `${points()} of ${day.prompts.length * 100} points<br>Streak: ${streak} day${streak > 1 ? "s" : ""}<span class="icons">${state.results.map((r) => tierOf(r).emoji).join("")}</span>`;
-    const stamps = [...document.querySelectorAll(".card-rows .stamp")];
-    stamps.forEach((s, i) => setTimeout(() => s.classList.add("in"), instant ? 0 : 450 + i * 260));
-    setTimeout(() => { $("stamp-big").classList.add("in"); if (!instant) shakeScreen(); }, instant ? 0 : 450 + stamps.length * 260 + 150);
+    renderHero(instant);
+    renderLog();
+    renderRanks();
+    renderCatch();
+    renderStats(streak);
     renderPassage();
-    countdown(); setInterval(countdown, 1000);
+    revealOnScroll();
+    loadAnswers();
+    countdown(); clearInterval(cdTimer); cdTimer = setInterval(countdown, 1000);
   }
+
+  function countUp(el, to, ms) {
+    if (reduceMotion || to <= 0) { el.textContent = to; return; }
+    const t0 = performance.now();
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / ms);
+      el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  function renderHero(instant) {
+    $("end-no").textContent = `No. ${day.number} complete`;
+    $("end-date").textContent = new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    $("end-pts").textContent = `${points()} of ${day.prompts.length * 100} points`;
+    const big = $("total-shelves");
+    if (instant) big.textContent = shelves(); else { big.textContent = "0"; setTimeout(() => countUp(big, shelves(), 1100), 250); }
+  }
+
+  // Each prompt lowers a ribbon from the top shelf; the rarer the copy, the deeper it goes.
+  function renderLog() {
+    const n = state.results.length, plot = $("log-plot");
+    plot.innerHTML = [0, 25, 50, 75, 100].map((v) => `<div class="gl g${v}"><span>${v}</span></div>`).join("") +
+      state.results.map((r, i) => {
+        const label = `${i + 1}. ${r.tier != null ? `${r.answer}, ${tierOf(r).name}` : missLine(r)}`;
+        return `<div class="col${r.tier == null ? " miss" : ""}" title="${esc(label)}"><i class="rib${r.tier != null ? " k" + r.tier : ""}"><span class="bk">${icon(iconKey(r))}</span></i><span class="xl">${i + 1}</span></div>`;
+      }).join("");
+    [...plot.querySelectorAll(".col")].forEach((c, i) => {
+      c.style.left = (i * 100) / n + "%";
+      c.style.width = 100 / n + "%";
+      c.style.setProperty("--i", i);
+      c.querySelector(".rib").style.height = ptsOf(state.results[i]) + "%";
+    });
+    $("log").setAttribute("aria-label", "Shelf log: " + state.results.map((r, i) => `prompt ${i + 1}, ${tierOf(r).name}`).join("; "));
+  }
+
+  function renderRanks() {
+    const s = shelves();
+    $("ranks").innerHTML = RANKS.map((k) => {
+      const me = s >= k.min && (s <= k.max || k === RANKS[RANKS.length - 1]);
+      return `<li class="${me ? "me" : ""}"><span class="ic">${icon(k.tier)}</span><span class="rg k${k.tier}">${k.min}&ndash;${k.max}</span><span class="ln"><b>${k.name}.</b> ${k.line}${me ? ' <em class="you">you</em>' : ""}</span></li>`;
+    }).join("");
+  }
+
+  // ---------- the stacks: your answers, and every answer on the shelf ----------
+  const filters = [];
+  function renderCatch() {
+    $("catch").innerHTML = state.results.map((r, i) => {
+      const t = tierOf(r), k = r.tier != null ? "k" + r.tier : "";
+      filters[i] = { tier: "all", q: "" };
+      return `<li class="ct${r.tier == null ? " miss" : ""}" id="ct-${i}">
+        <button class="ct-row" type="button" aria-expanded="false" aria-controls="ct-panel-${i}">
+          <span class="n">${i + 1}</span><span class="ic">${icon(iconKey(r))}</span>
+          <span class="body"><span class="q">${esc(day.prompts[i].q)}</span><span class="a">${r.tier != null ? esc(r.answer) : missLine(r)}</span><span class="t ${k}">${esc(t.name)}</span></span>
+          <span class="pts ${k}">${t.pts}</span><span class="pm" aria-hidden="true">+</span>
+        </button>
+        <div class="ct-panel" id="ct-panel-${i}" inert><div class="ct-in"><div class="ct-pad"></div></div></div>
+      </li>`;
+    }).join("");
+    document.querySelectorAll(".ct-row").forEach((b, i) => { b.onclick = () => toggleCatch(i); });
+  }
+
+  function toggleCatch(i) {
+    const li = $("ct-" + i), open = !li.classList.contains("open");
+    li.classList.toggle("open", open);
+    li.querySelector(".ct-row").setAttribute("aria-expanded", open);
+    li.querySelector(".ct-panel").inert = !open;
+    if (open) renderPanel(i);
+  }
+
+  function renderPanel(i) {
+    const pad = $("ct-" + i).querySelector(".ct-pad");
+    if (!answers) {
+      pad.innerHTML = `<p class="afoot">${answersFailed ? "Couldn't reach the stacks. Try again in a moment." : "Fetching every answer…"}</p>`;
+      if (answersFailed) loadAnswers();
+      return;
+    }
+    const list = answers[i] || [], f = filters[i];
+    const count = (t) => list.filter((e) => e[0] === t).length;
+    const chip = (key, label, n, cls) => `<button class="fchip ${cls}" type="button" data-t="${key}" aria-pressed="${f.tier === key}">${label} <span>${n}</span></button>`;
+    pad.innerHTML = `<div class="fchips">${chip("all", "All", list.length, "")}${[4, 3, 2, 1, 0].filter((t) => count(t)).map((t) => chip(String(t), TIERS[t].name, count(t), "k" + t)).join("")}</div>
+      <label class="sr" for="find-${i}">Search every answer</label>
+      <input class="find" id="find-${i}" type="search" placeholder="Search every answer" autocomplete="off" spellcheck="false" maxlength="40" value="${esc(f.q)}">
+      <ul class="alist"></ul><p class="afoot"></p>`;
+    pad.querySelectorAll(".fchip").forEach((c) => { c.onclick = () => { f.tier = c.dataset.t; pad.querySelectorAll(".fchip").forEach((x) => x.setAttribute("aria-pressed", x === c)); renderList(i); }; });
+    pad.querySelector(".find").oninput = (e) => { f.q = e.target.value; renderList(i); };
+    renderList(i);
+  }
+
+  const fold = (s) => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  function renderList(i) {
+    const pad = $("ct-" + i).querySelector(".ct-pad"), list = answers[i] || [], f = filters[i];
+    const mine = state.results[i] && state.results[i].answer, q = fold(f.q.trim());
+    const rows = list.filter((e) => (f.tier === "all" || String(e[0]) === f.tier) && (!q || fold(e[1]).includes(q)));
+    pad.querySelector(".alist").innerHTML = rows.map((e, k) =>
+      `<li class="${e[1] === mine ? "mine" : ""}"><span class="ic">${icon(e[0])}</span><span class="nm">${esc(e[1])}${e[1] === mine ? ' <em class="you">yours</em>' : ""}</span><span class="pt k${e[0]}">+${TIERS[e[0]].pts}</span></li>`).join("");
+    pad.querySelectorAll(".alist li").forEach((li, k) => li.style.setProperty("--k", Math.min(k, 12)));
+    pad.querySelector(".afoot").textContent = rows.length ? `${rows.length} of ${list.length} answers` : "Nothing on this shelf matches.";
+  }
+
+  async function loadAnswers() {
+    if (answers) return;
+    try { answers = (await api("/api/answers?date=" + today)).prompts; answersFailed = false; }
+    catch (e) { answersFailed = true; }
+    document.querySelectorAll(".ct.open").forEach((li) => renderPanel(Number(li.id.slice(3))));
+  }
+
+  // ---------- logbook ----------
+  function renderStats(streak) {
+    let played = 0, sum = 0, best = 0;
+    try {
+      for (let k = 0; k < localStorage.length; k++) {
+        const key = localStorage.key(k);
+        if (!/^ds-\d{4}-\d{2}-\d{2}$/.test(key)) continue;
+        const s = store.get(key, null);
+        if (!s || !s.done || !Array.isArray(s.results)) continue;
+        const sh = Math.round(s.results.reduce((a, r) => a + ptsOf(r), 0) / 10);
+        played++; sum += sh; best = Math.max(best, sh);
+      }
+    } catch (e) { /* storage blocked: today's game still counts */ }
+    if (!played) { played = 1; sum = best = shelves(); }
+    const cell = (label, v) => `<div><b>${v}</b><span>${label}</span></div>`;
+    $("stats").innerHTML = cell("Streak", streak) + cell("Played", played) + cell("Avg", Math.round(sum / played)) + cell("Best", best);
+  }
+
   function countdown() {
     const n = new Date(), t = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1);
     const s = Math.max(0, Math.floor((t - n) / 1000));
-    $("next-in").textContent = `Next shelf in ${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    $("next-in").innerHTML = `Next shelf in <b>${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}</b>`;
   }
   function renderPassage() {
     const P = window.PASSAGES;
@@ -242,13 +383,32 @@
       <div class="note">${esc(p.note)}</div>
       <a href="https://www.gutenberg.org/ebooks/${Number(p.gid)}" target="_blank" rel="noopener">Read the whole book free →</a>`;
   }
-  $("share").onclick = async () => {
-    const text = shareText();
-    try {
-      if (navigator.share && matchMedia("(pointer:coarse)").matches) await navigator.share({ text });
-      else { await navigator.clipboard.writeText(text); toast("Copied! Paste it anywhere."); }
-    } catch (e) { /* closing the share sheet is fine */ }
+
+  // Sections slide in as they scroll into view, a beat apart.
+  function revealOnScroll() {
+    const els = [...document.querySelectorAll("#s-done .rv:not(.in)")];
+    if (!("IntersectionObserver" in window) || reduceMotion) return els.forEach((e) => e.classList.add("in"));
+    const io = new IntersectionObserver((ents) => {
+      let k = 0;
+      ents.forEach((e) => {
+        if (!e.isIntersecting) return;
+        io.unobserve(e.target);
+        setTimeout(() => e.target.classList.add("in"), k++ * 120);
+      });
+    }, { rootMargin: "0px 0px -6% 0px" });
+    els.forEach((e) => io.observe(e));
+  }
+
+  $("copy").onclick = async () => {
+    try { await navigator.clipboard.writeText(shareText()); toast("Copied! Paste it anywhere."); }
+    catch (e) { toast("Couldn't copy here. Try Share instead."); }
   };
+  if (navigator.share) {
+    $("share").hidden = false;
+    $("share").onclick = async () => {
+      try { await navigator.share({ text: shareText() }); } catch (e) { /* closing the share sheet is fine */ }
+    };
+  }
 
   // ---------- boot ----------
   Scene.init($("scene"));

@@ -65,24 +65,45 @@
       </div>
     </section>
 
-    <!-- done -->
+    <!-- done: results, top to bottom like a library ledger -->
     <section class="screen" id="s-done">
-      <div class="card" id="card">
-        <div class="card-head">
-          <span>Deep Shelf Library</span><span id="card-no"></span>
+      <header class="hero rv">
+        <div class="hero-top"><span id="end-no"></span><span class="dim" id="end-date"></span></div>
+        <div class="hero-main">
+          <b class="big" id="total-shelves">0</b>
+          <div class="hero-side"><span class="unit">shelves deep</span><span class="pts" id="end-pts"></span></div>
         </div>
-        <div class="card-title">Reader's card</div>
-        <ol class="card-rows" id="card-rows"></ol>
-        <div class="card-total">
-          <div class="stamp-big" id="stamp-big"><b id="total-shelves">0</b><span>shelves deep</span></div>
-          <div class="card-sub" id="card-sub"></div>
+      </header>
+
+      <div class="ledger">
+        <section class="sec rv" aria-labelledby="h-log">
+          <h2 class="sec-h" id="h-log">Shelf log <small>deeper = rarer</small></h2>
+          <div class="log" id="log" role="img"><div class="plot" id="log-plot"></div></div>
+        </section>
+
+        <section class="sec rv" aria-labelledby="h-rank">
+          <h2 class="sec-h" id="h-rank">Reading rank</h2>
+          <ol class="ranks" id="ranks"></ol>
+        </section>
+
+        <div class="end-btns rv">
+          <button class="btn gold" id="copy" type="button">Copy result</button>
+          <button class="btn dark" id="share" type="button" hidden>Share&hellip;</button>
         </div>
+
+        <section class="sec rv" aria-labelledby="h-stacks">
+          <h2 class="sec-h" id="h-stacks">The stacks <small>tap for every answer</small></h2>
+          <ol class="catch" id="catch"></ol>
+        </section>
+
+        <section class="sec rv" aria-labelledby="h-book">
+          <h2 class="sec-h" id="h-book">Logbook</h2>
+          <div class="stats" id="stats"></div>
+          <p class="next-in"><span class="glass" id="glass"></span><span id="next-in"></span></p>
+        </section>
       </div>
-      <div class="share-row">
-        <button class="btn gold wide" id="share" type="button">Share result</button>
-      </div>
-      <p class="next-in"><span class="glass" id="glass"></span><span id="next-in"></span></p>
-      <div class="box passage" id="passage"></div>
+
+      <div class="box passage rv" id="passage"></div>
     </section>
 
     <section class="screen" id="s-error">

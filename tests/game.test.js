@@ -98,3 +98,24 @@ test("matching on the new days", () => {
   assert.ok(Array.isArray(puzzleFor(DAYS.length + 400)) && puzzleFor(DAYS.length + 400).length === 5);
   assert.strictEqual(puzzleFor(7), DAYS[7].prompts);
 });
+
+test("answers endpoint sends names and tiers only, rarest first", () => {
+  const handler = require("../api/answers");
+  const call = (method, url) => {
+    const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(b) { this.body = b; } };
+    handler({ method, url, headers: {} }, res);
+    return res;
+  };
+  const ok = call("GET", "/api/answers?date=2026-12-01");
+  assert.strictEqual(ok.statusCode, 200);
+  const { prompts } = JSON.parse(ok.body);
+  assert.strictEqual(prompts.length, PUZZLES[0].length);
+  prompts.forEach((list, i) => {
+    assert.strictEqual(list.length, PUZZLES[0][i].a.length);
+    list.forEach((e) => { assert.strictEqual(e.length, 2); assert.ok(Number.isInteger(e[0]) && typeof e[1] === "string"); });
+    for (let k = 1; k < list.length; k++) assert.ok(list[k - 1][0] >= list[k][0]);
+  });
+  assert.strictEqual(call("GET", "/api/answers?date=2099-01-01").statusCode, 400);
+  assert.strictEqual(call("GET", "/api/answers?date=nope").statusCode, 400);
+  assert.strictEqual(call("POST", "/api/answers?date=2026-12-01").statusCode, 405);
+});

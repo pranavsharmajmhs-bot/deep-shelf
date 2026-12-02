@@ -15,10 +15,11 @@ Your score is shown as *shelves deep* (10 points per shelf), with a shareable em
 ## How it's built
 
 - `public/` is the whole front end: plain HTML, CSS and JavaScript with no framework and no image files. The library scene is drawn on a small canvas and scaled up with crisp pixels, and the book icons are pixel sprites turned into inline SVG (`scene.js`). Game flow is in `app.js`.
-- `api/` holds three small serverless functions on Vercel:
+- `api/` holds four small serverless functions on Vercel:
   - `GET /api/today?date=YYYY-MM-DD` returns that day's prompts, without answers.
   - `POST /api/guess` checks one answer and returns its rarity tier.
   - `GET /api/reveal` shows a few of the rarest and most common answers after a prompt ends.
+  - `GET /api/answers?date=YYYY-MM-DD` lists every answer and its tier for the results page (display names only, never the other accepted spellings).
 - `api/_lib/puzzles.json` holds the puzzles and answer lists, one entry per date. Files under `api/_lib` are never served to browsers.
 
 ## Safety
