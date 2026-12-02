@@ -2,7 +2,7 @@
 // Vercel adds the KV_REST_API_* variables when an Upstash for Redis store is connected
 // to the project; until then enabled() is false and the stats endpoints answer 503.
 // Keys per day: ds:<date>:n players, ds:<date>:s shelves -> count, ds:<date>:a<i> answer -> count,
-// and ds:<date>:p:<player id> so one browser is counted once.
+// ds:<date>:p:<player id> so one browser is counted once, and ds:<date>:m<i> wrong guess -> count.
 const URL_ = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "").replace(/\/$/, "");
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || "";
 const KEEP = String(400 * 86400); // keep a day's numbers for about a year
@@ -52,4 +52,26 @@ async function record(date, pid, shelves, picks) {
   return read(date, picks.length);
 }
 
-module.exports = { enabled, useStore, read, record, MAX_SHELVES };
+// Wrong guesses, so we can spot correct answers missing from a list. Only the cleaned-up
+// guess text is kept (no player id, no address), at most MISS_CAP per prompt, for 120 days.
+const MISS_KEEP = String(120 * 86400);
+const MISS_CAP = 300;
+async function recordMiss(date, i, text) {
+  const key = `ds:${date}:m${i}`;
+  const cmds = [["ZINCRBY", key, "1", text], ["EXPIRE", key, MISS_KEEP]];
+  // now and then, drop all but the most common guesses so one prompt can't grow without limit
+  if (Math.random() < 0.1) cmds.push(["ZREMRANGEBYRANK", key, "0", String(-MISS_CAP - 1)]);
+  await exec(cmds);
+}
+// The most common wrong guesses for each prompt, as [text, count], typed by at least `min` players.
+async function readMisses(date, n, top = 30, min = 2) {
+  const cmds = [];
+  for (let i = 0; i < n; i++) cmds.push(["ZREVRANGEBYSCORE", `ds:${date}:m${i}`, "+inf", String(min), "WITHSCORES", "LIMIT", "0", String(top)]);
+  return (await exec(cmds)).map((arr) => {
+    const list = [];
+    if (Array.isArray(arr)) for (let j = 0; j + 1 < arr.length; j += 2) list.push([String(arr[j]), Number(arr[j + 1]) || 0]);
+    return list;
+  });
+}
+
+module.exports = { enabled, useStore, read, record, recordMiss, readMisses, MAX_SHELVES };

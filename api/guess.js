@@ -1,6 +1,7 @@
 // POST /api/guess  {date, i, guess}
 // Checks one answer on the server, so the answer lists never reach the browser.
-const { dayIndex, puzzleFor, match, send, readJson, rateLimited, cleanGuess } = require("./_lib/game");
+const { dayIndex, isoDay, puzzleFor, match, norm, send, readJson, rateLimited, cleanGuess } = require("./_lib/game");
+const stats = require("./_lib/stats");
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") return send(res, 405, { error: "method" });
@@ -17,7 +18,19 @@ module.exports = async (req, res) => {
 
   const r = match(p[i], guess);
   if (r === -2) return send(res, 200, { result: "ambiguous" });
-  if (r < 0) return send(res, 200, { result: "miss" });
+  if (r < 0) {
+    await noteMiss(isoDay(idx), i, guess);
+    return send(res, 200, { result: "miss" });
+  }
   const [tier, answer] = p[i].a[r];
   send(res, 200, { result: "hit", tier, answer });
 };
+
+// Remember a wrong guess for the missed-answers list. It never slows a reply by more than
+// a moment, and a store problem never turns a miss into an error.
+async function noteMiss(date, i, guess) {
+  if (!stats.enabled()) return;
+  const text = norm(guess);
+  if (text.length < 2 || text.length > 40 || !/[a-z]/.test(text)) return;
+  await Promise.race([stats.recordMiss(date, i, text).catch(() => {}), new Promise((r) => setTimeout(r, 700))]);
+}

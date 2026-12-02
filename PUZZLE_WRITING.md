@@ -66,3 +66,14 @@ Every prompt needs at least 5 answers, at least one tier 0 or 1 answer, and at l
 3. `node scripts/add-days.js /path/to/scratch.json` dates them after the last day and formats the file.
 4. `npm test`. Fix anything it reports, re-running only the failing test file while you fix.
 5. Commit only `api/_lib/puzzles.json` with a message like "Add puzzles for Dec 22 - Dec 28" and push to `main`. Vercel runs the tests again before it deploys.
+
+## Learning from missed guesses
+
+`https://deepshelf-game.vercel.app/api/misses?date=YYYY-MM-DD` lists, for each prompt that day, the wrong guesses typed by at least two players, most common first. Before writing new days, check the last 7 days that have ended (from a cloud session, fetch it with the Vercel connector's `web_fetch_vercel_url`, since the network blocks vercel.app). For each guess:
+
+- A correct answer we don't list: add it to that day's prompt with a fair tier.
+- A correct answer typed another way (a nickname, a common misspelling, a translated title): add that spelling to the answer.
+- Outside the prompt's boundary: leave it out. If many players made the same mistake, state the boundary more clearly in future prompts.
+- Junk or rude text: ignore it.
+
+Only change days that are at least two days old, never today's or a future day, and note any patterns (missing aliases, unclear wording) when writing new prompts.

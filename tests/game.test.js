@@ -129,7 +129,7 @@ test("answers endpoint sends names and tiers only, rarest first", () => {
 
 // A tiny in-memory stand-in for the Redis commands the stats code uses.
 function fakeStore() {
-  const kv = new Map(), hs = new Map();
+  const kv = new Map(), hs = new Map(), zs = new Map();
   return async (cmds) => cmds.map(([c, k, ...a]) => {
     if (c === "SET") { if (a.includes("NX") && kv.has(k)) return null; kv.set(k, a[0]); return "OK"; }
     if (c === "GET") return kv.has(k) ? kv.get(k) : null;
@@ -137,6 +137,12 @@ function fakeStore() {
     if (c === "HINCRBY") { const h = hs.get(k) || new Map(); h.set(a[0], (h.get(a[0]) || 0) + Number(a[1])); hs.set(k, h); return h.get(a[0]); }
     if (c === "HGETALL") return [...(hs.get(k) || new Map())].flatMap(([f, v]) => [f, String(v)]);
     if (c === "EXPIRE") return 1;
+    if (c === "ZINCRBY") { const z = zs.get(k) || new Map(); z.set(a[1], (z.get(a[1]) || 0) + Number(a[0])); zs.set(k, z); return String(z.get(a[1])); }
+    if (c === "ZREMRANGEBYRANK") return 0;
+    if (c === "ZREVRANGEBYSCORE") {
+      const min = Number(a[1]), lim = Number(a[a.indexOf("LIMIT") + 2]);
+      return [...(zs.get(k) || new Map())].filter(([, v]) => v >= min).sort((x, y) => y[1] - x[1]).slice(0, lim).flatMap(([m, v]) => [m, String(v)]);
+    }
     throw new Error("unknown " + c);
   });
 }
@@ -171,5 +177,24 @@ test("finished games are counted once, scored on the server", async () => {
   assert.strictEqual((await call(finish, "POST", "/api/finish", { date: "2026-12-01", pid: "BAD id!", answers })).statusCode, 400);
   assert.strictEqual((await call(finish, "POST", "/api/finish", { date: "2026-12-01", pid: "abcdefabcdef13", answers: ["x"] })).statusCode, 400);
   assert.strictEqual((await call(finish, "POST", "/api/finish", { date: "2099-01-01", pid: "abcdefabcdef13", answers })).statusCode, 400);
+  stats.useStore(null);
+});
+
+test("wrong guesses are counted, and only repeated ones are listed", async () => {
+  const stats = require("../api/_lib/stats");
+  const guess = require("../api/guess"), misses = require("../api/misses");
+  const g = (text) => call(guess, "POST", "/api/guess", { date: "2026-12-01", i: 0, guess: text });
+  stats.useStore(null);
+  assert.strictEqual(JSON.parse((await g("Darcy")).body).result, "miss", "guessing works with no store");
+  assert.strictEqual((await call(misses, "GET", "/api/misses?date=2026-12-01")).statusCode, 503);
+  stats.useStore(fakeStore());
+  await g("Darcy"); await g("  the darcy "); await g("Wickham"); await g("!!"); await g("Lizzy");
+  const r = await call(misses, "GET", "/api/misses?date=2026-12-01");
+  assert.strictEqual(r.statusCode, 200);
+  const body = JSON.parse(r.body);
+  assert.strictEqual(body.prompts.length, PUZZLES[0].length);
+  assert.deepStrictEqual(body.prompts[0].misses, [["darcy", 2]], "typed once (Wickham) stays hidden; hits and junk are never stored");
+  assert.deepStrictEqual(body.prompts[1].misses, []);
+  assert.strictEqual((await call(misses, "GET", "/api/misses?date=2099-01-01")).statusCode, 400);
   stats.useStore(null);
 });

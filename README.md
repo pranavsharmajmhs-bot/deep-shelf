@@ -21,6 +21,7 @@ Your score is shown as *shelves deep* (10 points per shelf), with a shareable em
   - `GET /api/reveal` shows a few of the rarest and most common answers after a prompt ends.
   - `GET /api/answers?date=YYYY-MM-DD` lists every answer and its tier for the results page (display names only, never the other accepted spellings).
   - `POST /api/finish` counts a finished game (the server re-checks every answer) and `GET /api/stats` returns the day's player count, how deep everyone went, and how many picked each answer. These use an Upstash for Redis store connected in Vercel (the `KV_REST_API_URL` and `KV_REST_API_TOKEN` variables); without it they answer 503 and the page hides the counts.
+  - `GET /api/misses?date=YYYY-MM-DD` lists each prompt's most common wrong guesses (only ones typed at least twice), so correct answers missing from a list can be added. Guesses are stored as cleaned-up text only, with nothing about who typed them, and kept 120 days.
 - `api/_lib/puzzles.json` holds the puzzles and answer lists, one entry per date. Files under `api/_lib` are never served to browsers.
 
 ## Safety
