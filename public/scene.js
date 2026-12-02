@@ -153,16 +153,24 @@
     return "rgb(" + f(n >> 16) + "," + f((n >> 8) & 255) + "," + f(n & 255) + ")";
   }
 
-  let canvas, ctx, dark, dctx, lantern, W = 0, H = 0, PX = 4;
-  let camY = -CEIL, target = -CEIL, frame = 0, last = 0, reduce = false;
+  // Two layers: the library itself (canvas), which scrolls smoothly by sub-pixel amounts,
+  // and a front layer (fg) for the darkness, the bookworm and the dust, which stays put.
+  // WH is one row taller than the screen so the scrolled layer never shows a gap.
+  let canvas, ctx, fg, fctx, dark, dctx, lantern, W = 0, H = 0, WH = 0, PX = 4;
+  let camY = -CEIL, target = -CEIL, frame = 0, lastT = 0, acc = 0, drawnTop = null, reduce = false;
+  const TICK = 66; // sprite frames (worm, flames, stars, dust) advance about 15 times a second
   const motes = [];
 
   function resize() {
     PX = window.innerWidth < 520 ? 3 : 4;
-    W = Math.ceil(window.innerWidth / PX); H = Math.ceil(window.innerHeight / PX);
-    canvas.width = W; canvas.height = H;
+    W = Math.ceil(window.innerWidth / PX); H = Math.ceil(window.innerHeight / PX); WH = H + 1;
+    canvas.width = W; canvas.height = WH;
+    canvas.style.width = W * PX + "px"; canvas.style.height = WH * PX + "px";
+    fg.width = W; fg.height = H;
+    fg.style.width = W * PX + "px"; fg.style.height = H * PX + "px";
     dark.width = W; dark.height = H;
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = false; fctx.imageSmoothingEnabled = false;
+    drawnTop = null;
     motes.length = 0;
     const r = rng(7);
     for (let i = 0; i < 26; i++) motes.push({ x: r() * W, y: r() * H, v: 0.08 + r() * 0.18, a: 0.2 + r() * 0.5 });
@@ -291,38 +299,31 @@
   function drawLadder(top) {
     const lx = W - 16;
     ctx.fillStyle = "#8a5a32";
-    ctx.fillRect(lx, 0, 2, H); ctx.fillRect(lx + 8, 0, 2, H);
+    ctx.fillRect(lx, 0, 2, WH); ctx.fillRect(lx + 8, 0, 2, WH);
     ctx.fillStyle = "#b07a46";
-    ctx.fillRect(lx, 0, 1, H); ctx.fillRect(lx + 8, 0, 1, H);
+    ctx.fillRect(lx, 0, 1, WH); ctx.fillRect(lx + 8, 0, 1, WH);
     ctx.fillStyle = "#6b4428";
     const off = ((-top % 6) + 6) % 6;
-    for (let y = off; y < H; y += 6) ctx.fillRect(lx + 2, y, 6, 1);
-    if (top < 0) { ctx.fillStyle = "#1c1430"; ctx.fillRect(lx - 1, 0, 12, Math.max(0, Math.min(H, -top - 6))); }
+    for (let y = off; y < WH; y += 6) ctx.fillRect(lx + 2, y, 6, 1);
+    if (top < 0) { ctx.fillStyle = "#1c1430"; ctx.fillRect(lx - 1, 0, 12, Math.max(0, Math.min(WH, -top - 6))); }
   }
 
-  function render(t) {
-    if (!canvas) return;
-    requestAnimationFrame(render);
-    if (t - last < 66) return; // ~15 frames a second, for a stepped pixel feel
-    last = t; frame++;
-    const moving = Math.abs(target - camY) > 0.5;
-    camY = reduce ? target : camY + (target - camY) * 0.16;
-    const top = Math.round(camY);
-
-    ctx.fillStyle = "#120e1f"; ctx.fillRect(0, 0, W, H);
+  function drawWorld(top) {
+    ctx.fillStyle = "#120e1f"; ctx.fillRect(0, 0, W, WH);
     if (top < 0) drawCeiling(-CEIL - top);
-    const r0 = Math.max(0, Math.floor(top / ROW)), r1 = Math.floor((top + H) / ROW);
+    const r0 = Math.max(0, Math.floor(top / ROW)), r1 = Math.floor((top + WH) / ROW);
     for (let r = r0; r <= r1; r++) drawRow(r, r * ROW - top);
     drawLadder(top);
+  }
 
+  function drawFront(moving) {
+    fctx.clearRect(0, 0, W, H);
     // the bookworm, riding the ladder
-    const wy = Math.max(Math.round(H * 0.15), Math.round(-top) + 2);
+    const wy = Math.max(Math.round(H * 0.15), Math.round(-camY) + 2);
     const climbing = moving && !reduce;
     const wf = climbing ? Math.floor(frame / 2) % 2 : Math.floor(frame / 8) % 2;
-    drawSprite(ctx, WORM[wf], W - 18, wy, false);
-
     // darkness grows with depth, with a dithered lantern glow around the worm
-    const depth = Math.max(0, top / ROW);
+    const depth = Math.max(0, camY / ROW);
     const a = Math.min(0.82, depth / 50 * 0.82);
     if (a > 0.02) {
       dctx.globalCompositeOperation = "source-over";
@@ -330,19 +331,51 @@
       dctx.fillStyle = "rgba(8,5,18," + a.toFixed(3) + ")"; dctx.fillRect(0, 0, W, H);
       dctx.globalCompositeOperation = "destination-out";
       dctx.drawImage(lantern, Math.round(W - 12 - lantern.width / 2), Math.round(wy + 6 - lantern.height / 2));
-      ctx.drawImage(dark, 0, 0);
+      fctx.drawImage(dark, 0, 0);
     }
+    drawSprite(fctx, WORM[wf], W - 18, wy, false);
     // dust motes
     if (!reduce) for (const m of motes) {
-      m.y -= m.v; m.x += Math.sin((frame + m.y) / 20) * 0.08;
-      if (m.y < 0) { m.y = H; m.x = Math.random() * W; }
-      ctx.fillStyle = "rgba(255,235,190," + m.a + ")"; ctx.fillRect(Math.round(m.x), Math.round(m.y), 1, 1);
+      fctx.fillStyle = "rgba(255,235,190," + m.a + ")"; fctx.fillRect(Math.round(m.x), Math.round(m.y), 1, 1);
     }
+  }
+
+  // Runs every display frame so the camera glides, but the sprites only change frame on
+  // each TICK, exactly as before. Nothing is redrawn when nothing has changed.
+  function render(t) {
+    if (!canvas) return;
+    requestAnimationFrame(render);
+    const dt = lastT ? Math.min(100, t - lastT) : TICK;
+    lastT = t;
+    acc += dt;
+    let ticked = false;
+    while (acc >= TICK) {
+      acc -= TICK; frame++; ticked = true;
+      if (!reduce) for (const m of motes) {
+        m.y -= m.v; m.x += Math.sin((frame + m.y) / 20) * 0.08;
+        if (m.y < 0) { m.y = H; m.x = Math.random() * W; }
+      }
+    }
+    const before = camY;
+    if (reduce) camY = target;
+    else {
+      camY += (target - camY) * (1 - Math.pow(0.84, dt / TICK));
+      if (Math.abs(target - camY) < 0.02) camY = target;
+    }
+    const moving = Math.abs(target - camY) > 0.5;
+    if (!ticked && camY === before && drawnTop !== null) return;
+
+    const top = Math.floor(camY), frac = camY - top;
+    if (ticked || top !== drawnTop) { drawWorld(top); drawnTop = top; }
+    canvas.style.transform = frac ? "translate3d(0," + (-frac * PX).toFixed(2) + "px,0)" : "";
+    drawFront(moving);
   }
 
   window.Scene = {
     init(el) {
       canvas = el; ctx = canvas.getContext("2d");
+      fg = document.createElement("canvas"); fg.className = "scene-fg"; fg.setAttribute("aria-hidden", "true");
+      canvas.after(fg); fctx = fg.getContext("2d");
       dark = document.createElement("canvas"); dctx = dark.getContext("2d");
       reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       resize();
