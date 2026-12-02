@@ -38,6 +38,7 @@ Every prompt needs at least 5 answers, at least one tier 0 or 1 answer, and at l
 - List every correct answer you can verify, including minor and offstage characters. A missing correct answer feels unfair to the player who typed it.
 - Only include facts you are sure of. Leave out anything you can't confirm.
 - Never reuse a prompt from the last 90 days (`npm run puzzles` lists them; the tests enforce it).
+- Never use a prompt from `api/_lib/unlimited.json`. Those are the bonus prompts for unlimited mode, and players may already have seen them (the tests enforce this too).
 - Mix each day: about 2 easy prompts, 2 medium and 1 hard. Don't use the same author twice in one day.
 - Skip books whose main character names are slurs, and keep prompts suitable for school.
 

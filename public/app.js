@@ -106,9 +106,23 @@
   $("retry").onclick = load;
 
   // ---------- play ----------
+  // mode "daily" plays today's five prompts; "unl" is unlimited mode, endless prompts
+  // with three lives. Both share the play screen.
   let cur = 0, timer = null, endAt = 0, tries = [], busy = false, locked = false;
+  let mode = "daily", run = null;
+  const LIVES = 3;
+  const runPoints = () => run.results.reduce((s, r) => s + tierOf(r).pts, 0);
+  const runShelves = () => Math.round(runPoints() / 10);
 
   function renderPips(fresh) {
+    if (mode === "unl") {
+      const last = run.results[run.results.length - 1], lostOne = !!last && last.tier == null;
+      $("pips").innerHTML = `<div class="lives" role="img" aria-label="${run.lives} of ${LIVES} lives left">${Array.from({ length: LIVES }, (_, i) =>
+        `<i class="${i < run.lives ? "on" : "off"}${fresh && lostOne && i === run.lives ? " lost" : ""}"></i>`).join("")}</div><div class="runct">${run.results.length} read · ${runShelves()} shelves</div>`;
+      $("pips").classList.add("unl");
+      return;
+    }
+    $("pips").classList.remove("unl");
     $("pips").innerHTML = day.prompts.map((_, i) => {
       const r = state.results[i];
       const cls = (r ? (r.tier != null ? "t" + r.tier : "miss") : i === cur ? "cur" : "") + (fresh && i === state.results.length - 1 ? " new" : "");
@@ -124,13 +138,21 @@
   }
 
   function startPrompt() {
-    cur = state.results.length;
-    if (cur >= day.prompts.length) return finish(false);
-    const p = day.prompts[cur];
+    let p;
+    if (mode === "unl") {
+      if (!run.queue.length) return endRun(true);
+      p = run.cur = run.queue.shift();
+      markSeen(p.id);
+      $("p-no").textContent = `Unlimited · Prompt ${run.results.length + 1}`;
+    } else {
+      cur = state.results.length;
+      if (cur >= day.prompts.length) return finish(false);
+      p = day.prompts[cur];
+      $("p-no").textContent = `Prompt ${cur + 1} of ${day.prompts.length}`;
+    }
     tries = []; busy = false; locked = false;
     show("s-play");
     renderPips();
-    $("p-no").textContent = `Prompt ${cur + 1} of ${day.prompts.length}`;
     $("p-src").textContent = p.src;
     $("p-q").textContent = p.q;
     replay($("p-q"), "wipe");
@@ -152,10 +174,11 @@
     locked = true;
     clearInterval(timer);
     const r = hit ? { tier: hit.tier, answer: hit.answer } : { tier: null, why };
-    state.results.push(r); save();
+    if (mode === "unl") { run.results.push(r); if (!hit) run.lives--; }
+    else { state.results.push(r); save(); }
     renderPips(true);
     reveal(r);
-    if (hit) { pop("+" + TIERS[hit.tier].pts); setDepth(shelves(), true); }
+    if (hit) { pop("+" + TIERS[hit.tier].pts); setDepth(mode === "unl" ? runShelves() : shelves(), true); }
     else shakeScreen();
   }
 
@@ -165,12 +188,12 @@
     const line = r.tier == null ? (r.why === "time" ? "Time's up! The candle burned out." : "Skipped. On to the next shelf.") : `You said <b>${esc(r.answer)}</b>.`;
     const hit = $("hit");
     hit.className = "hit" + (r.tier === 4 ? " tier4" : "");
-    hit.innerHTML = `${icon(k)}<div><div class="tname ${r.tier != null ? "t" + r.tier + "c" : ""}">${t.name}</div><div class="tpts">${r.tier != null ? "+" + t.pts + " points" : "0 points"}</div></div><p class="yours">${line}</p>`;
-    $("next").textContent = cur === day.prompts.length - 1 ? "See my results" : "Next prompt";
+    hit.innerHTML = `${icon(k)}<div><div class="tname ${r.tier != null ? "t" + r.tier + "c" : ""}">${t.name}</div><div class="tpts">${r.tier != null ? "+" + t.pts + " points" : mode === "unl" ? `0 points · ${run.lives ? `${run.lives} ${run.lives > 1 ? "lives" : "life"} left` : "no lives left"}` : "0 points"}</div></div><p class="yours">${line}</p>`;
+    $("next").textContent = mode === "unl" ? (run.lives ? "Next prompt" : "See my run") : cur === day.prompts.length - 1 ? "See my results" : "Next prompt";
     $("others").innerHTML = "";
     setTimeout(() => $("next").focus(), 50);
     try {
-      const o = await api(`/api/reveal?date=${today}&i=${cur}`);
+      const o = await api(mode === "unl" ? `/api/reveal?id=${encodeURIComponent(run.cur.id)}` : `/api/reveal?date=${today}&i=${cur}`);
       const deep = o.deep.filter((a) => a !== r.answer), common = o.common.filter((a) => a !== r.answer);
       $("others").innerHTML =
         (deep.length ? `<h3>Deepest answers</h3><div class="chips">${deep.map((a) => `<span class="chip">${esc(a)}</span>`).join("")}</div>` : "") +
@@ -185,7 +208,8 @@
     if (!v) return;
     busy = true; $("enter").disabled = true;
     let res;
-    try { res = await api("/api/guess", { method: "POST", body: JSON.stringify({ date: today, i: cur, guess: v }) }); }
+    const body = mode === "unl" ? { id: run.cur.id, guess: v } : { date: today, i: cur, guess: v };
+    try { res = await api("/api/guess", { method: "POST", body: JSON.stringify(body) }); }
     catch (err) { res = { result: "error" }; }
     busy = false; $("enter").disabled = false;
     if (locked) return;
@@ -203,7 +227,68 @@
   // a small press on the input box for every key, like a typewriter
   $("input").addEventListener("input", () => replay($("input"), "tap"));
   $("skip").onclick = () => { if (!busy) lockIn(null, "skip"); };
-  $("next").onclick = () => startPrompt();
+  $("next").onclick = () => { if (mode === "unl" && !run.lives) endRun(false); else startPrompt(); };
+
+  // ---------- unlimited mode ----------
+  // Prompts come from /api/unlimited: bonus prompts plus past days. Prompts you've
+  // already seen go to the back of the line, so a new run starts with fresh ones.
+  const seenList = () => store.get("ds-unl-seen", []);
+  function markSeen(id) {
+    const s = seenList().filter((x) => x !== id);
+    s.push(id);
+    store.set("ds-unl-seen", s.slice(-600));
+  }
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  async function startRun() {
+    const b = $("unl"), again = $("run-again");
+    [b, again].forEach((x) => { x.disabled = true; x.classList.add("loading"); });
+    let pool;
+    try { pool = (await api("/api/unlimited")).prompts; }
+    catch (e) { toast("Couldn't reach the stacks. Try again."); }
+    [b, again].forEach((x) => { x.disabled = false; x.classList.remove("loading"); });
+    if (!pool || !pool.length) return;
+    const seen = seenList(), order = new Map(seen.map((id, i) => [id, i]));
+    const fresh = shuffle(pool.filter((p) => !order.has(p.id)));
+    const old = pool.filter((p) => order.has(p.id)).sort((x, y) => order.get(x.id) - order.get(y.id));
+    run = { queue: fresh.concat(old), lives: LIVES, results: [], cur: null };
+    mode = "unl";
+    window.scrollTo(0, 0);
+    setDepth(0, false);
+    startPrompt();
+  }
+  function endRun(emptied) {
+    clearInterval(timer);
+    const best = store.get("ds-unl-best", 0), sh = runShelves(), isBest = sh > best;
+    if (isBest) store.set("ds-unl-best", sh);
+    show("s-run");
+    window.scrollTo(0, 0);
+    $("run-shelves").textContent = "0";
+    setTimeout(() => countUp($("run-shelves"), sh, 900), 200);
+    const n = run.results.length, hits = run.results.filter((r) => r.tier != null).length;
+    $("run-sub").textContent = `${n} prompt${n === 1 ? "" : "s"} read · ${hits} answered · ${runPoints()} points`;
+    $("run-best").innerHTML = isBest && sh > 0 ? `<span class="you">New best</span>` : `Best run: <b>${Math.max(best, sh)}</b> shelves`;
+    $("run-note").textContent = emptied ? "You've read every shelf we have. More arrive every day." : "Three misses and the lamp goes out.";
+    $("run-books").innerHTML = run.results.map((r) => `<span class="${r.tier == null ? "miss" : ""}">${icon(iconKey(r))}</span>`).join("");
+    $("run-books").querySelectorAll("span").forEach((s, i) => s.style.setProperty("--i", Math.min(i, 30)));
+  }
+  function runText() {
+    return `${NAME} Unlimited\n${runShelves()} shelves deep in ${run.results.length} prompts \u{1F4DA}\n${run.results.map((r) => tierOf(r).emoji).join("")}\n${location.origin}`;
+  }
+  $("unl").onclick = startRun;
+  $("run-again").onclick = startRun;
+  $("run-copy").onclick = async () => {
+    try { await navigator.clipboard.writeText(runText()); toast("Copied! Paste it anywhere."); }
+    catch (e) { toast("Couldn't copy here."); }
+  };
+  $("run-back").onclick = () => {
+    mode = "daily";
+    show("s-done");
+    window.scrollTo(0, 0);
+    setDepth(shelves(), false);
+  };
 
   // ---------- finish: the results page ----------
   // Reading ranks by total shelves (0 to 50). Five Paperbacks land in the first,
@@ -218,7 +303,7 @@
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ptsOf = (r) => ((r && TIERS[r.tier]) || MISS).pts;
   const missLine = (r) => (r.why === "time" ? "Out of time" : "Skipped");
-  let answers = null, answersFailed = false, cdTimer = null;
+  let answers = null, answersFailed = false, cdTimer = null, stats = null;
 
   function shareText() {
     return `${NAME} No. ${day.number}\n${shelves()} shelves deep \u{1F4DA}\n${state.results.map((r) => tierOf(r).emoji).join("")}\n${location.origin}`;
@@ -239,6 +324,7 @@
     renderPassage();
     revealOnScroll();
     loadAnswers();
+    loadStats();
     countdown(); clearInterval(cdTimer); cdTimer = setInterval(countdown, 1000);
   }
 
@@ -295,7 +381,7 @@
       return `<li class="ct${r.tier == null ? " miss" : ""}" id="ct-${i}">
         <button class="ct-row" type="button" aria-expanded="false" aria-controls="ct-panel-${i}">
           <span class="n">${i + 1}</span><span class="ic">${icon(iconKey(r))}</span>
-          <span class="body"><span class="q">${esc(day.prompts[i].q)}</span><span class="a">${r.tier != null ? esc(r.answer) : missLine(r)}</span><span class="t ${k}">${esc(t.name)}</span></span>
+          <span class="body"><span class="q">${esc(day.prompts[i].q)}</span><span class="a">${r.tier != null ? esc(r.answer) : missLine(r)}</span><span class="t ${k}">${esc(t.name)}</span><span class="who" id="who-${i}"></span></span>
           <span class="pts ${k}">${t.pts}</span><span class="pm" aria-hidden="true">+</span>
         </button>
         <div class="ct-panel" id="ct-panel-${i}" inert><div class="ct-in"><div class="ct-pad"></div></div></div>
@@ -337,7 +423,7 @@
     const mine = state.results[i] && state.results[i].answer, q = fold(f.q.trim());
     const rows = list.filter((e) => (f.tier === "all" || String(e[0]) === f.tier) && (!q || fold(e[1]).includes(q)));
     pad.querySelector(".alist").innerHTML = rows.map((e, k) =>
-      `<li class="${e[1] === mine ? "mine" : ""}"><span class="ic">${icon(e[0])}</span><span class="nm">${esc(e[1])}${e[1] === mine ? ' <em class="you">yours</em>' : ""}</span><span class="pt k${e[0]}">+${TIERS[e[0]].pts}</span></li>`).join("");
+      `<li class="${e[1] === mine ? "mine" : ""}"><span class="ic">${icon(e[0])}</span><span class="nm">${esc(e[1])}${e[1] === mine ? ' <em class="you">yours</em>' : ""}${readersFor(i, e[1])}</span><span class="pt k${e[0]}">+${TIERS[e[0]].pts}</span></li>`).join("");
     pad.querySelectorAll(".alist li").forEach((li, k) => li.style.setProperty("--k", Math.min(k, 12)));
     pad.querySelector(".afoot").textContent = rows.length ? `${rows.length} of ${list.length} answers` : "Nothing on this shelf matches.";
   }
@@ -347,6 +433,78 @@
     try { answers = (await api("/api/answers?date=" + today)).prompts; answersFailed = false; }
     catch (e) { answersFailed = true; }
     document.querySelectorAll(".ct.open").forEach((li) => renderPanel(Number(li.id.slice(3))));
+  }
+
+  // ---------- today's readers ----------
+  // The game is counted once (POST /api/finish); after that the page just reads the
+  // numbers. If counting is off or unreachable, these parts stay hidden.
+  function playerId() {
+    let id = store.get("ds-id", null);
+    if (typeof id !== "string" || !/^[a-z0-9]{12,40}$/.test(id)) {
+      const a = new Uint8Array(12);
+      crypto.getRandomValues(a);
+      id = [...a].map((b) => b.toString(16).padStart(2, "0")).join("");
+      store.set("ds-id", id);
+    }
+    return id;
+  }
+  async function loadStats() {
+    try {
+      if (!state.sent) {
+        stats = await api("/api/finish", { method: "POST", body: JSON.stringify({ date: today, pid: playerId(), answers: state.results.map((r) => (r.tier != null ? r.answer : null)) }) });
+        state.sent = true; save();
+      } else stats = await api("/api/stats?date=" + today);
+    } catch (e) { return; }
+    if (!stats || !Array.isArray(stats.scores) || !stats.players) return;
+    renderReaders();
+  }
+  const fmt = (n) => Number(n).toLocaleString();
+  function readersFor(i, name) {
+    const n = stats && stats.picks && stats.picks[i] ? stats.picks[i][name] || 0 : 0;
+    return n ? ` <small class="cnt">${fmt(n)} reader${n === 1 ? "" : "s"}</small>` : "";
+  }
+  function renderReaders() {
+    const mine = shelves(), total = stats.players, others = Math.max(0, total - 1);
+    const below = stats.scores.slice(0, mine).reduce((a, b) => a + b, 0);
+    const line = $("end-rank");
+    line.innerHTML = others
+      ? `Deeper than <b>${Math.round((100 * Math.min(below, others)) / others)}%</b> of today's ${fmt(total)} readers`
+      : "You're the first reader to finish today";
+    line.hidden = false;
+    $("readers-n").textContent = `${fmt(total)} finished`;
+    renderDist(mine);
+    $("sec-readers").hidden = false;
+    state.results.forEach((r, i) => {
+      if (r.tier == null) return;
+      const n = Math.max(0, ((stats.picks[i] || {})[r.answer] || 1) - 1);
+      $("who-" + i).textContent = n ? `${fmt(n)} other reader${n === 1 ? "" : "s"} chose this` : "Nobody else chose this";
+    });
+    document.querySelectorAll(".ct.open").forEach((li) => renderList(Number(li.id.slice(3))));
+  }
+  // A smoothed spread of everyone's shelves, drawn in two-unit pixel columns, with a
+  // marker where you landed.
+  function renderDist(mine) {
+    const S = stats.scores, W = S.length, H = 32, sig = 2.2, d = [];
+    for (let x = 0; x < W; x++) {
+      let v = 0;
+      S.forEach((c, k) => { if (c) v += c * Math.exp(-((x - k) * (x - k)) / (2 * sig * sig)); });
+      d.push(v);
+    }
+    const max = Math.max(...d) || 1;
+    let bars = "", caps = "";
+    d.forEach((v, x) => {
+      const h = v > max * 0.01 ? Math.max(1, Math.round((v / max) * H)) : 0;
+      if (!h) return;
+      bars += `<rect x="${x * 2}" y="${H + 2 - h}" width="2" height="${h}"/>`;
+      caps += `<rect x="${x * 2}" y="${H + 2 - h}" width="2" height="1"/>`;
+    });
+    const pct = (v) => ((v * 2 + 1) / (W * 2)) * 100;
+    $("dist").innerHTML = `<div class="dist-plot"><svg viewBox="0 0 ${W * 2} ${H + 2}" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true" focusable="false">
+        <g class="bars">${bars}</g><g class="caps">${caps}</g><rect class="mk" x="${mine * 2 + 0.5}" y="0" width="1" height="${H + 2}"/></svg>
+        <span class="you-mark">You</span></div>
+      <div class="dist-axis">${[0, 10, 20, 30, 40, 50].map((v) => `<span>${v}</span>`).join("")}</div>`;
+    $("dist").querySelector(".you-mark").style.left = pct(mine) + "%";
+    $("dist").querySelectorAll(".dist-axis span").forEach((sp, k) => { sp.style.left = pct(k * 10) + "%"; });
   }
 
   // ---------- logbook ----------

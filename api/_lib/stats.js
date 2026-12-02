@@ -1,0 +1,55 @@
+// Player counts, kept in Upstash Redis through its REST API (no extra packages).
+// Vercel adds the KV_REST_API_* variables when an Upstash for Redis store is connected
+// to the project; until then enabled() is false and the stats endpoints answer 503.
+// Keys per day: ds:<date>:n players, ds:<date>:s shelves -> count, ds:<date>:a<i> answer -> count,
+// and ds:<date>:p:<player id> so one browser is counted once.
+const URL_ = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "").replace(/\/$/, "");
+const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || "";
+const KEEP = String(400 * 86400); // keep a day's numbers for about a year
+const ONCE = String(3 * 86400);
+const MAX_SHELVES = 50;
+
+async function upstash(cmds) {
+  const res = await fetch(URL_ + "/pipeline", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + TOKEN, "Content-Type": "application/json" },
+    body: JSON.stringify(cmds),
+    signal: AbortSignal.timeout(3000),
+  });
+  if (!res.ok) throw new Error("store " + res.status);
+  return (await res.json()).map((r) => { if (r.error) throw new Error("store " + r.error); return r.result; });
+}
+let exec = URL_ && TOKEN ? upstash : null;
+const enabled = () => !!exec;
+// tests swap in an in-memory store
+const useStore = (fn) => { exec = fn; };
+
+const pairs = (arr) => {
+  const o = {};
+  if (Array.isArray(arr)) for (let j = 0; j + 1 < arr.length; j += 2) o[arr[j]] = Number(arr[j + 1]) || 0;
+  return o;
+};
+
+async function read(date, n) {
+  const k = "ds:" + date, cmds = [["GET", k + ":n"], ["HGETALL", k + ":s"]];
+  for (let i = 0; i < n; i++) cmds.push(["HGETALL", `${k}:a${i}`]);
+  const out = await exec(cmds);
+  const scores = Array(MAX_SHELVES + 1).fill(0);
+  Object.entries(pairs(out[1])).forEach(([s, c]) => { const v = Number(s); if (Number.isInteger(v) && v >= 0 && v <= MAX_SHELVES) scores[v] += c; });
+  return { players: Number(out[0]) || 0, scores, picks: out.slice(2).map(pairs) };
+}
+
+// picks: the display name each prompt was answered with, or null for a miss
+async function record(date, pid, shelves, picks) {
+  const k = "ds:" + date;
+  const [fresh] = await exec([["SET", `${k}:p:${pid}`, "1", "NX", "EX", ONCE]]);
+  if (fresh === "OK") {
+    const cmds = [["INCR", k + ":n"], ["HINCRBY", k + ":s", String(shelves), "1"]];
+    picks.forEach((name, i) => { if (name) cmds.push(["HINCRBY", `${k}:a${i}`, name, "1"]); });
+    [k + ":n", k + ":s"].concat(picks.map((_, i) => `${k}:a${i}`)).forEach((key) => cmds.push(["EXPIRE", key, KEEP]));
+    await exec(cmds);
+  }
+  return read(date, picks.length);
+}
+
+module.exports = { enabled, useStore, read, record, MAX_SHELVES };

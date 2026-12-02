@@ -73,9 +73,15 @@
           <b class="big" id="total-shelves">0</b>
           <div class="hero-side"><span class="unit">shelves deep</span><span class="pts" id="end-pts"></span></div>
         </div>
+        <p class="hero-rank" id="end-rank" hidden></p>
       </header>
 
       <div class="ledger">
+        <section class="sec rv" id="sec-readers" aria-labelledby="h-readers" hidden>
+          <h2 class="sec-h" id="h-readers">Today's readers <small id="readers-n"></small></h2>
+          <div class="dist" id="dist"></div>
+        </section>
+
         <section class="sec rv" aria-labelledby="h-log">
           <h2 class="sec-h" id="h-log">Shelf log <small>deeper = rarer</small></h2>
           <div class="log" id="log" role="img"><div class="plot" id="log-plot"></div></div>
@@ -87,8 +93,11 @@
         </section>
 
         <div class="end-btns rv">
-          <button class="btn gold" id="copy" type="button">Copy result</button>
-          <button class="btn dark" id="share" type="button" hidden>Share&hellip;</button>
+          <div class="row">
+            <button class="btn gold" id="copy" type="button">Copy result</button>
+            <button class="btn dark" id="share" type="button" hidden>Share&hellip;</button>
+          </div>
+          <button class="btn unl-btn" id="unl" type="button">Keep reading <span class="inf" aria-hidden="true">&infin;</span></button>
         </div>
 
         <section class="sec rv" aria-labelledby="h-stacks">
@@ -104,6 +113,25 @@
       </div>
 
       <div class="box passage rv" id="passage"></div>
+    </section>
+
+    <!-- unlimited mode: the end of a run -->
+    <section class="screen" id="s-run">
+      <div class="ledger run">
+        <div class="kick">Unlimited run</div>
+        <div class="hero-main">
+          <b class="big" id="run-shelves">0</b>
+          <div class="hero-side"><span class="unit">shelves deep</span><span class="pts" id="run-best"></span></div>
+        </div>
+        <p class="run-sub" id="run-sub"></p>
+        <div class="run-books" id="run-books"></div>
+        <p class="run-note" id="run-note"></p>
+        <div class="run-btns">
+          <button class="btn gold" id="run-again" type="button">Read again <span class="inf" aria-hidden="true">&infin;</span></button>
+          <button class="btn dark" id="run-copy" type="button">Copy run</button>
+        </div>
+        <button class="link light" id="run-back" type="button">Back to today's results</button>
+      </div>
     </section>
 
     <section class="screen" id="s-error">

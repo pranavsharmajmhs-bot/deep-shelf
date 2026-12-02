@@ -5,6 +5,8 @@
 // the answer most people give) to 4 (First Edition, the rarest). people: true lets a unique
 // first or last name count. See README.md for how new days are added.
 const DAYS = require("./puzzles.json");
+// Bonus prompts that only appear in unlimited mode, never as a daily puzzle.
+const UNLIMITED = require("./unlimited.json");
 const PUZZLES = DAYS.map((d) => d.prompts);
 const BY_DATE = new Map(DAYS.map((d) => [d.date, d.prompts]));
 
@@ -30,15 +32,39 @@ function dayIndex(dateStr) {
   const back = new Date(t);
   if (back.getUTCFullYear() !== y || back.getUTCMonth() !== m - 1 || back.getUTCDate() !== d) return null;
   const idx = Math.round((t - START) / DAY);
-  const now = new Date();
-  const latest = Math.round((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - START) / DAY) + 1;
-  if (idx < 0 || idx > latest) return null;
+  if (idx < 0 || idx > utcDay() + 1) return null;
   return idx;
+}
+// The server's own day number, by UTC date.
+function utcDay() {
+  const now = new Date();
+  return Math.round((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - START) / DAY);
 }
 const isoDay = (idx) => new Date(START + idx * DAY).toISOString().slice(0, 10);
 // The puzzle written for that date. If the supply ever runs dry, an older day is
 // reused so the game never goes dark.
 const puzzleFor = (idx) => BY_DATE.get(isoDay(idx)) || PUZZLES[idx % PUZZLES.length];
+
+// ---------- unlimited mode ----------
+// The pool is the bonus prompts plus every daily puzzle that has ended in all time
+// zones (two UTC days back), so unlimited mode never shows today's or a future prompt.
+// Ids are "u<n>" for bonus prompts and "<date>.<i>" for past days.
+const lastPastDay = () => utcDay() - 2;
+function unlimitedPool() {
+  const out = UNLIMITED.map((p, k) => ({ id: "u" + k, p }));
+  for (let d = 0; d <= Math.min(lastPastDay(), DAYS.length - 1); d++) puzzleFor(d).forEach((p, i) => out.push({ id: `${isoDay(d)}.${i}`, p }));
+  return out;
+}
+function promptById(id) {
+  if (typeof id !== "string" || id.length > 16) return null;
+  let m = /^u(\d{1,4})$/.exec(id);
+  if (m) return UNLIMITED[Number(m[1])] || null;
+  m = /^(\d{4}-\d{2}-\d{2})\.(\d)$/.exec(id);
+  if (!m) return null;
+  const idx = dayIndex(m[1]);
+  if (idx === null || idx > lastPastDay()) return null;
+  return puzzleFor(idx)[Number(m[2])] || null;
+}
 
 // ---------- matching ----------
 const STOP = new Set(["the","a","an","of","and","in","mr","mrs","miss","ms","dr","sir","de","la","le","von","van","young","old","little","great","lord","lady","king","queen","prince","count","captain","father","aunt","uncle","reverend","professor","governor","colonel","judge","sister","master","mistress","ghost","christmas",
@@ -152,4 +178,4 @@ function cleanGuess(g) {
   return s;
 }
 
-module.exports = { DAYS, PUZZLES, START, isoDay, TIERS, MAX_GUESS, dayIndex, puzzleFor, norm, match, buildIndex, send, readJson, rateLimited, cleanGuess };
+module.exports = { DAYS, PUZZLES, UNLIMITED, START, isoDay, TIERS, MAX_GUESS, dayIndex, utcDay, puzzleFor, unlimitedPool, promptById, norm, match, buildIndex, send, readJson, rateLimited, cleanGuess };

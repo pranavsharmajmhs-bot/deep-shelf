@@ -119,3 +119,86 @@ test("answers endpoint sends names and tiers only, rarest first", () => {
   assert.strictEqual(call("GET", "/api/answers?date=nope").statusCode, 400);
   assert.strictEqual(call("POST", "/api/answers?date=2026-12-01").statusCode, 405);
 });
+
+// A tiny in-memory stand-in for the Redis commands the stats code uses.
+function fakeStore() {
+  const kv = new Map(), hs = new Map();
+  return async (cmds) => cmds.map(([c, k, ...a]) => {
+    if (c === "SET") { if (a.includes("NX") && kv.has(k)) return null; kv.set(k, a[0]); return "OK"; }
+    if (c === "GET") return kv.has(k) ? kv.get(k) : null;
+    if (c === "INCR") { const v = Number(kv.get(k) || 0) + 1; kv.set(k, String(v)); return v; }
+    if (c === "HINCRBY") { const h = hs.get(k) || new Map(); h.set(a[0], (h.get(a[0]) || 0) + Number(a[1])); hs.set(k, h); return h.get(a[0]); }
+    if (c === "HGETALL") return [...(hs.get(k) || new Map())].flatMap(([f, v]) => [f, String(v)]);
+    if (c === "EXPIRE") return 1;
+    throw new Error("unknown " + c);
+  });
+}
+function call(handler, method, url, body) {
+  return new Promise((resolve) => {
+    const res = { setHeader() {}, end(b) { this.body = b; resolve(this); } };
+    Promise.resolve(handler({ method, url, headers: {}, body }, res));
+  });
+}
+
+test("finished games are counted once, scored on the server", async () => {
+  const stats = require("../api/_lib/stats");
+  const finish = require("../api/finish"), get = require("../api/stats");
+  stats.useStore(null);
+  assert.strictEqual((await call(finish, "POST", "/api/finish", { date: "2026-12-01", pid: "abcdefabcdef12", answers: [null, null, null, null, null] })).statusCode, 503);
+  stats.useStore(fakeStore());
+  const answers = ["Kitty Bennet", "Topper", "Hamlet", null, "not a real answer"];
+  let r = await call(finish, "POST", "/api/finish", { date: "2026-12-01", pid: "abcdefabcdef12", answers });
+  assert.strictEqual(r.statusCode, 200);
+  let s = JSON.parse(r.body);
+  const expected = Math.round((100 + 100 + 10) / 10);
+  assert.strictEqual(s.players, 1);
+  assert.strictEqual(s.scores[expected], 1);
+  assert.strictEqual(s.picks[0]["Kitty Bennet"], 1);
+  assert.deepStrictEqual(s.picks[3], {});
+  r = await call(finish, "POST", "/api/finish", { date: "2026-12-01", pid: "abcdefabcdef12", answers });
+  assert.strictEqual(JSON.parse(r.body).players, 1, "same player twice counts once");
+  await call(finish, "POST", "/api/finish", { date: "2026-12-01", pid: "zzzzzzzzzzzz99", answers: ["Jane Bennet", null, null, null, null] });
+  s = JSON.parse((await call(get, "GET", "/api/stats?date=2026-12-01")).body);
+  assert.strictEqual(s.players, 2);
+  assert.strictEqual(s.scores.length, 51);
+  assert.strictEqual((await call(finish, "POST", "/api/finish", { date: "2026-12-01", pid: "BAD id!", answers })).statusCode, 400);
+  assert.strictEqual((await call(finish, "POST", "/api/finish", { date: "2026-12-01", pid: "abcdefabcdef13", answers: ["x"] })).statusCode, 400);
+  assert.strictEqual((await call(finish, "POST", "/api/finish", { date: "2099-01-01", pid: "abcdefabcdef13", answers })).statusCode, 400);
+  stats.useStore(null);
+});
+
+test("unlimited mode never serves today's or a future daily prompt", async () => {
+  const { unlimitedPool, promptById, UNLIMITED, utcDay, isoDay } = require("../api/_lib/game");
+  const pool = unlimitedPool();
+  assert.ok(pool.length >= UNLIMITED.length);
+  pool.forEach(({ id, p }) => assert.strictEqual(promptById(id), p));
+  const day = (d) => `${isoDay(d)}.0`;
+  assert.strictEqual(promptById(day(utcDay())), null);
+  assert.strictEqual(promptById(day(utcDay() - 1)), null);
+  assert.strictEqual(promptById(day(utcDay() + 1)), null);
+  ["u99999", "u-1", "2026-12-01.9", "../x", 7, null].forEach((bad) => assert.strictEqual(promptById(bad), null));
+  const list = JSON.parse((await call(require("../api/unlimited"), "GET", "/api/unlimited")).body).prompts;
+  assert.strictEqual(list.length, pool.length);
+  list.forEach((x) => assert.deepStrictEqual(Object.keys(x).sort(), ["id", "q", "src"]));
+});
+
+test("unlimited prompts are well formed and never used as a daily prompt", () => {
+  const { UNLIMITED } = require("../api/_lib/game");
+  const daily = new Set(PUZZLES.flat().map((p) => p.q.toLowerCase().trim()));
+  const bad = [], seen = new Set();
+  UNLIMITED.forEach((p, k) => {
+    const where = `unlimited ${k} "${p.q}"`, key = p.q.toLowerCase().trim();
+    if (daily.has(key)) bad.push(where + ": is also a daily prompt");
+    if (seen.has(key)) bad.push(where + ": listed twice");
+    seen.add(key);
+    if (!Array.isArray(p.a) || p.a.length < 5) bad.push(where + ": needs at least 5 answers");
+    if (!p.a.some((e) => e[0] <= 1) || !p.a.some((e) => e[0] >= 3)) bad.push(where + ": needs easy and deep answers");
+    const names = p.a.map((e) => e[1].toLowerCase());
+    if (new Set(names).size !== names.length) bad.push(where + ": duplicate answers");
+    p.a.forEach((ent, i) => {
+      if (!Number.isInteger(ent[0]) || ent[0] < 0 || ent[0] > 4) bad.push(where + ": bad tier");
+      ent.slice(1).forEach((s) => { if (match(p, s) !== i) bad.push(`${where}: "${s}" doesn't match its own answer`); });
+    });
+  });
+  assert.deepStrictEqual(bad, []);
+});
