@@ -1,0 +1,332 @@
+// Deep Shelf scene: a pixel-art library drawn on a small canvas and scaled up with
+// crisp pixels. The camera sinks one shelf for every 10 points you score.
+(function () {
+  "use strict";
+
+  // ---------- sprites ----------
+  // Each sprite is rows of characters; each character is a palette key ('.' is clear).
+  const PAL = {
+    k: "#120e1f", K: "#2a2238", w: "#fbf6e9", W: "#d8cfb8",
+    g: "#6cc04a", G: "#2f7a35", p: "#f08aa0",
+    o: "#e08a2e", O: "#9c5a1c", y: "#f2c14e", Y: "#b5832a",
+    r: "#c8423b", b: "#3f6fb5", n: "#3f9a5b", s: "#cfc6b8", S: "#8d8496",
+    f: "#ffd36b", F: "#ff8a3d", c: "#efe6d2",
+  };
+  const WORM = [
+    [
+      "....GGGGG...",
+      "...GgggggG..",
+      "..Ggggggggg.",
+      "..kkkkgkkkk.",
+      "..kwwkkkwwk.",
+      "..kwkkgkwkk.",
+      "..Gkkggkkgg.",
+      "..Ggggppgg..",
+      "...GggggG...",
+      "...GggggG...",
+      "..GggggG....",
+      "..GgggG.....",
+      "...GGG......",
+    ],
+    [
+      "............",
+      "....GGGGG...",
+      "...GgggggG..",
+      "..Ggggggggg.",
+      "..kkkkgkkkk.",
+      "..kwwkkkwwk.",
+      "..kwkkgkwkk.",
+      "..Gkkggkkgg.",
+      "..Ggggppgg..",
+      "...GggggG...",
+      "....GggggG..",
+      "....GgggggG.",
+      ".....GGGG...",
+    ],
+  ];
+  const CAT = [
+    "..k.k.......",
+    ".kokok......",
+    ".koookkkkkk.",
+    ".kokoooooook",
+    "..kooooooook",
+    "...kkkkkkkk.",
+  ];
+  const SKULL = [".sss.", "sksks", "sssss", ".sSs.", ".s.s."];
+  const PLANT = ["..n.n.", ".nnnn.", "n.nn.n", "..nn..", ".OOOO.", ".OooO.", "..OO.."];
+  const CANDLE = ["c", "c", "c", "c", "c", "W"];
+  const FLAME = [[".f.", "fFf", ".F."], [".f.", ".Ff", ".F."], ["..f", "fF.", ".F."]];
+
+  function drawSprite(ctx, rows, x, y, flip) {
+    for (let j = 0; j < rows.length; j++) {
+      const row = rows[j];
+      for (let i = 0; i < row.length; i++) {
+        const ch = row[flip ? row.length - 1 - i : i];
+        if (ch === ".") continue;
+        ctx.fillStyle = PAL[ch];
+        ctx.fillRect(x + i, y + j, 1, 1);
+      }
+    }
+  }
+
+  // Renders a sprite to a data: URL so the HTML can show it as a crisp <img>.
+  function spriteURL(rows, scale) {
+    const c = document.createElement("canvas");
+    c.width = rows[0].length * scale; c.height = rows.length * scale;
+    const x = c.getContext("2d");
+    x.scale(scale, scale);
+    drawSprite(x, rows, 0, 0);
+    return c.toDataURL();
+  }
+
+  // Small book icons, one per rarity tier, plus a "missed" slot.
+  function bookRows(body, band, page) {
+    return [
+      ".kkkkkkkk.",
+      ".k" + body.repeat(6) + "k" + page,
+      ".k" + body + band.repeat(4) + body + "k" + page,
+      ".k" + body.repeat(6) + "k" + page,
+      ".k" + body.repeat(6) + "k" + page,
+      ".k" + body + band.repeat(4) + body + "k" + page,
+      ".k" + body.repeat(6) + "k" + page,
+      ".k" + body.repeat(6) + "k" + page,
+      ".k" + body.repeat(6) + "k" + page,
+      ".k" + body + band.repeat(4) + body + "k" + page,
+      ".kkkkkkkk" + page,
+      "..wwwwwwww",
+    ];
+  }
+  const ICONS = {
+    0: bookRows("o", "w", "w"),
+    1: bookRows("n", "y", "w"),
+    2: bookRows("b", "y", "w"),
+    3: bookRows("r", "y", "w"),
+    4: bookRows("y", "k", "w"),
+    miss: [
+      ".k.k.k.k..", "..........", ".k......k.", "..........", ".k......k.",
+      "..........", ".k......k.", "..........", ".k......k.", "..........",
+      ".k.k.k.k..", "..........",
+    ],
+  };
+
+  // ---------- world ----------
+  const ROW = 26;           // art pixels per shelf row
+  const PLANK = 4;
+  const BAY = 58;           // distance between bookcase posts
+  const CEIL = 84;          // height of the ceiling area above shelf 0
+  const BOOKS = ["#7a2e2a", "#2f5d4a", "#2b3f6b", "#8a6a2a", "#5b2f5e", "#a0522d", "#3d6b6b", "#6b2f2f", "#4a5a2a", "#33335a", "#9a7b4f", "#704214", "#b04a3a", "#2e6e8e"];
+
+  function rng(seed) {
+    let s = (seed * 2654435761) % 2147483647; if (s <= 0) s += 2147483646;
+    return () => (s = (s * 16807) % 2147483647) / 2147483647;
+  }
+  function shade(hex, amt) {
+    const n = parseInt(hex.slice(1), 16);
+    const f = (v) => Math.max(0, Math.min(255, Math.round(v * (1 + amt))));
+    return "rgb(" + f(n >> 16) + "," + f((n >> 8) & 255) + "," + f(n & 255) + ")";
+  }
+
+  let canvas, ctx, dark, dctx, lantern, W = 0, H = 0, PX = 4;
+  let camY = -CEIL, target = -CEIL, frame = 0, last = 0, reduce = false;
+  const motes = [];
+
+  function resize() {
+    PX = window.innerWidth < 520 ? 3 : 4;
+    W = Math.ceil(window.innerWidth / PX); H = Math.ceil(window.innerHeight / PX);
+    canvas.width = W; canvas.height = H;
+    dark.width = W; dark.height = H;
+    ctx.imageSmoothingEnabled = false;
+    motes.length = 0;
+    const r = rng(7);
+    for (let i = 0; i < 26; i++) motes.push({ x: r() * W, y: r() * H, v: 0.08 + r() * 0.18, a: 0.2 + r() * 0.5 });
+    buildLantern();
+  }
+
+  // Precomputed, dithered circle of light around the bookworm.
+  function buildLantern() {
+    const R = Math.max(34, Math.min(W, H) * 0.42);
+    lantern = document.createElement("canvas");
+    const size = Math.ceil(R * 2.2);
+    lantern.width = lantern.height = size;
+    const l = lantern.getContext("2d");
+    l.fillStyle = "#000";
+    const c = size / 2;
+    const bayer = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const d = Math.hypot(x - c, y - c) / R;
+      const keep = d < 0.55 ? 1 : d < 1 ? 1 - (d - 0.55) / 0.45 : 0;
+      if (keep > bayer[y & 3][x & 3] / 16) l.fillRect(x, y, 1, 1);
+    }
+  }
+
+  function drawCeiling(sy) {
+    // wall
+    ctx.fillStyle = "#1c1430"; ctx.fillRect(0, sy, W, CEIL);
+    // arched window with a night sky
+    const ww = Math.min(44, Math.floor(W * 0.36)), wx = Math.floor(W / 2 - ww / 2), wy = sy + 10, wh = CEIL - 26;
+    ctx.fillStyle = "#3b2417"; ctx.fillRect(wx - 3, wy - 1, ww + 6, wh + 4);
+    ctx.fillStyle = "#16234a"; ctx.fillRect(wx, wy + 2, ww, wh);
+    ctx.fillStyle = "#1f3266"; ctx.fillRect(wx, wy + 2 + Math.floor(wh * 0.6), ww, Math.ceil(wh * 0.4));
+    // arch top: step the corners
+    ctx.fillStyle = "#3b2417";
+    for (let i = 0; i < 6; i++) { ctx.fillRect(wx, wy + 2 + i, 6 - i, 1); ctx.fillRect(wx + ww - 6 + i, wy + 2 + i, 6 - i, 1); }
+    // moon
+    ctx.fillStyle = "#fbf1c7";
+    const mx = wx + ww - 13, my = wy + 9;
+    [[1, 0, 4], [0, 1, 6], [0, 2, 6], [0, 3, 6], [0, 4, 6], [1, 5, 4]].forEach(([dx, dy, w]) => ctx.fillRect(mx + dx, my + dy, w, 1));
+    ctx.fillStyle = "#16234a"; ctx.fillRect(mx + 3, my + 1, 3, 4);
+    // stars
+    const r = rng(3);
+    for (let i = 0; i < 12; i++) {
+      const x = wx + 2 + Math.floor(r() * (ww - 4)), y = wy + 4 + Math.floor(r() * (wh - 8));
+      const on = (Math.floor(frame / 6) + i) % 5 !== 0;
+      ctx.fillStyle = on ? "#fbf6e9" : "#5a6aa0"; ctx.fillRect(x, y, 1, 1);
+    }
+    // window bars
+    ctx.fillStyle = "#3b2417";
+    ctx.fillRect(wx + Math.floor(ww / 2), wy + 2, 2, wh); ctx.fillRect(wx, wy + 2 + Math.floor(wh / 2), ww, 2);
+    // sill
+    ctx.fillStyle = "#5a3822"; ctx.fillRect(wx - 5, wy + wh + 2, ww + 10, 3);
+    // crown molding at the top of the cases
+    ctx.fillStyle = "#5a3822"; ctx.fillRect(0, sy + CEIL - 6, W, 3);
+    ctx.fillStyle = "#24140c"; ctx.fillRect(0, sy + CEIL - 3, W, 3);
+  }
+
+  function drawRow(r, sy) {
+    // back wall of the bookcase
+    ctx.fillStyle = "#24140c"; ctx.fillRect(0, sy, W, ROW);
+    ctx.fillStyle = "#2c1910";
+    for (let x = 6; x < W; x += 12) ctx.fillRect(x, sy, 1, ROW - PLANK);
+    const rand = rng(r * 131 + 17);
+    const inner = ROW - PLANK;
+    for (let bay = 0; bay * BAY < W; bay++) {
+      const x0 = bay * BAY + 4, x1 = Math.min(W, (bay + 1) * BAY);
+      let x = x0 + Math.floor(rand() * 2);
+      // occasional decoration in this bay
+      const deco = rand();
+      let decoX = -1;
+      if (deco < 0.16) decoX = x0 + 6 + Math.floor(rand() * (BAY - 24));
+      while (x < x1 - 3) {
+        if (decoX >= 0 && x >= decoX && x < decoX + 14) { x = decoX + 14; continue; }
+        if (rand() < 0.06) { x += 3 + Math.floor(rand() * 4); continue; } // a gap
+        const w = 3 + Math.floor(rand() * 4);
+        if (x + w > x1 - 1) break;
+        const h = inner - 2 - Math.floor(rand() * 8);
+        const col = BOOKS[Math.floor(rand() * BOOKS.length)];
+        const top = sy + inner - h;
+        const lean = rand() < 0.07 && x + w + 3 < x1;
+        if (lean) {
+          for (let i = 0; i < h; i++) { ctx.fillStyle = i === 0 ? shade(col, 0.25) : col; ctx.fillRect(x + Math.floor((h - i) / 6), top + i, w, 1); }
+          x += w + 3; continue;
+        }
+        ctx.fillStyle = col; ctx.fillRect(x, top, w, h);
+        ctx.fillStyle = shade(col, 0.28); ctx.fillRect(x, top, 1, h);          // lit edge
+        ctx.fillStyle = shade(col, -0.35); ctx.fillRect(x + w - 1, top, 1, h); // shadow edge
+        if (rand() < 0.55) { ctx.fillStyle = "#c9a24a"; ctx.fillRect(x + 1, top + 2, w - 2, 1); ctx.fillRect(x + 1, top + h - 4, w - 2, 1); }
+        if (w >= 5 && rand() < 0.4) { ctx.fillStyle = shade(col, 0.5); ctx.fillRect(x + 2, top + Math.floor(h / 2) - 1, 1, 3); }
+        x += w;
+      }
+      if (decoX >= 0) {
+        const kind = rand();
+        const baseY = sy + inner;
+        if (r === 6 && bay === 0) drawSprite(ctx, CAT, decoX, baseY - CAT.length);
+        else if (r > 24 && kind < 0.35) drawSprite(ctx, SKULL, decoX + 3, baseY - SKULL.length);
+        else if (kind < 0.55) { drawSprite(ctx, CANDLE, decoX + 5, baseY - CANDLE.length); drawSprite(ctx, FLAME[Math.floor(frame / 3 + r) % 3], decoX + 4, baseY - CANDLE.length - 3); }
+        else if (kind < 0.8) drawSprite(ctx, PLANT, decoX + 3, baseY - PLANT.length);
+        else { // a small stack of books lying flat
+          for (let i = 0; i < 3; i++) { const c = BOOKS[(r + i * 5) % BOOKS.length]; ctx.fillStyle = c; ctx.fillRect(decoX + 1 + i, baseY - 3 * (i + 1), 11 - i * 2, 3); ctx.fillStyle = "#efe6d2"; ctx.fillRect(decoX + 1 + i, baseY - 3 * (i + 1) + 1, 1, 1); }
+        }
+      }
+      // cobwebs in the deep stacks
+      if (r > 16 && rand() < 0.35) {
+        ctx.fillStyle = "rgba(220,215,230,0.35)";
+        for (let i = 0; i < 6; i++) { ctx.fillRect(x0 + i, sy + i, 1, 1); ctx.fillRect(x0, sy + i, 1, 1); ctx.fillRect(x0 + i, sy, 1, 1); }
+      }
+    }
+    // shelf plank
+    ctx.fillStyle = "#6b4428"; ctx.fillRect(0, sy + inner, W, 1);
+    ctx.fillStyle = "#4e301c"; ctx.fillRect(0, sy + inner + 1, W, PLANK - 2);
+    ctx.fillStyle = "#1a0e08"; ctx.fillRect(0, sy + inner + PLANK - 1, W, 1);
+    // bookcase posts
+    for (let bay = 0; bay * BAY < W; bay++) {
+      const px = bay * BAY;
+      ctx.fillStyle = "#4e301c"; ctx.fillRect(px, sy, 4, ROW);
+      ctx.fillStyle = "#6b4428"; ctx.fillRect(px, sy, 1, ROW);
+      ctx.fillStyle = "#24140c"; ctx.fillRect(px + 3, sy, 1, ROW);
+    }
+    // little brass shelf number every 5 shelves
+    if (r > 0 && r % 5 === 0) {
+      ctx.fillStyle = "#c9a24a"; ctx.fillRect(6, sy + inner + 1, 9, 2);
+      ctx.fillStyle = "#7a5a1a"; ctx.fillRect(7, sy + inner + 1, 7, 1);
+    }
+  }
+
+  function drawLadder(top) {
+    const lx = W - 16;
+    ctx.fillStyle = "#8a5a32";
+    ctx.fillRect(lx, 0, 2, H); ctx.fillRect(lx + 8, 0, 2, H);
+    ctx.fillStyle = "#b07a46";
+    ctx.fillRect(lx, 0, 1, H); ctx.fillRect(lx + 8, 0, 1, H);
+    ctx.fillStyle = "#6b4428";
+    const off = ((-top % 6) + 6) % 6;
+    for (let y = off; y < H; y += 6) ctx.fillRect(lx + 2, y, 6, 1);
+    if (top < 0) { ctx.fillStyle = "#1c1430"; ctx.fillRect(lx - 1, 0, 12, Math.max(0, Math.min(H, -top - 6))); }
+  }
+
+  function render(t) {
+    if (!canvas) return;
+    requestAnimationFrame(render);
+    if (t - last < 66) return; // ~15 frames a second, for a stepped pixel feel
+    last = t; frame++;
+    const moving = Math.abs(target - camY) > 0.5;
+    camY = reduce ? target : camY + (target - camY) * 0.16;
+    const top = Math.round(camY);
+
+    ctx.fillStyle = "#120e1f"; ctx.fillRect(0, 0, W, H);
+    if (top < 0) drawCeiling(-CEIL - top);
+    const r0 = Math.max(0, Math.floor(top / ROW)), r1 = Math.floor((top + H) / ROW);
+    for (let r = r0; r <= r1; r++) drawRow(r, r * ROW - top);
+    drawLadder(top);
+
+    // the bookworm, riding the ladder
+    const wy = Math.max(Math.round(H * 0.15), Math.round(-top) + 2);
+    const climbing = moving && !reduce;
+    const wf = climbing ? Math.floor(frame / 2) % 2 : Math.floor(frame / 8) % 2;
+    drawSprite(ctx, WORM[wf], W - 18, wy, false);
+
+    // darkness grows with depth, with a dithered lantern glow around the worm
+    const depth = Math.max(0, top / ROW);
+    const a = Math.min(0.82, depth / 50 * 0.82);
+    if (a > 0.02) {
+      dctx.globalCompositeOperation = "source-over";
+      dctx.clearRect(0, 0, W, H);
+      dctx.fillStyle = "rgba(8,5,18," + a.toFixed(3) + ")"; dctx.fillRect(0, 0, W, H);
+      dctx.globalCompositeOperation = "destination-out";
+      dctx.drawImage(lantern, Math.round(W - 12 - lantern.width / 2), Math.round(wy + 6 - lantern.height / 2));
+      ctx.drawImage(dark, 0, 0);
+    }
+    // dust motes
+    if (!reduce) for (const m of motes) {
+      m.y -= m.v; m.x += Math.sin((frame + m.y) / 20) * 0.08;
+      if (m.y < 0) { m.y = H; m.x = Math.random() * W; }
+      ctx.fillStyle = "rgba(255,235,190," + m.a + ")"; ctx.fillRect(Math.round(m.x), Math.round(m.y), 1, 1);
+    }
+  }
+
+  window.Scene = {
+    init(el) {
+      canvas = el; ctx = canvas.getContext("2d");
+      dark = document.createElement("canvas"); dctx = dark.getContext("2d");
+      reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      resize();
+      window.addEventListener("resize", resize);
+      requestAnimationFrame(render);
+    },
+    // depth in shelves; -1 shows the ceiling and window
+    setDepth(shelves) {
+      target = shelves < 0 ? -CEIL : shelves * ROW - Math.round(H * 0.18);
+    },
+    icon(key, scale) { return spriteURL(ICONS[key], scale || 4); },
+    worm(scale) { return spriteURL(WORM[0], scale || 4); },
+  };
+})();

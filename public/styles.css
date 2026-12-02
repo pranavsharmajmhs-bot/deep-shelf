@@ -1,0 +1,165 @@
+/* VOICE  occasion: a game, cosy and a little spooky
+   IDEA   a pixel-art night library you sink through, one shelf per 10 points
+   PICTURE the canvas library behind everything, with the bookworm on its ladder
+   COLOUR night ink #120e1f, walnut wood, parchment panels, brass gold accent, tier colours
+   TYPE   Pixelify Sans for the title, Jersey 10 for everything else (its digits read clearly)
+   LAYOUT title and panel over the scene; on phones the panel sits low, thumb-reach */
+
+:root{
+  --night:#120e1f; --ink:#120e1f; --ink-2:#5b4f63;
+  --paper:#f3e7c9; --paper-2:#e2d1a8; --paper-3:#c9b383;
+  --wood:#4e301c; --wood-lt:#6b4428;
+  --gold:#f2c14e; --gold-dk:#b5832a; --gold-lt:#ffe08a;
+  --red:#c8423b; --white:#fbf6e9;
+  --t0:#e08a2e; --t1:#3f9a5b; --t2:#3f6fb5; --t3:#c8423b; --t4:#d9a62e;
+  --px:4px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--night);color:var(--white);font:400 21px/1.3 "Jersey 10",ui-monospace,monospace;font-synthesis:none;font-variant-ligatures:none;overflow-x:clip;-webkit-font-smoothing:none}
+b,strong{font-weight:400;color:inherit}
+button,input{font:inherit;color:inherit}
+img{image-rendering:pixelated}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+#scene{position:fixed;inset:0;width:100vw;height:100vh;image-rendering:pixelated;image-rendering:crisp-edges;z-index:0}
+.shake-wrap{position:relative;z-index:1;min-height:100svh;display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(16px,env(safe-area-inset-left,0px))}
+main{flex:1;display:flex;flex-direction:column;width:100%;max-width:480px;margin:0 auto}
+.screen{display:none;flex:1;flex-direction:column;justify-content:center;padding:12px 0 18px}
+.screen.on{display:flex}
+
+/* ---------- pixel boxes ---------- */
+.box{position:relative;background:var(--paper);color:var(--ink);padding:18px 18px 20px;margin:var(--px);
+  box-shadow:0 calc(-1*var(--px)) 0 0 var(--ink),0 var(--px) 0 0 var(--ink),calc(-1*var(--px)) 0 0 0 var(--ink),var(--px) 0 0 0 var(--ink),
+    inset 0 calc(-1*var(--px)) 0 0 var(--paper-3),inset var(--px) var(--px) 0 0 #fff8e2,
+    calc(2*var(--px)) calc(3*var(--px)) 0 0 rgba(0,0,0,.55)}
+.btn{position:relative;border:none;cursor:pointer;padding:12px 18px;font-size:22px;letter-spacing:.02em;color:var(--ink);background:var(--paper-2);
+  margin:var(--px);box-shadow:0 -4px 0 0 var(--ink),0 4px 0 0 var(--ink),-4px 0 0 0 var(--ink),4px 0 0 0 var(--ink),inset 0 -4px 0 0 rgba(0,0,0,.22),inset 4px 4px 0 0 rgba(255,255,255,.35),0 8px 0 0 var(--ink);
+  transform:translateY(0);transition:transform 60ms steps(1)}
+.btn:active:not(:disabled){transform:translateY(4px);box-shadow:0 -4px 0 0 var(--ink),0 4px 0 0 var(--ink),-4px 0 0 0 var(--ink),4px 0 0 0 var(--ink),inset 0 4px 0 0 rgba(0,0,0,.22),0 4px 0 0 var(--ink)}
+.btn.gold{background:var(--gold)}
+.btn.gold:hover:not(:disabled){background:var(--gold-lt)}
+.btn:disabled{opacity:.6;cursor:default}
+.btn.wide{width:calc(100% - 8px)}
+.btn:focus-visible,.link:focus-visible,input:focus-visible{outline:4px solid var(--t2);outline-offset:4px}
+.link{background:none;border:none;padding:6px 0;color:var(--ink-2);text-decoration:underline;text-decoration-thickness:2px;cursor:pointer;font-size:18px}
+
+/* ---------- hud ---------- */
+.hud{display:flex;justify-content:space-between;align-items:center;padding:14px 0 6px;max-width:480px;width:100%;margin:0 auto}
+.logo{font-family:"Pixelify Sans",ui-monospace,monospace;font-weight:700;font-size:24px;color:var(--gold);text-shadow:2px 2px 0 var(--ink),4px 4px 0 rgba(0,0,0,.5);visibility:hidden}
+body.playing .logo{font-family:"Pixelify Sans",ui-monospace,monospace;font-weight:700;visibility:visible}
+.depth{font-size:20px;background:var(--ink);padding:6px 12px;box-shadow:0 0 0 4px var(--gold-dk);color:var(--white)}
+.depth b{color:var(--gold);font-size:24px;display:inline-block;min-width:1.4em;text-align:right}
+.depth .arrow{color:var(--gold);display:inline-block}
+.depth.sinking .arrow{animation:bob .4s steps(2) infinite}
+@keyframes bob{50%{transform:translateY(4px)}}
+
+/* ---------- intro ---------- */
+.title{font-family:"Pixelify Sans",ui-monospace,monospace;font-weight:700;margin:0 0 6px;font-size:clamp(64px,19vw,104px);line-height:.9;letter-spacing:-.01em;color:var(--gold);
+  text-shadow:0 4px 0 var(--gold-dk),0 8px 0 var(--ink),6px 12px 0 rgba(0,0,0,.45)}
+.title{animation:drop .5s steps(5) both}
+@keyframes drop{from{transform:translateY(-40px);opacity:0}to{transform:none;opacity:1}}
+.tag{margin:6px 0 18px;font-size:23px;color:var(--white);text-shadow:2px 2px 0 var(--ink)}
+.rules{margin:0 0 14px;font-size:21px}
+.tiers{list-style:none;margin:0 0 16px;padding:0}
+.tiers li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px;padding:5px 0;border-bottom:2px dashed var(--paper-3)}
+.tiers li:last-child{border-bottom:none}
+.tiers img{width:40px;height:48px}
+.tiers b{display:block;font-size:21px}
+.tiers small{display:block;font-size:17px;color:var(--ink-2);font-weight:400}
+.tiers .pts{font-size:20px;white-space:nowrap}
+.tiers li{animation:slidein .4s steps(4) both}
+.tiers li:nth-child(2){animation-delay:.08s}.tiers li:nth-child(3){animation-delay:.16s}.tiers li:nth-child(4){animation-delay:.24s}.tiers li:nth-child(5){animation-delay:.32s}
+@keyframes slidein{from{transform:translateX(-24px);opacity:0}to{transform:none;opacity:1}}
+.meta{margin:12px 0 0;text-align:center;font-size:17px;color:var(--ink-2)}
+
+/* ---------- play ---------- */
+.screen#s-play{justify-content:flex-end}
+@media (min-height:760px){.screen#s-play{justify-content:center}}
+.pips{display:flex;gap:8px;margin-bottom:12px}
+.pips span{flex:1;height:12px;background:var(--paper-3);box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+.pips span.cur{background:var(--ink);animation:blink 1s steps(2) infinite}
+.pips span.t0{background:var(--t0)}.pips span.t1{background:var(--t1)}.pips span.t2{background:var(--t2)}.pips span.t3{background:var(--t3)}.pips span.t4{background:var(--t4)}
+.pips span.miss{background:repeating-linear-gradient(90deg,var(--ink-2) 0 4px,transparent 4px 8px)}
+@keyframes blink{50%{background:var(--ink-2)}}
+.p-head{display:flex;justify-content:space-between;gap:10px;font-size:17px;color:var(--ink-2)}
+.prompt{margin:6px 0 4px;font-size:clamp(30px,8vw,38px);line-height:1.15}
+.timer{display:grid;grid-template-columns:repeat(30,1fr);gap:2px;height:14px;margin:14px 0 14px;padding:3px;background:var(--ink)}
+.timer i{background:var(--gold)}
+.timer i.off{background:#3a2f45}
+.timer.low i:not(.off){background:var(--red);animation:blink2 .5s steps(2) infinite}
+@keyframes blink2{50%{background:#ff7a6b}}
+.guess{display:flex;gap:6px;align-items:center}
+.guess input{flex:1;font-size:23px;padding:12px 12px;margin:var(--px);background:var(--white);color:var(--ink);border:none;
+  box-shadow:0 -4px 0 0 var(--ink),0 4px 0 0 var(--ink),-4px 0 0 0 var(--ink),4px 0 0 0 var(--ink),inset 4px 4px 0 0 rgba(0,0,0,.12);outline:none}
+.guess input::placeholder{color:#9b8f86}
+.guess .btn{padding:12px 16px}
+.feedback{min-height:22px;margin-top:10px;font-size:18px;color:var(--red);}
+.tries{display:flex;flex-wrap:wrap;gap:6px}
+.tries span{font-size:17px;padding:2px 8px;background:var(--paper-2);color:var(--ink-2);text-decoration:line-through}
+.shake{animation:shake .32s steps(4)}
+@keyframes shake{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
+.wrap-shake{animation:wshake .36s steps(6)}
+@keyframes wshake{20%{transform:translate(-6px,2px)}40%{transform:translate(6px,-2px)}60%{transform:translate(-4px,0)}80%{transform:translate(4px,2px)}}
+
+.hit{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;align-items:center;padding:8px 0 4px}
+.hit img{width:60px;height:72px;animation:popin .45s steps(5) both}
+.hit .tname{font-size:32px;line-height:1.1}
+.hit .tpts{font-size:20px;color:var(--ink-2)}
+.hit .yours{grid-column:1/-1;margin:2px 0 0;font-size:21px}
+.hit.tier4 img{animation:popin .45s steps(5) both,glint 1.2s steps(2) .5s infinite}
+@keyframes popin{0%{transform:scale(.2) rotate(-20deg);opacity:0}60%{transform:scale(1.25) rotate(6deg);opacity:1}100%{transform:none}}
+@keyframes glint{50%{filter:brightness(1.35) drop-shadow(0 0 0 #fff)}}
+.t0c{color:var(--t0)}.t1c{color:var(--t1)}.t2c{color:var(--t2)}.t3c{color:var(--t3)}.t4c{color:#b8860b}
+.others h3{margin:14px 0 6px;font-size:16px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:18px;padding:3px 9px;background:var(--white);box-shadow:0 0 0 2px var(--ink)}
+#p-reveal .btn{margin-top:18px}
+
+.pop{position:fixed;left:50%;top:38%;z-index:5;font-size:54px;color:var(--gold);text-shadow:0 4px 0 var(--ink),4px 4px 0 var(--ink);
+  pointer-events:none;opacity:0;transform:translate(-50%,0)}
+.pop.go{animation:rise 1s steps(8) forwards}
+@keyframes rise{0%{opacity:0;transform:translate(-50%,20px) scale(.6)}15%{opacity:1;transform:translate(-50%,0) scale(1.2)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-70px) scale(1)}}
+
+/* ---------- done: the reader's card ---------- */
+.screen#s-done{justify-content:flex-start;padding-top:8px}
+.card{background:#ecd9a6;color:var(--ink);margin:var(--px);padding:14px 16px 18px;position:relative;
+  box-shadow:0 -4px 0 0 var(--ink),0 4px 0 0 var(--ink),-4px 0 0 0 var(--ink),4px 0 0 0 var(--ink),6px 10px 0 0 rgba(0,0,0,.5); animation:drop .45s steps(5) both}
+.card-head{display:flex;justify-content:space-between;font-size:16px;letter-spacing:.08em;text-transform:uppercase;color:#6d5a3c}
+.card-title{font-size:32px;margin:2px 0 6px}
+.card-rows{list-style:none;margin:0;padding:0}
+.card-rows li{display:grid;grid-template-columns:minmax(0,1fr) 54px;gap:8px;align-items:center;min-height:70px;padding:6px 0;border-bottom:2px solid #b9a57a}
+.card-rows .q{font-size:16px;color:#6d5a3c;line-height:1.25}
+.card-rows .a{font-size:23px;line-height:1.2}
+.card-rows .stamp{width:54px;height:54px;display:grid;place-items:center;opacity:0}
+.card-rows .stamp img{width:40px;height:48px}
+.card-rows .stamp.in{animation:stamp .35s steps(4) forwards}
+@keyframes stamp{0%{opacity:0;transform:scale(2.2) rotate(-14deg)}70%{opacity:1;transform:scale(.9) rotate(4deg)}100%{opacity:1;transform:rotate(-6deg)}}
+.card-total{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;margin-top:14px}
+.stamp-big{color:var(--red);border:4px solid var(--red);padding:6px 12px;text-align:center;transform:rotate(-7deg);opacity:0}
+.stamp-big.in{animation:stampbig .5s steps(5) forwards}
+@keyframes stampbig{0%{opacity:0;transform:scale(2.6) rotate(-20deg)}70%{opacity:1;transform:scale(.92) rotate(-5deg)}100%{opacity:1;transform:rotate(-7deg)}}
+.stamp-big b{display:block;font-size:56px;line-height:1}
+.stamp-big span{font-size:16px;text-transform:uppercase;letter-spacing:.08em;}
+.card-sub{font-size:18px;color:#6d5a3c}
+.card-sub .icons{font-size:27px;letter-spacing:2px;display:block;margin-top:4px}
+.share-row{margin-top:14px}
+.next-in{text-align:center;margin:12px 0 6px;font-size:20px;color:var(--white);text-shadow:2px 2px 0 var(--ink)}
+.passage{margin-top:14px}
+.passage .k{font-size:16px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.passage blockquote{margin:8px 0 0;font-size:24px;line-height:1.4;white-space:pre-line}
+.passage .cite{margin-top:8px;font-size:18px;color:var(--ink-2)}
+.passage .note{margin-top:10px;font-size:20px;padding-left:12px;box-shadow:inset 4px 0 0 var(--gold-dk)}
+.passage a{display:inline-block;margin-top:12px;color:var(--t2);}
+
+.foot{text-align:center;font-size:16px;padding:10px 0 16px;color:#cfc3d9;text-shadow:2px 2px 0 var(--ink)}
+.foot a{color:inherit}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:6;background:var(--ink);color:var(--white);padding:10px 14px;
+  box-shadow:0 0 0 4px var(--gold-dk);font-size:20px;opacity:0;pointer-events:none}
+.toast.on{opacity:1;animation:popin .3s steps(3)}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition:none!important}
+}

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Deep Shelf</title>
+<meta name="description" content="A daily classic literature game. Any right answer counts, but the rarer your answer, the deeper into the stacks you go.">
+<meta property="og:title" content="Deep Shelf">
+<meta property="og:description" content="A daily classic literature game. The rarer your answer, the deeper you go.">
+<meta name="theme-color" content="#120e1f">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="shake-wrap" id="wrap">
+  <header class="hud">
+    <div class="logo">Deep Shelf</div>
+    <div class="depth" id="depth" aria-live="polite"><span class="arrow">&#9660;</span> Shelf <b id="depth-n">0</b></div>
+  </header>
+
+  <main>
+    <!-- intro -->
+    <section class="screen" id="s-intro">
+      <h1 class="title">Deep<br>Shelf</h1>
+      <p class="tag">How deep into the stacks can you go?</p>
+      <div class="box intro-box">
+        <p class="rules">Five prompts about classic books. Any right answer counts, but <b>the rarer your answer, the deeper you sink</b>. 30 seconds each, one try a day.</p>
+        <ul class="tiers" id="tier-list"></ul>
+        <button class="btn gold wide" id="start" disabled>Loading today's shelf&hellip;</button>
+        <p class="meta" id="intro-meta"></p>
+      </div>
+    </section>
+
+    <!-- play -->
+    <section class="screen" id="s-play">
+      <div class="box play-box" id="play-box">
+        <div class="pips" id="pips"></div>
+        <div class="p-head"><span id="p-no"></span><span id="p-src"></span></div>
+        <h2 class="prompt" id="p-q"></h2>
+        <div id="p-input">
+          <div class="timer" id="timer" aria-hidden="true"></div>
+          <form class="guess" id="form" autocomplete="off">
+            <label class="sr" for="input">Your answer</label>
+            <input id="input" type="text" maxlength="80" placeholder="Type an answer" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+            <button class="btn gold" type="submit" id="enter">Go</button>
+          </form>
+          <div class="feedback" id="feedback" aria-live="polite"></div>
+          <div class="tries" id="tries"></div>
+          <button class="link" id="skip" type="button">Skip this one</button>
+        </div>
+        <div id="p-reveal" hidden>
+          <div class="hit" id="hit"></div>
+          <div class="others" id="others"></div>
+          <button class="btn gold wide" id="next" type="button">Next prompt</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- done -->
+    <section class="screen" id="s-done">
+      <div class="card" id="card">
+        <div class="card-head">
+          <span>Deep Shelf Library</span><span id="card-no"></span>
+        </div>
+        <div class="card-title">Reader's card</div>
+        <ol class="card-rows" id="card-rows"></ol>
+        <div class="card-total">
+          <div class="stamp-big" id="stamp-big"><b id="total-shelves">0</b><span>shelves deep</span></div>
+          <div class="card-sub" id="card-sub"></div>
+        </div>
+      </div>
+      <div class="share-row">
+        <button class="btn gold wide" id="share" type="button">Share result</button>
+      </div>
+      <p class="next-in" id="next-in"></p>
+      <div class="box passage" id="passage"></div>
+    </section>
+
+    <section class="screen" id="s-error">
+      <div class="box">
+        <h2 class="prompt">The library is closed</h2>
+        <p class="rules" id="error-text">We couldn't reach today's shelf. Check your connection and try again.</p>
+        <button class="btn gold wide" id="retry" type="button">Try again</button>
+      </div>
+    </section>
+  </main>
+  <footer class="foot">A new shelf every midnight &middot; passages from <a href="https://www.gutenberg.org" target="_blank" rel="noopener">Project Gutenberg</a></footer>
+</div>
+<div class="pop" id="pop" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="passages.js"></script>
+<script src="scene.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
