@@ -259,15 +259,12 @@ body.on-done main,body.on-done .hud{max-width:620px}
 .ct .who{display:block;font-size:15px;color:var(--dim)}
 .alist .cnt{font-size:15px;color:#6f6384;margin-left:8px;white-space:nowrap}
 
-/* copy, share, and unlimited mode */
+/* copy and share */
 .end-btns{margin:0 0 28px}
 .end-btns .row{display:flex;gap:10px}
 .end-btns .btn{font-size:22px}
 #copy{flex:1}
-.btn.unl-btn{display:block;width:calc(100% - 8px);margin-top:14px;background:var(--paper-2)}
-.btn.unl-btn:hover{background:var(--paper)}
-.inf{display:inline-block;margin-left:6px;transform-origin:50% 60%;animation:spin8 3s var(--io) infinite}
-@keyframes spin8{0%,60%{transform:none}80%{transform:scale(1.35)}100%{transform:none}}
+
 .rv.in #copy{animation:breathe 1.6s var(--io) 1.4s infinite}
 #copy:active{animation:none}
 .btn.dark{background:#3a2f52;color:var(--white);padding-inline:20px}
@@ -307,28 +304,6 @@ body.on-done main,body.on-done .hud{max-width:620px}
 .alist .mine .nm{color:var(--gold)}
 .alist .pt{font-size:18px}
 .afoot{margin:8px 0 0;font-size:16px;color:#6f6384}
-
-/* unlimited mode: lives on the play screen, and the end-of-run card */
-.pips.unl{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.lives{display:flex;gap:6px}
-.lives i{display:block;width:14px;height:20px;background:var(--t3);clip-path:polygon(0 0,100% 0,100% 100%,50% 74%,0 100%)}
-.lives i.off{background:var(--paper-3)}
-.lives i.lost{animation:lose .6s var(--out)}
-@keyframes lose{0%{background:var(--t3);transform:none}35%{background:var(--t3);transform:translateY(-8px) rotate(-14deg)}100%{transform:none}}
-.runct{font-size:17px;color:var(--ink-2)}
-.screen#s-run{justify-content:center}
-.run{padding:20px 18px 14px;animation:boxin .5s var(--out) both}
-.kick{font-size:17px;letter-spacing:.14em;text-transform:uppercase;color:var(--paper-2)}
-.run .hero-main{margin:14px 0 4px}
-.run-sub{margin:14px 0 0;font-size:19px;color:var(--paper-2)}
-.run-books{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
-.run-books svg{display:block;width:24px;height:28px}
-.run-books span{animation:popin .35s var(--out) calc(.35s + var(--i,0) * 60ms) both}
-.run-books .miss svg{filter:invert(1);opacity:.45}
-.run-note{margin:8px 0 16px;font-size:17px;color:var(--dim)}
-.run-btns{display:flex;gap:10px}
-#run-again{flex:1}
-.link.light{display:block;margin:12px auto 0;color:#cbbfd8}
 
 /* logbook */
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}

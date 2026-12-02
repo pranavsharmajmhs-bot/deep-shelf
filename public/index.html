@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Deep Shelf</title>
-<meta name="description" content="A daily classic literature game. Any right answer counts, but the rarer your answer, the deeper into the stacks you go.">
+<meta name="description" content="A daily literature game. Any right answer counts, but the rarer your answer, the deeper into the stacks you go.">
 <meta property="og:title" content="Deep Shelf">
-<meta property="og:description" content="A daily classic literature game. The rarer your answer, the deeper you go.">
+<meta property="og:description" content="A daily literature game. The rarer your answer, the deeper you go.">
 <meta name="theme-color" content="#120e1f">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -97,7 +97,6 @@
             <button class="btn gold" id="copy" type="button">Copy result</button>
             <button class="btn dark" id="share" type="button" hidden>Share&hellip;</button>
           </div>
-          <button class="btn unl-btn" id="unl" type="button">Keep reading <span class="inf" aria-hidden="true">&infin;</span></button>
         </div>
 
         <section class="sec rv" aria-labelledby="h-stacks">
@@ -113,25 +112,6 @@
       </div>
 
       <div class="box passage rv" id="passage"></div>
-    </section>
-
-    <!-- unlimited mode: the end of a run -->
-    <section class="screen" id="s-run">
-      <div class="ledger run">
-        <div class="kick">Unlimited run</div>
-        <div class="hero-main">
-          <b class="big" id="run-shelves">0</b>
-          <div class="hero-side"><span class="unit">shelves deep</span><span class="pts" id="run-best"></span></div>
-        </div>
-        <p class="run-sub" id="run-sub"></p>
-        <div class="run-books" id="run-books"></div>
-        <p class="run-note" id="run-note"></p>
-        <div class="run-btns">
-          <button class="btn gold" id="run-again" type="button">Read again <span class="inf" aria-hidden="true">&infin;</span></button>
-          <button class="btn dark" id="run-copy" type="button">Copy run</button>
-        </div>
-        <button class="link light" id="run-back" type="button">Back to today's results</button>
-      </div>
     </section>
 
     <section class="screen" id="s-error">

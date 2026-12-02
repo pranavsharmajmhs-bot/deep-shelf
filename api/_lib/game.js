@@ -5,8 +5,6 @@
 // the answer most people give) to 4 (First Edition, the rarest). people: true lets a unique
 // first or last name count. See README.md for how new days are added.
 const DAYS = require("./puzzles.json");
-// Bonus prompts that only appear in unlimited mode, never as a daily puzzle.
-const UNLIMITED = require("./unlimited.json");
 const PUZZLES = DAYS.map((d) => d.prompts);
 const BY_DATE = new Map(DAYS.map((d) => [d.date, d.prompts]));
 
@@ -45,26 +43,6 @@ const isoDay = (idx) => new Date(START + idx * DAY).toISOString().slice(0, 10);
 // reused so the game never goes dark.
 const puzzleFor = (idx) => BY_DATE.get(isoDay(idx)) || PUZZLES[idx % PUZZLES.length];
 
-// ---------- unlimited mode ----------
-// The pool is the bonus prompts plus every daily puzzle that has ended in all time
-// zones (two UTC days back), so unlimited mode never shows today's or a future prompt.
-// Ids are "u<n>" for bonus prompts and "<date>.<i>" for past days.
-const lastPastDay = () => utcDay() - 2;
-function unlimitedPool() {
-  const out = UNLIMITED.map((p, k) => ({ id: "u" + k, p }));
-  for (let d = 0; d <= Math.min(lastPastDay(), DAYS.length - 1); d++) puzzleFor(d).forEach((p, i) => out.push({ id: `${isoDay(d)}.${i}`, p }));
-  return out;
-}
-function promptById(id) {
-  if (typeof id !== "string" || id.length > 16) return null;
-  let m = /^u(\d{1,4})$/.exec(id);
-  if (m) return UNLIMITED[Number(m[1])] || null;
-  m = /^(\d{4}-\d{2}-\d{2})\.(\d)$/.exec(id);
-  if (!m) return null;
-  const idx = dayIndex(m[1]);
-  if (idx === null || idx > lastPastDay()) return null;
-  return puzzleFor(idx)[Number(m[2])] || null;
-}
 
 // ---------- matching ----------
 const STOP = new Set(["the","a","an","of","and","in","mr","mrs","miss","ms","dr","sir","de","la","le","von","van","young","old","little","great","lord","lady","king","queen","prince","count","captain","father","aunt","uncle","reverend","professor","governor","colonel","judge","sister","master","mistress","ghost","christmas",
@@ -83,8 +61,11 @@ function lev(a, b) {
   const m = Array.from({ length: a.length + 1 }, (_, i) => [i]);
   for (let j = 1; j <= b.length; j++) m[0][j] = j;
   for (let i = 1; i <= a.length; i++)
-    for (let j = 1; j <= b.length; j++)
+    for (let j = 1; j <= b.length; j++) {
       m[i][j] = Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      // swapped neighbours ("Hermoine") count as one typo
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) m[i][j] = Math.min(m[i][j], m[i - 2][j - 2] + 1);
+    }
   return m[a.length][b.length];
 }
 
@@ -124,6 +105,15 @@ function match(p, guess) {
   const gs = g.replace(HON, "");
   if (idx.exact.has(gs)) return idx.exact.get(gs);
   if (idx.ambiguous.has(gs)) return -2;
+  // "Professor Sprout", "Lord Tennyson", "Inspector Poirot": drop leading titles and try again.
+  const words = gs.split(" ");
+  let k = 0;
+  while (k < words.length - 1 && STOP.has(words[k])) k++;
+  if (k > 0) {
+    const rest = words.slice(k).join(" ");
+    if (idx.exact.has(rest)) return idx.exact.get(rest);
+    if (idx.ambiguous.has(rest)) return -2;
+  }
   if (gs.length >= 5) {
     let best = -1, bestD = 9;
     idx.exact.forEach((i, k) => {
@@ -178,4 +168,4 @@ function cleanGuess(g) {
   return s;
 }
 
-module.exports = { DAYS, PUZZLES, UNLIMITED, START, isoDay, TIERS, MAX_GUESS, dayIndex, utcDay, puzzleFor, unlimitedPool, promptById, norm, match, buildIndex, send, readJson, rateLimited, cleanGuess };
+module.exports = { DAYS, PUZZLES, START, isoDay, TIERS, MAX_GUESS, dayIndex, utcDay, puzzleFor, norm, match, buildIndex, send, readJson, rateLimited, cleanGuess };

@@ -106,23 +106,9 @@
   $("retry").onclick = load;
 
   // ---------- play ----------
-  // mode "daily" plays today's five prompts; "unl" is unlimited mode, endless prompts
-  // with three lives. Both share the play screen.
   let cur = 0, timer = null, endAt = 0, tries = [], busy = false, locked = false;
-  let mode = "daily", run = null;
-  const LIVES = 3;
-  const runPoints = () => run.results.reduce((s, r) => s + tierOf(r).pts, 0);
-  const runShelves = () => Math.round(runPoints() / 10);
 
   function renderPips(fresh) {
-    if (mode === "unl") {
-      const last = run.results[run.results.length - 1], lostOne = !!last && last.tier == null;
-      $("pips").innerHTML = `<div class="lives" role="img" aria-label="${run.lives} of ${LIVES} lives left">${Array.from({ length: LIVES }, (_, i) =>
-        `<i class="${i < run.lives ? "on" : "off"}${fresh && lostOne && i === run.lives ? " lost" : ""}"></i>`).join("")}</div><div class="runct">${run.results.length} read · ${runShelves()} shelves</div>`;
-      $("pips").classList.add("unl");
-      return;
-    }
-    $("pips").classList.remove("unl");
     $("pips").innerHTML = day.prompts.map((_, i) => {
       const r = state.results[i];
       const cls = (r ? (r.tier != null ? "t" + r.tier : "miss") : i === cur ? "cur" : "") + (fresh && i === state.results.length - 1 ? " new" : "");
@@ -138,21 +124,13 @@
   }
 
   function startPrompt() {
-    let p;
-    if (mode === "unl") {
-      if (!run.queue.length) return endRun(true);
-      p = run.cur = run.queue.shift();
-      markSeen(p.id);
-      $("p-no").textContent = `Unlimited · Prompt ${run.results.length + 1}`;
-    } else {
-      cur = state.results.length;
-      if (cur >= day.prompts.length) return finish(false);
-      p = day.prompts[cur];
-      $("p-no").textContent = `Prompt ${cur + 1} of ${day.prompts.length}`;
-    }
+    cur = state.results.length;
+    if (cur >= day.prompts.length) return finish(false);
+    const p = day.prompts[cur];
     tries = []; busy = false; locked = false;
     show("s-play");
     renderPips();
+    $("p-no").textContent = `Prompt ${cur + 1} of ${day.prompts.length}`;
     $("p-src").textContent = p.src;
     $("p-q").textContent = p.q;
     replay($("p-q"), "wipe");
@@ -174,11 +152,10 @@
     locked = true;
     clearInterval(timer);
     const r = hit ? { tier: hit.tier, answer: hit.answer } : { tier: null, why };
-    if (mode === "unl") { run.results.push(r); if (!hit) run.lives--; }
-    else { state.results.push(r); save(); }
+    state.results.push(r); save();
     renderPips(true);
     reveal(r);
-    if (hit) { pop("+" + TIERS[hit.tier].pts); setDepth(mode === "unl" ? runShelves() : shelves(), true); }
+    if (hit) { pop("+" + TIERS[hit.tier].pts); setDepth(shelves(), true); }
     else shakeScreen();
   }
 
@@ -188,12 +165,12 @@
     const line = r.tier == null ? (r.why === "time" ? "Time's up! The candle burned out." : "Skipped. On to the next shelf.") : `You said <b>${esc(r.answer)}</b>.`;
     const hit = $("hit");
     hit.className = "hit" + (r.tier === 4 ? " tier4" : "");
-    hit.innerHTML = `${icon(k)}<div><div class="tname ${r.tier != null ? "t" + r.tier + "c" : ""}">${t.name}</div><div class="tpts">${r.tier != null ? "+" + t.pts + " points" : mode === "unl" ? `0 points · ${run.lives ? `${run.lives} ${run.lives > 1 ? "lives" : "life"} left` : "no lives left"}` : "0 points"}</div></div><p class="yours">${line}</p>`;
-    $("next").textContent = mode === "unl" ? (run.lives ? "Next prompt" : "See my run") : cur === day.prompts.length - 1 ? "See my results" : "Next prompt";
+    hit.innerHTML = `${icon(k)}<div><div class="tname ${r.tier != null ? "t" + r.tier + "c" : ""}">${t.name}</div><div class="tpts">${r.tier != null ? "+" + t.pts + " points" : "0 points"}</div></div><p class="yours">${line}</p>`;
+    $("next").textContent = cur === day.prompts.length - 1 ? "See my results" : "Next prompt";
     $("others").innerHTML = "";
     setTimeout(() => $("next").focus(), 50);
     try {
-      const o = await api(mode === "unl" ? `/api/reveal?id=${encodeURIComponent(run.cur.id)}` : `/api/reveal?date=${today}&i=${cur}`);
+      const o = await api(`/api/reveal?date=${today}&i=${cur}`);
       const deep = o.deep.filter((a) => a !== r.answer), common = o.common.filter((a) => a !== r.answer);
       $("others").innerHTML =
         (deep.length ? `<h3>Deepest answers</h3><div class="chips">${deep.map((a) => `<span class="chip">${esc(a)}</span>`).join("")}</div>` : "") +
@@ -208,8 +185,7 @@
     if (!v) return;
     busy = true; $("enter").disabled = true;
     let res;
-    const body = mode === "unl" ? { id: run.cur.id, guess: v } : { date: today, i: cur, guess: v };
-    try { res = await api("/api/guess", { method: "POST", body: JSON.stringify(body) }); }
+    try { res = await api("/api/guess", { method: "POST", body: JSON.stringify({ date: today, i: cur, guess: v }) }); }
     catch (err) { res = { result: "error" }; }
     busy = false; $("enter").disabled = false;
     if (locked) return;
@@ -227,68 +203,7 @@
   // a small press on the input box for every key, like a typewriter
   $("input").addEventListener("input", () => replay($("input"), "tap"));
   $("skip").onclick = () => { if (!busy) lockIn(null, "skip"); };
-  $("next").onclick = () => { if (mode === "unl" && !run.lives) endRun(false); else startPrompt(); };
-
-  // ---------- unlimited mode ----------
-  // Prompts come from /api/unlimited: bonus prompts plus past days. Prompts you've
-  // already seen go to the back of the line, so a new run starts with fresh ones.
-  const seenList = () => store.get("ds-unl-seen", []);
-  function markSeen(id) {
-    const s = seenList().filter((x) => x !== id);
-    s.push(id);
-    store.set("ds-unl-seen", s.slice(-600));
-  }
-  function shuffle(a) {
-    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-    return a;
-  }
-  async function startRun() {
-    const b = $("unl"), again = $("run-again");
-    [b, again].forEach((x) => { x.disabled = true; x.classList.add("loading"); });
-    let pool;
-    try { pool = (await api("/api/unlimited")).prompts; }
-    catch (e) { toast("Couldn't reach the stacks. Try again."); }
-    [b, again].forEach((x) => { x.disabled = false; x.classList.remove("loading"); });
-    if (!pool || !pool.length) return;
-    const seen = seenList(), order = new Map(seen.map((id, i) => [id, i]));
-    const fresh = shuffle(pool.filter((p) => !order.has(p.id)));
-    const old = pool.filter((p) => order.has(p.id)).sort((x, y) => order.get(x.id) - order.get(y.id));
-    run = { queue: fresh.concat(old), lives: LIVES, results: [], cur: null };
-    mode = "unl";
-    window.scrollTo(0, 0);
-    setDepth(0, false);
-    startPrompt();
-  }
-  function endRun(emptied) {
-    clearInterval(timer);
-    const best = store.get("ds-unl-best", 0), sh = runShelves(), isBest = sh > best;
-    if (isBest) store.set("ds-unl-best", sh);
-    show("s-run");
-    window.scrollTo(0, 0);
-    $("run-shelves").textContent = "0";
-    setTimeout(() => countUp($("run-shelves"), sh, 900), 200);
-    const n = run.results.length, hits = run.results.filter((r) => r.tier != null).length;
-    $("run-sub").textContent = `${n} prompt${n === 1 ? "" : "s"} read · ${hits} answered · ${runPoints()} points`;
-    $("run-best").innerHTML = isBest && sh > 0 ? `<span class="you">New best</span>` : `Best run: <b>${Math.max(best, sh)}</b> shelves`;
-    $("run-note").textContent = emptied ? "You've read every shelf we have. More arrive every day." : "Three misses and the lamp goes out.";
-    $("run-books").innerHTML = run.results.map((r) => `<span class="${r.tier == null ? "miss" : ""}">${icon(iconKey(r))}</span>`).join("");
-    $("run-books").querySelectorAll("span").forEach((s, i) => s.style.setProperty("--i", Math.min(i, 30)));
-  }
-  function runText() {
-    return `${NAME} Unlimited\n${runShelves()} shelves deep in ${run.results.length} prompts \u{1F4DA}\n${run.results.map((r) => tierOf(r).emoji).join("")}\n${location.origin}`;
-  }
-  $("unl").onclick = startRun;
-  $("run-again").onclick = startRun;
-  $("run-copy").onclick = async () => {
-    try { await navigator.clipboard.writeText(runText()); toast("Copied! Paste it anywhere."); }
-    catch (e) { toast("Couldn't copy here."); }
-  };
-  $("run-back").onclick = () => {
-    mode = "daily";
-    show("s-done");
-    window.scrollTo(0, 0);
-    setDepth(shelves(), false);
-  };
+  $("next").onclick = () => startPrompt();
 
   // ---------- finish: the results page ----------
   // Reading ranks by total shelves (0 to 50). Five Paperbacks land in the first,

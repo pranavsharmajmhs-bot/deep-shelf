@@ -1,6 +1,6 @@
 # Deep Shelf
 
-A daily classic literature game. Every day there are five prompts, like *Name a character in Hamlet*, with 20 seconds each. Any correct answer counts, but the rarer your answer, the better the copy you earn and the deeper you sink into a pixel-art library. Finish the day to unlock a passage from a classic book.
+A daily literature game. Every day there are five prompts, like *Name a fictional detective*, with 20 seconds each. Any correct answer counts, but the rarer your answer, the better the copy you earn and the deeper you sink into a pixel-art library. Finish the day to unlock a passage from a classic book.
 
 | Tier | Points |
 |---|---|
@@ -21,7 +21,6 @@ Your score is shown as *shelves deep* (10 points per shelf), with a shareable em
   - `GET /api/reveal` shows a few of the rarest and most common answers after a prompt ends.
   - `GET /api/answers?date=YYYY-MM-DD` lists every answer and its tier for the results page (display names only, never the other accepted spellings).
   - `POST /api/finish` counts a finished game (the server re-checks every answer) and `GET /api/stats` returns the day's player count, how deep everyone went, and how many picked each answer. These use an Upstash for Redis store connected in Vercel (the `KV_REST_API_URL` and `KV_REST_API_TOKEN` variables); without it they answer 503 and the page hides the counts.
-  - `GET /api/unlimited` lists the prompts for unlimited mode: the bonus prompts in `api/_lib/unlimited.json` plus every daily puzzle that has ended in all time zones. `/api/guess` and `/api/reveal` take `id` instead of `date` and `i` for these.
 - `api/_lib/puzzles.json` holds the puzzles and answer lists, one entry per date. Files under `api/_lib` are never served to browsers.
 
 ## Safety

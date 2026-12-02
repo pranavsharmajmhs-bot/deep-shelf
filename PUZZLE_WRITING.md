@@ -14,33 +14,50 @@ Each day has exactly 5 prompts. Each prompt is:
 ]}
 ```
 
-- `q` is the prompt, starting with "Name a ..." or "Name one of ...".
+- `q` is the prompt, starting with "Name a ..." or "Name one of ...". Keep it short enough to read in a couple of seconds.
 - `src` is the author or source shown under the prompt.
 - `people: true` only for prompts whose answers are people or characters. It lets a unique first or last name count (for example "Clerval" for Henry Clerval). If a surname is shared, typing it alone asks the player to be more specific, so add it as an extra spelling to the answer most people would mean (for example `"montag"` on Guy Montag).
 - Each answer is `[tier, "Display name", "extra spelling", ...]`. Matching already ignores case, accents, punctuation, a leading "the/a/an" and small typos, so only add spellings that differ in words: nicknames, alternate titles, translations, common misspellings of whole words, numbers written as digits.
 
+## What Deep Shelf asks about
+
+Books in general, not just classics: children's books, YA, bestsellers, fantasy and sci-fi, mysteries, comics and graphic novels, poems, plays, myths and fairy tales. The game is a daily one that anyone should enjoy, so the prompts are broad and playful, not homework.
+
+The fun is a choice made in 20 seconds: an answer comes to mind at once, and then you hunt for a rarer one that still fits. A good prompt makes that choice possible:
+
+- **Anyone can answer it.** Every prompt needs several answers a casual reader knows (tier 0 and 1), so nobody is ever stuck. If you have to have read one particular book, it's too hard.
+- **It has a long tail.** Aim for 25 to 80 answers, with plenty at tiers 3 and 4, so well-read players have somewhere to dig.
+- **Its boundaries are clear.** Say what counts in the prompt itself, for example "from a book" or "in the title". A player and the answer list should never disagree about whether an answer fits.
+- **It's creative.** Mix these kinds of prompts:
+  - franchise prompts: *Name a Harry Potter character*, *Name a character in Narnia*
+  - author prompts: *Name a book by Roald Dahl*, *Name a play by Shakespeare*
+  - themed prompts: *Name a fictional dog from a book*, *Name a famous fictional detective*, *Name a book villain*
+  - wordplay prompts: *Name a book with a number in its title*, *Name a book with a color in its title*
+
+Open categories (like a color in the title) have the most possible answers, and a correct answer we don't list feels unfair. Only use one when you can list 50 or more answers you're sure of, and use at most one a day.
+
 ## Tiers
+
+Validity and rarity are separate judgments. First decide whether an answer truly fits the prompt (only include it if you're sure). Then decide how likely a typical player is to think of it.
 
 | Tier | Name | Means |
 |---|---|---|
 | 0 | Paperback | The answer most players say first |
-| 1 | Library Copy | Well known |
-| 2 | Hardcover | You've read the book |
+| 1 | Library Copy | Well known to casual readers |
+| 2 | Hardcover | Fans or regular readers know it |
 | 3 | Signed Copy | A real deep cut |
 | 4 | First Edition | Almost nobody says this |
 
-Every prompt needs at least 5 answers, at least one tier 0 or 1 answer, and at least one tier 3 or 4 answer. The best prompts have 10 to 40 answers, so deep readers have somewhere to go.
+Every prompt needs at least 5 answers, at least one tier 0 or 1 answer, and at least one tier 3 or 4 answer.
 
 ## Choosing prompts
 
-- Classic literature: novels, plays, poems, myths and epics from before about 1960 that are widely taught.
-- Closed answer sets only. "Name a character in Emma" works; "Name a sad book" does not.
-- List every correct answer you can verify, including minor and offstage characters. A missing correct answer feels unfair to the player who typed it.
+- List every correct answer you can verify, including minor characters and lesser-known books. A missing correct answer feels unfair to the player who typed it.
+- Add the other names people use for an answer: film names, nicknames, first names, a series name for its first book. The matcher handles case, accents, punctuation, a leading "the/a/an" and small typos on its own.
 - Only include facts you are sure of. Leave out anything you can't confirm.
 - Never reuse a prompt from the last 90 days (`npm run puzzles` lists them; the tests enforce it).
-- Never use a prompt from `api/_lib/unlimited.json`. Those are the bonus prompts for unlimited mode, and players may already have seen them (the tests enforce this too).
-- Mix each day: about 2 easy prompts, 2 medium and 1 hard. Don't use the same author twice in one day.
-- Skip books whose main character names are slurs, and keep prompts suitable for school.
+- Mix each day: about 2 easy prompts, 2 medium and 1 creative or open one. Don't use the same franchise or author twice in one day.
+- Keep prompts suitable for school, and skip books whose main character names are slurs.
 
 ## Steps
 

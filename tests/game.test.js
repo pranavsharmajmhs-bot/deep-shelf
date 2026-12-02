@@ -83,17 +83,24 @@ test("matching on the new days", () => {
   const { DAYS, puzzleFor } = require("../api/_lib/game");
   const find = (q) => { for (const d of PUZZLES) for (const p of d) if (p.q === q) return p; throw new Error(q); };
   const name = (p, g) => { const i = match(p, g); return i >= 0 ? p.a[i][1] : i; };
-  assert.strictEqual(name(find("Name a character in Fahrenheit 451"), "Montag"), "Guy Montag");
-  assert.strictEqual(name(find("Name a character in Les Misérables"), "Thenardier"), "Monsieur Thenardier");
-  assert.strictEqual(name(find("Name a character in Les Misérables"), "Thénardier"), "Monsieur Thenardier");
-  assert.strictEqual(name(find("Name a character in A Tale of Two Cities"), "Defarge"), -2);
-  assert.strictEqual(name(find("Name a character in Anna Karenina"), "Vronsky"), "Alexei Vronsky");
-  assert.strictEqual(name(find("Name a character in Anna Karenina"), "Alexei"), -2);
-  assert.strictEqual(name(find("Name a novel by Thomas Hardy"), "Far from the Maddening Crowd"), "Far from the Madding Crowd");
-  assert.strictEqual(name(find("Name a novel by Jules Verne"), "20,000 Leagues Under the Sea"), "Twenty Thousand Leagues Under the Sea");
-  assert.strictEqual(name(find("Name a book by George Orwell"), "1984"), "Nineteen Eighty-Four");
-  assert.strictEqual(name(find("Name a play by Oscar Wilde"), "The Importance of Being Ernest"), "The Importance of Being Earnest");
-  assert.strictEqual(name(find("Name a book by Virginia Woolf"), "Dalloway"), "Mrs Dalloway");
+  const hp = find("Name a Harry Potter character");
+  assert.strictEqual(name(hp, "Professor Sprout"), "Pomona Sprout");
+  assert.strictEqual(name(hp, "Snape"), "Severus Snape");
+  assert.strictEqual(name(hp, "Hermoine"), "Hermione Granger");
+  assert.strictEqual(name(hp, "Gandalf"), -1);
+  const hg = find("Name a Hunger Games character");
+  assert.strictEqual(name(hg, "Everdeen"), "Katniss Everdeen");
+  assert.strictEqual(name(hg, "President Snow"), "President Snow");
+  const poet = find("Name a famous poet");
+  assert.strictEqual(name(poet, "Lord Tennyson"), "Alfred, Lord Tennyson");
+  assert.strictEqual(name(poet, "Hughes"), -2);
+  assert.strictEqual(name(poet, "Langston Hughes"), "Langston Hughes");
+  assert.strictEqual(name(find("Name a famous detective from a book or comic"), "Inspector Poirot"), "Hercule Poirot");
+  assert.strictEqual(name(find("Name a play by Shakespeare"), "Henry IV"), "Henry IV, Part 1");
+  assert.strictEqual(name(find("Name a play by Shakespeare"), "Midsumer Nights Dream"), "A Midsummer Night's Dream");
+  assert.strictEqual(name(find("Name a Goosebumps book"), "Monster Blood 2"), "Monster Blood II");
+  assert.strictEqual(name(find("Name a book with a number in its title"), "1984"), "Nineteen Eighty-Four");
+  assert.strictEqual(name(find("Name a villain from a book or comic"), "King Joffrey"), "Joffrey Baratheon");
   // a date past the last written day still gets a puzzle
   assert.ok(Array.isArray(puzzleFor(DAYS.length + 400)) && puzzleFor(DAYS.length + 400).length === 5);
   assert.strictEqual(puzzleFor(7), DAYS[7].prompts);
@@ -165,40 +172,4 @@ test("finished games are counted once, scored on the server", async () => {
   assert.strictEqual((await call(finish, "POST", "/api/finish", { date: "2026-12-01", pid: "abcdefabcdef13", answers: ["x"] })).statusCode, 400);
   assert.strictEqual((await call(finish, "POST", "/api/finish", { date: "2099-01-01", pid: "abcdefabcdef13", answers })).statusCode, 400);
   stats.useStore(null);
-});
-
-test("unlimited mode never serves today's or a future daily prompt", async () => {
-  const { unlimitedPool, promptById, UNLIMITED, utcDay, isoDay } = require("../api/_lib/game");
-  const pool = unlimitedPool();
-  assert.ok(pool.length >= UNLIMITED.length);
-  pool.forEach(({ id, p }) => assert.strictEqual(promptById(id), p));
-  const day = (d) => `${isoDay(d)}.0`;
-  assert.strictEqual(promptById(day(utcDay())), null);
-  assert.strictEqual(promptById(day(utcDay() - 1)), null);
-  assert.strictEqual(promptById(day(utcDay() + 1)), null);
-  ["u99999", "u-1", "2026-12-01.9", "../x", 7, null].forEach((bad) => assert.strictEqual(promptById(bad), null));
-  const list = JSON.parse((await call(require("../api/unlimited"), "GET", "/api/unlimited")).body).prompts;
-  assert.strictEqual(list.length, pool.length);
-  list.forEach((x) => assert.deepStrictEqual(Object.keys(x).sort(), ["id", "q", "src"]));
-});
-
-test("unlimited prompts are well formed and never used as a daily prompt", () => {
-  const { UNLIMITED } = require("../api/_lib/game");
-  const daily = new Set(PUZZLES.flat().map((p) => p.q.toLowerCase().trim()));
-  const bad = [], seen = new Set();
-  UNLIMITED.forEach((p, k) => {
-    const where = `unlimited ${k} "${p.q}"`, key = p.q.toLowerCase().trim();
-    if (daily.has(key)) bad.push(where + ": is also a daily prompt");
-    if (seen.has(key)) bad.push(where + ": listed twice");
-    seen.add(key);
-    if (!Array.isArray(p.a) || p.a.length < 5) bad.push(where + ": needs at least 5 answers");
-    if (!p.a.some((e) => e[0] <= 1) || !p.a.some((e) => e[0] >= 3)) bad.push(where + ": needs easy and deep answers");
-    const names = p.a.map((e) => e[1].toLowerCase());
-    if (new Set(names).size !== names.length) bad.push(where + ": duplicate answers");
-    p.a.forEach((ent, i) => {
-      if (!Number.isInteger(ent[0]) || ent[0] < 0 || ent[0] > 4) bad.push(where + ": bad tier");
-      ent.slice(1).forEach((s) => { if (match(p, s) !== i) bad.push(`${where}: "${s}" doesn't match its own answer`); });
-    });
-  });
-  assert.deepStrictEqual(bad, []);
 });
