@@ -1,6 +1,7 @@
 // Shared server logic: which puzzle is live, answer matching, and safe request handling.
 // Nothing in api/_lib is exposed as an endpoint (Vercel skips files that start with "_").
-// puzzles.json is a list of {date, prompts}. Each prompt is {q, src, people?, a}, and each
+// puzzles.json is a list of {date, prompts}. Each prompt is {q, src, rule?, people?, a, from?, no?}
+// (see PUZZLE_WRITING.md for rule, from and no), and each
 // answer is [tier, "Display name", ...other accepted spellings]. Tiers run from 0 (Paperback,
 // the answer most people give) to 4 (First Edition, the rarest). people: true lets a unique
 // first or last name count. See README.md for how new days are added.
@@ -126,6 +127,21 @@ function match(p, guess) {
   return -1;
 }
 
+// Known near-misses: answers players often try that don't fit, each with a short reason
+// ("Piggy is a boy's nickname in Lord of the Flies"). Returns the reason, or null.
+const noCache = new WeakMap();
+function whyNot(p, guess) {
+  if (!Array.isArray(p.no) || !p.no.length) return null;
+  let m = noCache.get(p);
+  if (!m) {
+    m = new Map();
+    p.no.forEach(([name, why, ...more]) => [name].concat(more).forEach((s) => { const k = norm(s); if (k && !m.has(k)) m.set(k, why); }));
+    noCache.set(p, m);
+  }
+  const g = norm(guess);
+  return m.get(g) || m.get(g.replace(HON, "")) || null;
+}
+
 // ---------- http helpers ----------
 function send(res, status, body, cache) {
   res.statusCode = status;
@@ -168,4 +184,4 @@ function cleanGuess(g) {
   return s;
 }
 
-module.exports = { DAYS, PUZZLES, START, isoDay, TIERS, MAX_GUESS, dayIndex, utcDay, puzzleFor, norm, match, buildIndex, send, readJson, rateLimited, cleanGuess };
+module.exports = { DAYS, PUZZLES, START, isoDay, TIERS, MAX_GUESS, dayIndex, utcDay, puzzleFor, norm, match, whyNot, buildIndex, send, readJson, rateLimited, cleanGuess };

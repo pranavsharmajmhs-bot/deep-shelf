@@ -12,6 +12,6 @@ module.exports = (req, res) => {
   send(res, 200, {
     date,
     number: idx + 1,
-    prompts: p.map((x) => ({ q: x.q, src: x.src })),
+    prompts: p.map((x) => (x.rule ? { q: x.q, src: x.src, rule: x.rule } : { q: x.q, src: x.src })),
   }, "public, max-age=60, s-maxage=600");
 };

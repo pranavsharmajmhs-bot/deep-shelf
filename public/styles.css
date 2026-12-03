@@ -125,6 +125,7 @@ body.on-intro .hud,body:not(.on-done) .foot{display:none}
 @keyframes blink{50%{background:var(--ink-2)}}
 .p-head{display:flex;justify-content:space-between;gap:10px;font-size:17px;color:var(--ink-2)}
 .prompt{margin:6px 0 4px;font-size:clamp(30px,8vw,38px);line-height:1.15}
+.p-rule{margin:0 0 6px;font-size:17px;line-height:1.25;color:var(--ink-2)}
 .prompt.wipe{animation:wipe .6s var(--out) .1s both}
 @keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 .play-box.enter{animation:boxin .5s var(--out) both}
@@ -258,6 +259,8 @@ body.on-done main,body.on-done .hud{max-width:620px}
 @keyframes rise2{from{transform:scaleY(0)}}
 .ct .who{display:block;font-size:15px;color:var(--dim)}
 .alist .cnt{font-size:15px;color:#6f6384;margin-left:8px;white-space:nowrap}
+.alist .from{font-size:15px;color:#8a7da0;margin-left:8px}
+.alist .from::before{content:"\00b7\00a0"}
 
 /* copy and share */
 .end-btns{margin:0 0 28px}

@@ -133,6 +133,7 @@
     $("p-no").textContent = `Prompt ${cur + 1} of ${day.prompts.length}`;
     $("p-src").textContent = p.src;
     $("p-q").textContent = p.q;
+    $("p-rule").textContent = p.rule || ""; $("p-rule").hidden = !p.rule;
     replay($("p-q"), "wipe");
     $("p-input").hidden = false; $("p-reveal").hidden = true;
     $("feedback").textContent = ""; $("tries").innerHTML = ""; $("input").value = "";
@@ -194,7 +195,8 @@
     if (res.result !== "error") tries.push(v);
     $("feedback").textContent =
       res.result === "ambiguous" ? "More than one answer fits that. Be more specific." :
-      res.result === "error" ? "Lost the connection. Try again." : "Not on our shelf. Try another!";
+      res.result === "error" ? "Lost the connection. Try again." :
+      res.why ? "Not on this shelf: " + res.why : "Not on our shelf. Try another!";
     $("tries").innerHTML = tries.map((t) => `<span>${esc(t)}</span>`).join("");
     replay($("feedback"), "nudge");
     const box = $("play-box"); box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
@@ -338,7 +340,7 @@
     const mine = state.results[i] && state.results[i].answer, q = fold(f.q.trim());
     const rows = list.filter((e) => (f.tier === "all" || String(e[0]) === f.tier) && (!q || fold(e[1]).includes(q)));
     pad.querySelector(".alist").innerHTML = rows.map((e, k) =>
-      `<li class="${e[1] === mine ? "mine" : ""}"><span class="ic">${icon(e[0])}</span><span class="nm">${esc(e[1])}${e[1] === mine ? ' <em class="you">yours</em>' : ""}${readersFor(i, e[1])}</span><span class="pt k${e[0]}">+${TIERS[e[0]].pts}</span></li>`).join("");
+      `<li class="${e[1] === mine ? "mine" : ""}"><span class="ic">${icon(e[0])}</span><span class="nm">${esc(e[1])}${e[2] ? `<span class="from">${esc(e[2])}</span>` : ""}${e[1] === mine ? ' <em class="you">yours</em>' : ""}${readersFor(i, e[1])}</span><span class="pt k${e[0]}">+${TIERS[e[0]].pts}</span></li>`).join("");
     pad.querySelectorAll(".alist li").forEach((li, k) => li.style.setProperty("--k", Math.min(k, 12)));
     pad.querySelector(".afoot").textContent = rows.length ? `${rows.length} of ${list.length} answers` : "Nothing on this shelf matches.";
   }

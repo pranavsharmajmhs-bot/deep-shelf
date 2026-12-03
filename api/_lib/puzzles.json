@@ -223,7 +223,7 @@
       ]}
   ]},
   {"date": "2026-12-03", "prompts": [
-      {"q": "Name a Harry Potter character", "src": "J. K. Rowling", "people": true, "a": [
+      {"q": "Name a Harry Potter character", "src": "J. K. Rowling", "rule": "Anyone from the Harry Potter books or Cursed Child, pets and ghosts too.", "people": true, "a": [
         [0, "Harry Potter", "harry", "potter"],
         [0, "Hermione Granger", "hermione"],
         [0, "Ron Weasley", "ron", "ronald weasley", "weasley"],
@@ -399,13 +399,14 @@
         [4, "Arnold"],
         [4, "Hermes"]
       ]},
-      {"q": "Name a fictional dog from a book or comic", "src": "Books and comics", "people": true, "a": [
+      {"q": "Name a fictional dog from a book or comic", "src": "Books and comics", "rule": "Any dog from a book or comic. Cartoon dogs with their own comics, like Scooby-Doo, count too.", "people": true, "a": [
         [0, "Clifford", "clifford the big red dog"],
         [0, "Snoopy"],
         [0, "Lassie"],
         [0, "Old Yeller"],
         [0, "Toto"],
         [0, "Buck"],
+        [0, "Scooby-Doo", "scooby", "scooby doo"],
         [1, "Fang"],
         [1, "Fluffy"],
         [1, "Marley"],
@@ -421,6 +422,7 @@
         [1, "Harry the Dirty Dog"],
         [1, "Pongo"],
         [1, "Cujo"],
+        [1, "Pluto"],
         [2, "Hairy Maclary"],
         [2, "Bull's-eye", "bullseye"],
         [2, "Copper"],
@@ -440,6 +442,7 @@
         [2, "Kipper"],
         [2, "Missis"],
         [2, "Spike"],
+        [2, "Goofy"],
         [3, "Jip"],
         [3, "Pilot"],
         [3, "Crab"],
@@ -461,6 +464,7 @@
         [3, "Greyfriars Bobby"],
         [3, "Ginger Pye"],
         [3, "Belle"],
+        [3, "Scrappy-Doo", "scrappy doo", "scrappy"],
         [4, "Rowf"],
         [4, "Snitter"],
         [4, "Huan"],
@@ -468,8 +472,81 @@
         [4, "Beautiful Joe"],
         [4, "Walter the Farting Dog", "walter"],
         [4, "Kazak"]
-      ]},
-      {"q": "Name a book by Roald Dahl", "src": "Roald Dahl", "a": [
+      ], "from": {
+        "Clifford": "Clifford the Big Red Dog",
+        "Snoopy": "Peanuts",
+        "Lassie": "Lassie Come-Home",
+        "Old Yeller": "Old Yeller",
+        "Toto": "The Wonderful Wizard of Oz",
+        "Buck": "The Call of the Wild",
+        "Fang": "Harry Potter",
+        "Fluffy": "Harry Potter",
+        "Marley": "Marley & Me",
+        "Shiloh": "Shiloh",
+        "Winn-Dixie": "Because of Winn-Dixie",
+        "Nana": "Peter Pan",
+        "Snowy": "The Adventures of Tintin",
+        "Odie": "Garfield",
+        "White Fang": "White Fang",
+        "Dog Man": "Dog Man",
+        "Spot": "Where's Spot?",
+        "Biscuit": "Biscuit",
+        "Harry the Dirty Dog": "Harry the Dirty Dog",
+        "Pongo": "The Hundred and One Dalmatians",
+        "Cujo": "Cujo",
+        "Hairy Maclary": "Hairy Maclary from Donaldson's Dairy",
+        "Bull's-eye": "Oliver Twist",
+        "Copper": "The Fox and the Hound",
+        "Sounder": "Sounder",
+        "Big Red": "Big Red",
+        "Old Dan": "Where the Red Fern Grows",
+        "Little Ann": "Where the Red Fern Grows",
+        "Ribsy": "Henry Huggins",
+        "Mudge": "Henry and Mudge",
+        "Toby": "The Sign of the Four",
+        "The Hound of the Baskervilles": "Sherlock Holmes",
+        "Martha": "Martha Speaks",
+        "Gloria": "Officer Buckle and Gloria",
+        "Carl": "Good Dog, Carl",
+        "Sandy": "Little Orphan Annie",
+        "Krypto": "Superman comics",
+        "Kipper": "Kipper",
+        "Missis": "The Hundred and One Dalmatians",
+        "Spike": "Peanuts",
+        "Jip": "Doctor Dolittle",
+        "Pilot": "Jane Eyre",
+        "Crab": "The Two Gentlemen of Verona",
+        "Montmorency": "Three Men in a Boat",
+        "Flush": "Flush",
+        "Tock": "The Phantom Tollbooth",
+        "Argos": "The Odyssey",
+        "Gaspode": "Discworld",
+        "Enzo": "The Art of Racing in the Rain",
+        "Jessie": "Animal Farm",
+        "Bluebell": "Animal Farm",
+        "Pincher": "Animal Farm",
+        "Mr. Bones": "Timbuktu",
+        "Perdita": "The Hundred and One Dalmatians",
+        "Dogbert": "Dilbert",
+        "Ace the Bat-Hound": "Batman comics",
+        "Lockjaw": "Marvel's Inhumans",
+        "Lad": "Lad: A Dog",
+        "Greyfriars Bobby": "Greyfriars Bobby",
+        "Ginger Pye": "Ginger Pye",
+        "Belle": "Belle and Sebastian",
+        "Rowf": "The Plague Dogs",
+        "Snitter": "The Plague Dogs",
+        "Huan": "The Silmarillion",
+        "Owd Bob": "Owd Bob",
+        "Beautiful Joe": "Beautiful Joe",
+        "Walter the Farting Dog": "Walter the Farting Dog",
+        "Kazak": "The Sirens of Titan",
+        "Scooby-Doo": "Scooby-Doo comics",
+        "Pluto": "Disney comics",
+        "Goofy": "Disney comics",
+        "Scrappy-Doo": "Scooby-Doo comics"
+      }},
+      {"q": "Name a book by Roald Dahl", "src": "Roald Dahl", "rule": "Any of his books: novels, rhymes, memoirs and story collections.", "a": [
         [0, "Charlie and the Chocolate Factory"],
         [0, "Matilda"],
         [0, "The BFG", "the big friendly giant", "bfg"],
@@ -504,7 +581,7 @@
         [4, "The Landlady"],
         [4, "The Umbrella Man"]
       ]},
-      {"q": "Name a monster from Greek myth", "src": "Greek myth", "people": true, "a": [
+      {"q": "Name a monster from Greek myth", "src": "Greek myth", "rule": "Creatures and monsters from Greek myth. Gods and Titans don't count.", "people": true, "a": [
         [0, "Medusa"],
         [0, "The Minotaur", "minotaur", "asterion"],
         [0, "Cyclops", "cyclopes", "the cyclops"],
@@ -544,7 +621,7 @@
         [4, "The Colchian Dragon", "colchian dragon"],
         [4, "The Khalkotauroi", "khalkotauroi", "the bronze bulls"]
       ]},
-      {"q": "Name a book with a number in its title", "src": "Any book", "a": [
+      {"q": "Name a book with a number in its title", "src": "Any book", "rule": "Any book, play or story with a number in the title, in words or digits.", "a": [
         [0, "Nineteen Eighty-Four", "1984"],
         [0, "Fahrenheit 451", "fahrenheit four fifty one"],
         [0, "The Three Musketeers"],
@@ -625,7 +702,7 @@
       ]}
   ]},
   {"date": "2026-12-04", "prompts": [
-      {"q": "Name a character from Alice in Wonderland", "src": "Lewis Carroll", "people": true, "a": [
+      {"q": "Name a character from Alice in Wonderland", "src": "Lewis Carroll", "rule": "Anyone from Alice's Adventures in Wonderland or Through the Looking-Glass.", "people": true, "a": [
         [0, "Alice"],
         [0, "The White Rabbit", "white rabbit"],
         [0, "The Cheshire Cat", "cheshire cat"],
@@ -633,13 +710,22 @@
         [0, "The Queen of Hearts", "queen of hearts"],
         [1, "The March Hare", "march hare"],
         [1, "The Caterpillar", "caterpillar"],
+        [1, "The Red Queen", "red queen"],
         [2, "The Dormouse", "dormouse"],
         [2, "The King of Hearts", "king of hearts"],
         [2, "The Duchess", "duchess"],
+        [2, "Tweedledum and Tweedledee", "tweedledum", "tweedledee", "tweedle dum", "tweedle dee"],
+        [2, "Humpty Dumpty"],
+        [2, "The White Queen", "white queen"],
+        [2, "The Jabberwock", "jabberwocky", "jabberwock"],
         [3, "The Mock Turtle", "mock turtle"],
         [3, "The Gryphon", "gryphon", "griffin"],
         [3, "The Knave of Hearts", "knave of hearts"],
         [3, "The Dodo", "dodo"],
+        [3, "The White Knight", "white knight"],
+        [3, "The Walrus and the Carpenter", "the walrus", "walrus", "the carpenter"],
+        [3, "The Red King", "red king"],
+        [3, "The White King", "white king"],
         [4, "Bill the Lizard", "bill"],
         [4, "The Cook", "cook"],
         [4, "The Mouse", "mouse"],
@@ -652,9 +738,19 @@
         [4, "Dinah"],
         [4, "Pat"],
         [4, "Alice's Sister", "alices sister"],
-        [4, "The Gardeners", "five", "seven", "two", "the playing card gardeners"]
+        [4, "The Gardeners", "five", "seven", "two", "the playing card gardeners"],
+        [4, "The Lion and the Unicorn"],
+        [4, "The Bandersnatch", "bandersnatch"],
+        [4, "The Jubjub Bird", "jubjub bird"],
+        [4, "The Gnat"],
+        [4, "The Sheep"],
+        [4, "Haigha"],
+        [4, "Hatta"],
+        [4, "Kitty"],
+        [4, "Snowdrop"],
+        [4, "Tiger-lily", "tiger lily"]
       ]},
-      {"q": "Name a famous detective from a book or comic", "src": "Mystery books and comics", "people": true, "a": [
+      {"q": "Name a famous detective from a book or comic", "src": "Mystery books and comics", "rule": "Any detective from a book or comic, including sidekicks who help solve cases.", "people": true, "a": [
         [0, "Sherlock Holmes", "sherlock", "holmes"],
         [0, "Hercule Poirot", "poirot"],
         [0, "Nancy Drew"],
@@ -722,7 +818,7 @@
         [4, "Erast Fandorin", "fandorin"],
         [4, "Bernie Gunther"]
       ]},
-      {"q": "Name a book by Dr. Seuss", "src": "Dr. Seuss", "a": [
+      {"q": "Name a book by Dr. Seuss", "src": "Dr. Seuss", "rule": "Any book he wrote as Dr. Seuss, including ones published after his death.", "a": [
         [0, "The Cat in the Hat", "cat in the hat"],
         [0, "Green Eggs and Ham"],
         [0, "How the Grinch Stole Christmas!", "the grinch", "grinch", "how the grinch stole christmas"],
@@ -773,7 +869,7 @@
         [4, "The Cat's Quizzer"],
         [4, "Horse Museum"]
       ]},
-      {"q": "Name a Norse god or goddess", "src": "Norse mythology", "people": true, "a": [
+      {"q": "Name a Norse god or goddess", "src": "Norse mythology", "rule": "Gods and goddesses of Norse myth. Giants, monsters and heroes don't count.", "people": true, "a": [
         [0, "Odin", "odinn", "woden", "wotan"],
         [0, "Thor"],
         [0, "Loki"],
@@ -803,8 +899,17 @@
         [4, "Gefjon", "gefion"],
         [4, "Hermod", "hermodr"],
         [4, "Jord", "jorth"]
+      ], "no": [
+        ["Fenrir", "a giant wolf, not a god", "fenris"],
+        ["Jörmungandr", "the world serpent, a monster", "jormungandr", "the midgard serpent"],
+        ["Ymir", "the first giant, not a god"],
+        ["Sleipnir", "Odin's eight-legged horse"],
+        ["Valkyries", "they serve Odin, but they aren't gods", "valkyrie"],
+        ["Surtr", "a fire giant", "surt"],
+        ["Mjölnir", "Thor's hammer", "mjolnir"],
+        ["Asgard", "the gods' home, not a god"]
       ]},
-      {"q": "Name a book with a color in its title", "src": "Any book", "a": [
+      {"q": "Name a book with a color in its title", "src": "Any book", "rule": "Any book with a color in the title. Gold and silver count.", "a": [
         [0, "The Color Purple"],
         [0, "Brown Bear, Brown Bear, What Do You See?", "brown bear brown bear"],
         [0, "The Scarlet Letter"],
@@ -878,7 +983,7 @@
       ]}
   ]},
   {"date": "2026-12-05", "prompts": [
-      {"q": "Name a Hunger Games character", "src": "Suzanne Collins", "people": true, "a": [
+      {"q": "Name a Hunger Games character", "src": "Suzanne Collins", "rule": "Anyone from the Hunger Games books, including the prequels.", "people": true, "a": [
         [0, "Katniss Everdeen", "katniss", "everdeen"],
         [0, "Peeta Mellark", "peeta", "mellark"],
         [0, "Gale Hawthorne", "gale", "hawthorne"],
@@ -954,13 +1059,14 @@
         [4, "Lepidus Malmsteen", "lepidus"],
         [4, "Lucretius Flickerman", "lucky flickerman"]
       ]},
-      {"q": "Name a fictional cat, big or small, from a book or comic", "src": "Books and comics", "a": [
+      {"q": "Name a fictional cat, big or small", "src": "Books, comics, cartoons and films", "rule": "Any made-up cat from a book, comic, cartoon or film, from house cats to lions.", "a": [
         [0, "The Cat in the Hat", "cat in the hat"],
         [0, "Garfield"],
         [0, "The Cheshire Cat", "cheshire cat", "cheshire"],
         [0, "Puss in Boots", "puss"],
         [0, "Aslan"],
         [0, "Pete the Cat"],
+        [0, "Simba"],
         [1, "Hobbes"],
         [1, "Shere Khan"],
         [1, "Bagheera"],
@@ -972,6 +1078,10 @@
         [1, "Tigger"],
         [1, "Splat the Cat", "splat"],
         [1, "Skippyjon Jones"],
+        [1, "Mufasa"],
+        [1, "Scar"],
+        [1, "Tom", "tom cat", "tom and jerry"],
+        [1, "Sylvester", "sylvester the cat"],
         [2, "Mog"],
         [2, "Heathcliff"],
         [2, "Felix the Cat", "felix"],
@@ -986,6 +1096,10 @@
         [2, "Tigerstar", "tigerclaw"],
         [2, "Church"],
         [2, "The Owl and the Pussycat", "pussycat"],
+        [2, "Nala"],
+        [2, "Duchess"],
+        [2, "Meowth"],
+        [2, "Hello Kitty"],
         [3, "Old Deuteronomy"],
         [3, "Rum Tum Tugger", "rum tum tugger"],
         [3, "Skimbleshanks"],
@@ -1005,6 +1119,17 @@
         [3, "Slinky Malinki"],
         [3, "Behemoth"],
         [3, "Greebo"],
+        [3, "Thomas O'Malley", "o malley", "omalley"],
+        [3, "Marie"],
+        [3, "Lucifer"],
+        [3, "Figaro"],
+        [3, "Rajah"],
+        [3, "Top Cat"],
+        [3, "The Pink Panther", "pink panther"],
+        [3, "Catbus", "cat bus"],
+        [3, "Luna"],
+        [3, "Doraemon"],
+        [3, "Tony the Tiger"],
         [4, "Pangur Bán", "pangur ban"],
         [4, "Mehitabel"],
         [4, "Tobermory"],
@@ -1014,9 +1139,112 @@
         [4, "Pyewacket"],
         [4, "Arlene"],
         [4, "Gus"],
-        [4, "Streaky"]
-      ]},
-      {"q": "Name a book by Stephen King", "src": "Stephen King", "a": [
+        [4, "Streaky"],
+        [4, "Berlioz"],
+        [4, "Toulouse"],
+        [4, "Si and Am", "si", "am"],
+        [4, "Sergeant Tibbs", "tibbs"],
+        [4, "Azrael"],
+        [4, "Mr. Jinks", "jinks"],
+        [4, "Stimpy"],
+        [4, "Snagglepuss"],
+        [4, "Lion-O", "lion o"],
+        [4, "Mr. Bigglesworth", "bigglesworth"],
+        [4, "Goose"]
+      ], "from": {
+        "The Cat in the Hat": "Dr. Seuss",
+        "Garfield": "Garfield",
+        "The Cheshire Cat": "Alice's Adventures in Wonderland",
+        "Puss in Boots": "the fairy tale",
+        "Aslan": "The Chronicles of Narnia",
+        "Pete the Cat": "Pete the Cat",
+        "Hobbes": "Calvin and Hobbes",
+        "Shere Khan": "The Jungle Book",
+        "Bagheera": "The Jungle Book",
+        "Crookshanks": "Harry Potter",
+        "Richard Parker": "Life of Pi",
+        "Mrs. Norris": "Harry Potter",
+        "Firestar": "Warriors",
+        "Dinah": "Alice's Adventures in Wonderland",
+        "Tigger": "Winnie-the-Pooh",
+        "Splat the Cat": "Splat the Cat",
+        "Skippyjon Jones": "Skippyjon Jones",
+        "Mog": "Mog the Forgetful Cat",
+        "Heathcliff": "Heathcliff comics",
+        "Felix the Cat": "Felix the Cat comics",
+        "Macavity": "Old Possum's Book of Practical Cats",
+        "Mr. Mistoffelees": "Old Possum's Book of Practical Cats",
+        "Tom Kitten": "Beatrix Potter",
+        "Buttercup": "The Hunger Games",
+        "Salem": "Sabrina the Teenage Witch comics",
+        "Bad Kitty": "Bad Kitty",
+        "Graystripe": "Warriors",
+        "Bluestar": "Warriors",
+        "Tigerstar": "Warriors",
+        "Church": "Pet Sematary",
+        "The Owl and the Pussycat": "Edward Lear",
+        "Old Deuteronomy": "Old Possum's Book of Practical Cats",
+        "Rum Tum Tugger": "Old Possum's Book of Practical Cats",
+        "Skimbleshanks": "Old Possum's Book of Practical Cats",
+        "Growltiger": "Old Possum's Book of Practical Cats",
+        "Jennyanydots": "Old Possum's Book of Practical Cats",
+        "Mungojerrie": "Old Possum's Book of Practical Cats",
+        "Rumpleteazer": "Old Possum's Book of Practical Cats",
+        "Bustopher Jones": "Old Possum's Book of Practical Cats",
+        "Mrs. Tabitha Twitchit": "Beatrix Potter",
+        "Nermal": "Garfield",
+        "Snowbell": "Stuart Little",
+        "The Cat Who Walked by Himself": "Just So Stories",
+        "Ravenpaw": "Warriors",
+        "Scourge": "Warriors",
+        "Squirrelflight": "Warriors",
+        "Jiji": "Kiki's Delivery Service",
+        "Slinky Malinki": "Slinky Malinki",
+        "Behemoth": "The Master and Margarita",
+        "Greebo": "Discworld",
+        "Pangur Bán": "an Old Irish poem",
+        "Mehitabel": "archy and mehitabel",
+        "Tobermory": "Saki's short story",
+        "Miss Moppet": "Beatrix Potter",
+        "Simpkin": "The Tailor of Gloucester",
+        "Six-Dinner Sid": "Six-Dinner Sid",
+        "Pyewacket": "Bell, Book and Candle",
+        "Arlene": "Garfield",
+        "Gus": "Old Possum's Book of Practical Cats",
+        "Streaky": "Supergirl comics",
+        "Simba": "The Lion King",
+        "Mufasa": "The Lion King",
+        "Scar": "The Lion King",
+        "Tom": "Tom and Jerry",
+        "Sylvester": "Looney Tunes",
+        "Nala": "The Lion King",
+        "Duchess": "The Aristocats",
+        "Meowth": "Pokémon",
+        "Hello Kitty": "Sanrio",
+        "Thomas O'Malley": "The Aristocats",
+        "Marie": "The Aristocats",
+        "Lucifer": "Disney's Cinderella",
+        "Figaro": "Disney's Pinocchio",
+        "Rajah": "Disney's Aladdin",
+        "Top Cat": "Top Cat",
+        "The Pink Panther": "The Pink Panther",
+        "Catbus": "My Neighbor Totoro",
+        "Luna": "Sailor Moon",
+        "Doraemon": "Doraemon",
+        "Tony the Tiger": "Frosted Flakes ads",
+        "Berlioz": "The Aristocats",
+        "Toulouse": "The Aristocats",
+        "Si and Am": "Lady and the Tramp",
+        "Sergeant Tibbs": "The Hundred and One Dalmatians",
+        "Azrael": "The Smurfs",
+        "Mr. Jinks": "Pixie and Dixie",
+        "Stimpy": "The Ren & Stimpy Show",
+        "Snagglepuss": "Hanna-Barbera cartoons",
+        "Lion-O": "ThunderCats",
+        "Mr. Bigglesworth": "Austin Powers",
+        "Goose": "Captain Marvel"
+      }},
+      {"q": "Name a book by Stephen King", "src": "Stephen King", "rule": "Any novel, novella, story collection or nonfiction book, including those written as Richard Bachman.", "a": [
         [0, "It"],
         [0, "The Shining"],
         [0, "Carrie"],
@@ -1102,7 +1330,7 @@
         [4, "The Plant"],
         [4, "Never Flinch"]
       ]},
-      {"q": "Name one of Aesop's fables", "src": "Aesop", "a": [
+      {"q": "Name one of Aesop's fables", "src": "Aesop", "rule": "Fables told by Aesop. Folk tales and fairy tales by others don't count.", "a": [
         [0, "The Tortoise and the Hare", "the hare and the tortoise"],
         [0, "The Boy Who Cried Wolf", "the shepherd boy and the wolf"],
         [1, "The Fox and the Grapes", "sour grapes"],
@@ -1144,8 +1372,13 @@
         [4, "The Lion in Love"],
         [4, "The Mountain in Labor", "the mountains in labour"],
         [4, "The Hound and the Hare"]
+      ], "no": [
+        ["The Three Little Pigs", "an English folk tale, not Aesop"],
+        ["The Ugly Duckling", "by Hans Christian Andersen"],
+        ["Chicken Little", "a folk tale, not Aesop", "henny penny"],
+        ["The Little Red Hen", "a folk tale, not Aesop"]
       ]},
-      {"q": "Name a made-up place from a book", "src": "Any book", "a": [
+      {"q": "Name a made-up place from a book", "src": "Any book", "rule": "Any invented country, city, school or house from a book or comic. Real places don't count.", "a": [
         [0, "Hogwarts"],
         [0, "Narnia"],
         [0, "Middle-earth", "middle earth"],
@@ -1241,7 +1474,7 @@
       ]}
   ]},
   {"date": "2026-12-06", "prompts": [
-      {"q": "Name a character in The Lion, the Witch and the Wardrobe", "src": "C. S. Lewis", "people": true, "a": [
+      {"q": "Name a character in The Lion, the Witch and the Wardrobe", "src": "C. S. Lewis", "rule": "Anyone who appears in that book. Characters from later Narnia books don't count.", "people": true, "a": [
         [0, "Aslan"],
         [0, "Lucy Pevensie", "lucy"],
         [0, "Edmund Pevensie", "edmund"],
@@ -1252,15 +1485,20 @@
         [2, "Mr. Beaver"],
         [2, "Mrs. Beaver"],
         [2, "Father Christmas", "santa claus", "santa"],
-        [3, "Professor Kirke", "kirke", "digory kirke", "the professor"],
+        [3, "Professor Kirke", "kirke", "digory kirke", "the professor", "digory"],
         [3, "Maugrim", "fenris ulf"],
         [4, "Mrs. Macready", "macready"],
         [4, "Giant Rumblebuffin", "rumblebuffin"],
         [4, "Ivy"],
         [4, "Margaret"],
         [4, "Betty"]
+      ], "no": [
+        ["Prince Caspian", "he's from a later Narnia book", "caspian"],
+        ["Reepicheep", "he's from a later Narnia book"],
+        ["Eustace", "he's from a later Narnia book", "eustace scrubb"],
+        ["Puddleglum", "he's from a later Narnia book"]
       ]},
-      {"q": "Name a comic book superhero", "src": "Comics", "a": [
+      {"q": "Name a comic book superhero", "src": "Comics", "rule": "Any hero from Marvel, DC or other comics, antiheroes and kid heroes too.", "a": [
         [0, "Superman", "clark kent", "super man"],
         [0, "Batman", "bruce wayne", "bat man"],
         [0, "Spider-Man", "spiderman", "spider man", "peter parker"],
@@ -1397,7 +1635,7 @@
         [4, "Captain Carter"],
         [4, "Silk"]
       ]},
-      {"q": "Name a Goosebumps book", "src": "R. L. Stine", "a": [
+      {"q": "Name a Goosebumps book", "src": "R. L. Stine", "rule": "Any Goosebumps book, including HorrorLand, Most Wanted and Series 2000.", "a": [
         [0, "Night of the Living Dummy"],
         [0, "Welcome to Dead House"],
         [0, "Say Cheese and Die!", "say cheese and die"],
@@ -1471,7 +1709,7 @@
         [4, "Weirdo Halloween"],
         [4, "Welcome to Camp Slither"]
       ]},
-      {"q": "Name a Brothers Grimm fairy tale", "src": "Brothers Grimm", "a": [
+      {"q": "Name a Brothers Grimm fairy tale", "src": "Brothers Grimm", "rule": "Tales the Brothers Grimm collected. Stories only told by Andersen or Perrault don't count.", "a": [
         [0, "Hansel and Gretel", "hansel & gretel"],
         [0, "Snow White", "little snow white"],
         [0, "Cinderella", "aschenputtel"],
@@ -1513,8 +1751,18 @@
         [4, "The Star Money"],
         [4, "Sweet Porridge"],
         [4, "The Golden Key"]
+      ], "no": [
+        ["The Little Mermaid", "by Hans Christian Andersen"],
+        ["The Ugly Duckling", "by Hans Christian Andersen"],
+        ["The Snow Queen", "by Hans Christian Andersen"],
+        ["Thumbelina", "by Hans Christian Andersen"],
+        ["Jack and the Beanstalk", "an English fairy tale"],
+        ["Goldilocks and the Three Bears", "an English fairy tale", "goldilocks"],
+        ["The Three Little Pigs", "an English fairy tale"],
+        ["Beauty and the Beast", "a French fairy tale"],
+        ["Aladdin", "from The Arabian Nights"]
       ]},
-      {"q": "Name a children's picture book", "src": "Picture books", "a": [
+      {"q": "Name a children's picture book", "src": "Picture books", "rule": "Any picture book for young children.", "a": [
         [0, "The Very Hungry Caterpillar", "very hungry caterpillar", "the hungry caterpillar"],
         [0, "Where the Wild Things Are"],
         [0, "Goodnight Moon"],
@@ -1629,7 +1877,7 @@
       ]}
   ]},
   {"date": "2026-12-07", "prompts": [
-      {"q": "Name a character in Winnie-the-Pooh", "src": "A. A. Milne", "people": true, "a": [
+      {"q": "Name a character in Winnie-the-Pooh", "src": "A. A. Milne", "rule": "Anyone from A. A. Milne's Pooh books. Characters made up for the Disney films don't count.", "people": true, "a": [
         [0, "Winnie-the-Pooh", "pooh", "pooh bear", "edward bear", "winnie"],
         [0, "Piglet"],
         [0, "Eeyore"],
@@ -1646,8 +1894,12 @@
         [4, "Jagular", "jagulars"],
         [4, "Backson", "backsons"],
         [4, "Wizzle", "wizzles"]
+      ], "no": [
+        ["Gopher", "made up for the Disney films"],
+        ["Lumpy", "made up for the Disney films"],
+        ["Darby", "made up for Disney TV"]
       ]},
-      {"q": "Name a villain from a book or comic", "src": "Books and comics", "a": [
+      {"q": "Name a villain from a book or comic", "src": "Books and comics", "rule": "Any villain or main bad guy from a book, play or comic.", "a": [
         [0, "Lord Voldemort", "voldemort", "tom riddle", "he who must not be named", "you know who"],
         [0, "The Joker", "joker"],
         [0, "Count Dracula", "dracula"],
@@ -1778,7 +2030,7 @@
         [4, "Professor Ratigan", "ratigan"],
         [4, "The Nome King", "nome king"]
       ]},
-      {"q": "Name a play by Shakespeare", "src": "William Shakespeare", "a": [
+      {"q": "Name a play by Shakespeare", "src": "William Shakespeare", "rule": "Any play he wrote or co-wrote.", "a": [
         [0, "Romeo and Juliet"],
         [0, "Hamlet"],
         [0, "Macbeth"],
@@ -1820,7 +2072,7 @@
         [4, "Edward III", "edward 3", "edward the third"],
         [4, "Cardenio"]
       ]},
-      {"q": "Name a knight of the Round Table", "src": "Arthurian legend", "a": [
+      {"q": "Name a knight of the Round Table", "src": "Arthurian legend", "rule": "Knights of King Arthur's Round Table. King Arthur counts too.", "a": [
         [0, "Sir Lancelot", "lancelot", "launcelot", "lancelot du lac"],
         [0, "Sir Gawain", "gawain", "gawaine"],
         [0, "Sir Galahad", "galahad"],
@@ -1849,8 +2101,13 @@
         [4, "Sir Dinadan", "dinadan"],
         [4, "Sir Hector de Maris", "hector de maris"],
         [4, "Sir Bleoberis", "bleoberis"]
+      ], "no": [
+        ["Merlin", "a wizard, not a knight"],
+        ["Guinevere", "Arthur's queen, not a knight"],
+        ["Morgan le Fay", "a sorceress, not a knight"],
+        ["Excalibur", "Arthur's sword"]
       ]},
-      {"q": "Name a famous poet", "src": "Poetry", "people": true, "a": [
+      {"q": "Name a famous poet", "src": "Poetry", "rule": "Any well-known poet from any time or country.", "people": true, "a": [
         [0, "William Shakespeare", "shakespeare"],
         [0, "Edgar Allan Poe", "poe", "edgar allen poe"],
         [0, "Robert Frost", "frost"],
@@ -1961,7 +2218,7 @@
       ]}
   ]},
   {"date": "2026-12-08", "prompts": [
-      {"q": "Name a character in The Lord of the Rings", "src": "J. R. R. Tolkien", "people": true, "a": [
+      {"q": "Name a character in The Lord of the Rings", "src": "J. R. R. Tolkien", "rule": "Anyone who appears in The Lord of the Rings books.", "people": true, "a": [
         [0, "Frodo Baggins", "frodo"],
         [0, "Gandalf", "gandalf the grey", "gandalf the white", "mithrandir"],
         [0, "Aragorn", "strider", "elessar"],
@@ -2027,8 +2284,10 @@
         [4, "Ted Sandyman"],
         [4, "Hirgon"],
         [4, "Snaga"]
+      ], "no": [
+        ["Tauriel", "made up for The Hobbit films"]
       ]},
-      {"q": "Name a dragon from a book", "src": "Any book", "a": [
+      {"q": "Name a dragon from a book", "src": "Any book", "rule": "Any dragon from a book. Dragons that started in films or games don't count.", "a": [
         [0, "Smaug"],
         [0, "Toothless"],
         [1, "Norbert", "norberta"],
@@ -2088,8 +2347,73 @@
         [4, "The Green Death"],
         [4, "Qibli"],
         [4, "Darkstalker"]
+      ], "from": {
+        "Smaug": "The Hobbit",
+        "Toothless": "How to Train Your Dragon",
+        "Norbert": "Harry Potter",
+        "Drogon": "A Song of Ice and Fire",
+        "Saphira": "Eragon",
+        "Puff the Magic Dragon": "Puff, the Magic Dragon",
+        "Hungarian Horntail": "Harry Potter",
+        "Rhaegal": "A Song of Ice and Fire",
+        "Viserion": "A Song of Ice and Fire",
+        "Falkor": "The Neverending Story",
+        "Eustace": "The Voyage of the Dawn Treader",
+        "Balerion": "Fire & Blood",
+        "Fafnir": "the Volsunga saga",
+        "Glaurung": "The Silmarillion",
+        "Clay": "Wings of Fire",
+        "Tsunami": "Wings of Fire",
+        "Glory": "Wings of Fire",
+        "Sunny": "Wings of Fire",
+        "Starflight": "Wings of Fire",
+        "The Reluctant Dragon": "The Reluctant Dragon",
+        "Temeraire": "Temeraire",
+        "Stormfly": "How to Train Your Dragon",
+        "Zog": "Zog",
+        "Boris": "My Father's Dragon",
+        "Chinese Fireball": "Harry Potter",
+        "Swedish Short-Snout": "Harry Potter",
+        "Common Welsh Green": "Harry Potter",
+        "Ukrainian Ironbelly": "Harry Potter",
+        "Thorn": "Eragon",
+        "Glaedr": "Eragon",
+        "Vhagar": "Fire & Blood",
+        "Syrax": "Fire & Blood",
+        "Caraxes": "Fire & Blood",
+        "Sunfyre": "Fire & Blood",
+        "Peril": "Wings of Fire",
+        "Moonwatcher": "Wings of Fire",
+        "Kalessin": "Earthsea",
+        "Orm Embar": "Earthsea",
+        "Ruth": "Dragonriders of Pern",
+        "Ramoth": "Dragonriders of Pern",
+        "Chrysophylax": "Farmer Giles of Ham",
+        "Wodensfang": "How to Train Your Dragon",
+        "Horrorcow": "How to Train Your Dragon",
+        "Fireworm": "How to Train Your Dragon",
+        "Ancalagon": "The Silmarillion",
+        "Scatha": "Tolkien's legends",
+        "Shruikan": "Eragon",
+        "Firnen": "Eragon",
+        "Meraxes": "Fire & Blood",
+        "Meleys": "Fire & Blood",
+        "Dreamfyre": "Fire & Blood",
+        "Vermithor": "Fire & Blood",
+        "Tessarion": "Fire & Blood",
+        "Mnementh": "Dragonriders of Pern",
+        "Kazul": "Enchanted Forest Chronicles",
+        "Yevaud": "Earthsea",
+        "The Green Death": "How to Train Your Dragon",
+        "Qibli": "Wings of Fire",
+        "Darkstalker": "Wings of Fire"
+      }, "no": [
+        ["Mushu", "he started in Disney's Mulan film"],
+        ["Spyro", "he started in video games"],
+        ["Elliott", "he started in the film Pete's Dragon"],
+        ["Haku", "he's from the film Spirited Away"]
       ]},
-      {"q": "Name a mystery by Agatha Christie", "src": "Agatha Christie", "a": [
+      {"q": "Name a mystery by Agatha Christie", "src": "Agatha Christie", "rule": "Any of her novels, story collections or plays.", "a": [
         [0, "Murder on the Orient Express", "murder on the orient express"],
         [0, "And Then There Were None"],
         [0, "Death on the Nile"],
@@ -2169,7 +2493,7 @@
         [4, "Murder in the Mews"],
         [4, "The Unexpected Guest"]
       ]},
-      {"q": "Name a nursery rhyme", "src": "Nursery rhymes", "a": [
+      {"q": "Name a nursery rhyme", "src": "Nursery rhymes", "rule": "Any traditional nursery rhyme or children's song.", "a": [
         [0, "Twinkle, Twinkle, Little Star", "twinkle twinkle", "twinkle twinkle little star"],
         [0, "Humpty Dumpty"],
         [0, "Mary Had a Little Lamb"],
@@ -2253,7 +2577,7 @@
         [4, "Higglety, Pigglety, Pop!", "higglety pigglety pop"],
         [4, "Little Nancy Etticoat"]
       ]},
-      {"q": "Name a book series for kids or teens", "src": "Book series", "a": [
+      {"q": "Name a book series for kids or teens", "src": "Book series", "rule": "Any book series written for kids or teens.", "a": [
         [0, "Harry Potter"],
         [0, "Percy Jackson and the Olympians", "percy jackson"],
         [0, "Diary of a Wimpy Kid", "wimpy kid"],
@@ -2407,7 +2731,7 @@
       ]}
   ]},
   {"date": "2026-12-09", "prompts": [
-      {"q": "Name a character in Peter Pan", "src": "J. M. Barrie", "people": true, "a": [
+      {"q": "Name a character in Peter Pan", "src": "J. M. Barrie", "rule": "Anyone from J. M. Barrie's Peter Pan.", "people": true, "a": [
         [0, "Peter Pan", "peter"],
         [0, "Wendy Darling", "wendy"],
         [0, "Captain Hook", "hook", "james hook"],
@@ -2436,7 +2760,7 @@
         [4, "The Never Bird", "never bird"],
         [4, "Jane"]
       ]},
-      {"q": "Name a fictional pig from a book or comic", "src": "Books and comics", "a": [
+      {"q": "Name a fictional pig from a book or comic", "src": "Books and comics", "rule": "Any pig from a book or comic, cartoon pigs included.", "a": [
         [0, "Wilbur"],
         [0, "Piglet"],
         [0, "Napoleon"],
@@ -2460,19 +2784,58 @@
         [2, "George Pig"],
         [2, "Poppleton"],
         [2, "Wibbly Pig"],
+        [2, "Pumbaa"],
         [3, "Petunia Pig", "petunia"],
         [3, "Pig-wig", "pig wig"],
-        [4, "Aunt Pettitoes"],
         [3, "Little Pig Robinson"],
         [3, "The Empress of Blandings", "empress of blandings"],
         [3, "Hen Wen"],
+        [3, "Pigsy", "zhu bajie"],
+        [3, "Hamm"],
+        [4, "Aunt Pettitoes"],
         [4, "Minimus"],
         [4, "Pinkeye"],
         [4, "Pig Will"],
-        [4, "Pig Won't"],
-        [3, "Pigsy", "zhu bajie"]
-      ]},
-      {"q": "Name a book by Rick Riordan", "src": "Rick Riordan", "a": [
+        [4, "Pig Won't"]
+      ], "from": {
+        "Wilbur": "Charlotte's Web",
+        "Piglet": "Winnie-the-Pooh",
+        "Napoleon": "Animal Farm",
+        "Babe": "The Sheep-Pig",
+        "Snowball": "Animal Farm",
+        "Olivia": "Olivia",
+        "Peppa Pig": "Peppa Pig books",
+        "Miss Piggy": "Muppets comics",
+        "The Three Little Pigs": "the fairy tale",
+        "Piggie": "Elephant and Piggie",
+        "Mercy Watson": "Mercy Watson",
+        "Porky Pig": "Looney Tunes comics",
+        "Old Major": "Animal Farm",
+        "Squealer": "Animal Farm",
+        "Spider-Ham": "Marvel comics",
+        "Pigling Bland": "Beatrix Potter",
+        "Toot": "Toot & Puddle",
+        "Puddle": "Toot & Puddle",
+        "Freddy the Pig": "Freddy the Pig",
+        "Gub-Gub": "Doctor Dolittle",
+        "George Pig": "Peppa Pig books",
+        "Poppleton": "Poppleton",
+        "Wibbly Pig": "Wibbly Pig",
+        "Petunia Pig": "Looney Tunes comics",
+        "Pig-wig": "Beatrix Potter",
+        "Aunt Pettitoes": "Beatrix Potter",
+        "Little Pig Robinson": "Beatrix Potter",
+        "The Empress of Blandings": "P. G. Wodehouse",
+        "Hen Wen": "The Chronicles of Prydain",
+        "Minimus": "Animal Farm",
+        "Pinkeye": "Animal Farm",
+        "Pig Will": "Richard Scarry",
+        "Pig Won't": "Richard Scarry",
+        "Pigsy": "Journey to the West",
+        "Pumbaa": "The Lion King",
+        "Hamm": "Toy Story"
+      }},
+      {"q": "Name a book by Rick Riordan", "src": "Rick Riordan", "rule": "Any book he wrote or co-wrote, including his mysteries for adults and his series.", "a": [
         [0, "The Lightning Thief", "lightning thief"],
         [0, "Percy Jackson and the Olympians", "percy jackson"],
         [0, "The Sea of Monsters", "sea of monsters"],
@@ -2524,7 +2887,7 @@
         [4, "The Crown of Ptolemy"],
         [4, "The Singer of Apollo"]
       ]},
-      {"q": "Name one of the twelve Olympian gods", "src": "Greek mythology", "a": [
+      {"q": "Name one of the twelve Olympian gods", "src": "Greek mythology", "rule": "The twelve gods of Mount Olympus. Hestia, Dionysus and Hades all count.", "a": [
         [0, "Zeus", "jupiter", "jove"],
         [1, "Athena", "athene", "minerva"],
         [1, "Poseidon", "neptune"],
@@ -2539,8 +2902,15 @@
         [3, "Dionysus", "bacchus", "dionysos"],
         [4, "Hestia", "vesta"],
         [4, "Hades", "pluto"]
+      ], "no": [
+        ["Heracles", "a hero, not one of the twelve", "hercules"],
+        ["Persephone", "queen of the Underworld, not one of the twelve"],
+        ["Cronus", "a Titan, Zeus's father", "kronos"],
+        ["Eros", "a god, but not one of the twelve", "cupid"],
+        ["Nike", "a goddess, but not one of the twelve"],
+        ["Gaia", "a primordial goddess, not an Olympian"]
       ]},
-      {"q": "Name a book with a real animal in its title", "src": "Any book", "a": [
+      {"q": "Name a book with a real animal in its title", "src": "Any book", "rule": "Any book with a real kind of animal in the title. Dragons and other made-up creatures don't count.", "a": [
         [0, "To Kill a Mockingbird"],
         [0, "Of Mice and Men"],
         [0, "The Very Hungry Caterpillar", "very hungry caterpillar"],
@@ -2641,10 +3011,13 @@
         [4, "Grasshopper Jungle"],
         [4, "H Is for Hawk"],
         [4, "The Bat-Poet"]
+      ], "no": [
+        ["The Girl with the Dragon Tattoo", "dragons aren't real animals"],
+        ["Mockingjay", "a mockingjay is made up"]
       ]}
   ]},
   {"date": "2026-12-10", "prompts": [
-      {"q": "Name a Diary of a Wimpy Kid character", "src": "Jeff Kinney", "people": true, "a": [
+      {"q": "Name a Diary of a Wimpy Kid character", "src": "Jeff Kinney", "rule": "Anyone from the Diary of a Wimpy Kid books.", "people": true, "a": [
         [0, "Greg Heffley", "greg", "heffley"],
         [0, "Rowley Jefferson", "rowley"],
         [1, "Rodrick Heffley", "rodrick"],
@@ -2680,7 +3053,7 @@
         [4, "Alex Aruda", "alex"],
         [4, "Ricky Fisher", "ricky"]
       ]},
-      {"q": "Name a fictional bear from a book or comic", "src": "Books and comics", "a": [
+      {"q": "Name a fictional bear from a book or comic", "src": "Books and comics", "rule": "Any bear from a book or comic, teddy bears and cartoon bears included.", "a": [
         [0, "Winnie-the-Pooh", "winnie the pooh", "pooh", "pooh bear", "winnie", "edward bear"],
         [0, "Paddington", "paddington bear"],
         [0, "Baloo"],
@@ -2708,8 +3081,36 @@
         [4, "Old Ben"],
         [4, "Bruin"],
         [4, "Stillwater"]
-      ]},
-      {"q": "Name a book by J. K. Rowling", "src": "J. K. Rowling (also writing as Robert Galbraith)", "a": [
+      ], "from": {
+        "Winnie-the-Pooh": "A. A. Milne",
+        "Paddington": "A Bear Called Paddington",
+        "Baloo": "The Jungle Book",
+        "Corduroy": "Corduroy",
+        "Fozzie Bear": "Muppets comics",
+        "Smokey Bear": "Smokey Bear books",
+        "The Berenstain Bears": "The Berenstain Bears",
+        "The Three Bears": "Goldilocks and the Three Bears",
+        "Little Bear": "Little Bear",
+        "Iorek Byrnison": "His Dark Materials",
+        "Rupert Bear": "Rupert Bear",
+        "Yogi Bear": "Yogi Bear comics",
+        "Beorn": "The Hobbit",
+        "Fuzzy Wuzzy": "the rhyme",
+        "Bear (Bear Snores On)": "Bear Snores On",
+        "The Bear from I Want My Hat Back": "I Want My Hat Back",
+        "Aloysius": "Brideshead Revisited",
+        "Gentle Ben": "Gentle Ben",
+        "Bamse": "Bamse comics",
+        "Teddy Robinson": "Teddy Robinson",
+        "Brer Bear": "Uncle Remus stories",
+        "Lars the Little Polar Bear": "The Little Polar Bear",
+        "Aunt Lucy": "Paddington",
+        "Iofur Raknison": "His Dark Materials",
+        "Old Ben": "Faulkner's The Bear",
+        "Bruin": "Reynard the Fox",
+        "Stillwater": "Zen Shorts"
+      }},
+      {"q": "Name a book by J. K. Rowling", "src": "J. K. Rowling (also writing as Robert Galbraith)", "rule": "Any book she wrote, including her crime novels as Robert Galbraith.", "a": [
         [0, "Harry Potter and the Philosopher's Stone", "philosophers stone", "sorcerers stone", "harry potter and the sorcerers stone", "the philosophers stone", "the sorcerers stone", "harry potter"],
         [0, "Harry Potter and the Chamber of Secrets", "chamber of secrets", "the chamber of secrets"],
         [0, "Harry Potter and the Prisoner of Azkaban", "prisoner of azkaban", "the prisoner of azkaban"],
@@ -2738,7 +3139,7 @@
         [4, "Short Stories from Hogwarts of Heroism, Hardship and Dangerous Hobbies", "short stories from hogwarts"],
         [4, "Hogwarts: An Incomplete and Unreliable Guide", "an incomplete and unreliable guide"]
       ]},
-      {"q": "Name a hero from Greek myth", "src": "Greek myth", "people": true, "a": [
+      {"q": "Name a hero from Greek myth", "src": "Greek myth", "rule": "Mortal heroes and heroines from Greek myth, Trojans included. Gods don't count.", "people": true, "a": [
         [0, "Heracles", "hercules"],
         [0, "Perseus"],
         [0, "Achilles"],
@@ -2797,7 +3198,7 @@
         [4, "Amphitryon"],
         [4, "Tlepolemus"]
       ]},
-      {"q": "Name a book with \"girl\" in its title", "src": "Any book", "a": [
+      {"q": "Name a book with \"girl\" in its title", "src": "Any book", "rule": "Any book with \"girl\" or \"girls\" in the title, even inside a longer word.", "a": [
         [0, "Gone Girl"],
         [0, "The Girl on the Train", "girl on the train"],
         [0, "The Girl with the Dragon Tattoo", "girl with the dragon tattoo"],
@@ -2855,7 +3256,7 @@
       ]}
   ]},
   {"date": "2026-12-11", "prompts": [
-      {"q": "Name a character from The Wizard of Oz", "src": "L. Frank Baum", "people": true, "a": [
+      {"q": "Name a character from The Wizard of Oz", "src": "L. Frank Baum", "rule": "Anyone from L. Frank Baum's The Wonderful Wizard of Oz.", "people": true, "a": [
         [0, "Dorothy Gale", "dorothy"],
         [0, "Toto"],
         [0, "The Scarecrow", "scarecrow"],
@@ -2880,8 +3281,11 @@
         [4, "King of the Winged Monkeys"],
         [4, "The Fighting Trees", "fighting trees"],
         [4, "The China Princess", "china princess", "dainty china country"]
+      ], "no": [
+        ["Elphaba", "she's from Wicked, not Baum's book"],
+        ["Ozma", "she's from a later Oz book"]
       ]},
-      {"q": "Name a pirate from a book or comic", "src": "Books and comics", "people": true, "a": [
+      {"q": "Name a pirate from a book or comic", "src": "Books and comics", "rule": "Any pirate from a book, comic or manga. Real-life pirates don't count.", "people": true, "a": [
         [0, "Captain Hook", "hook", "james hook"],
         [0, "Long John Silver", "john silver"],
         [0, "Monkey D. Luffy", "luffy", "monkey d luffy"],
@@ -2937,7 +3341,7 @@
         [4, "Cut-Throat Jake", "cut throat jake"],
         [4, "Bartholomew Kuma", "kuma"]
       ]},
-      {"q": "Name a famous author of children's books", "src": "Children's books", "people": true, "a": [
+      {"q": "Name a famous author of children's books", "src": "Children's books", "rule": "Anyone famous for writing children's books, from picture books to middle grade.", "people": true, "a": [
         [0, "Roald Dahl", "dahl"],
         [0, "Dr. Seuss", "seuss", "theodor geisel", "ted geisel"],
         [0, "J. K. Rowling", "rowling", "jk rowling"],
@@ -3071,7 +3475,7 @@
         [4, "Joan Aiken", "aiken"],
         [4, "Philippa Pearce", "pearce"]
       ]},
-      {"q": "Name a Titan of Greek myth", "src": "Greek myth", "people": true, "a": [
+      {"q": "Name a Titan of Greek myth", "src": "Greek myth", "rule": "The Titans of Greek myth, including children of Titans who are called Titans.", "people": true, "a": [
         [0, "Cronus", "kronos", "cronos"],
         [0, "Atlas"],
         [0, "Prometheus"],
@@ -3095,8 +3499,12 @@
         [4, "Menoetius"],
         [4, "Asteria"],
         [4, "Dione"]
+      ], "no": [
+        ["Zeus", "an Olympian who beat the Titans"],
+        ["Gaia", "the Titans' mother, a primordial goddess"],
+        ["Uranus", "the Titans' father, a primordial god", "ouranos"]
       ]},
-      {"q": "Name a book with \"night\" in its title", "src": "Any book", "a": [
+      {"q": "Name a book with \"night\" in its title", "src": "Any book", "rule": "Any book with \"night\" in the title, even inside a longer word like Goodnight.", "a": [
         [0, "A Midsummer Night's Dream", "midsummer nights dream"],
         [0, "Twelfth Night"],
         [0, "Goodnight Moon"],
@@ -3150,7 +3558,7 @@
       ]}
   ]},
   {"date": "2026-12-12", "prompts": [
-      {"q": "Name a character in The Hobbit", "src": "J. R. R. Tolkien", "people": true, "a": [
+      {"q": "Name a character in The Hobbit", "src": "J. R. R. Tolkien", "rule": "Anyone who appears in The Hobbit book, animals and dragons too.", "people": true, "a": [
         [0, "Bilbo Baggins", "bilbo", "baggins"],
         [0, "Gandalf"],
         [0, "Gollum", "smeagol"],
@@ -3188,8 +3596,12 @@
         [4, "Thror"],
         [4, "Thrain"],
         [4, "Girion"]
+      ], "no": [
+        ["Legolas", "he's in The Lord of the Rings, and only the films put him in The Hobbit"],
+        ["Tauriel", "made up for the films"],
+        ["Alfrid", "made up for the films"]
       ]},
-      {"q": "Name a fictional mouse or rat from a book or comic", "src": "Books and comics", "a": [
+      {"q": "Name a fictional mouse or rat from a book or comic", "src": "Books and comics", "rule": "Any mouse or rat from a book or comic, cartoon mice included.", "a": [
         [0, "Stuart Little"],
         [0, "Mickey Mouse", "mickey"],
         [0, "Despereaux", "despereaux tilling"],
@@ -3251,8 +3663,70 @@
         [4, "Botticelli"],
         [4, "Doctor De Soto"],
         [4, "The Mouse King", "mouse king"]
-      ]},
-      {"q": "Name a book by Mark Twain", "src": "Mark Twain", "a": [
+      ], "from": {
+        "Stuart Little": "Stuart Little",
+        "Mickey Mouse": "Disney comics",
+        "Despereaux": "The Tale of Despereaux",
+        "Templeton": "Charlotte's Web",
+        "Reepicheep": "The Chronicles of Narnia",
+        "Geronimo Stilton": "Geronimo Stilton",
+        "Scabbers": "Harry Potter",
+        "Mrs. Frisby": "Mrs. Frisby and the Rats of NIMH",
+        "Minnie Mouse": "Disney comics",
+        "Angelina Ballerina": "Angelina Ballerina",
+        "Chrysanthemum": "Chrysanthemum",
+        "Lilly": "Lilly's Purple Plastic Purse",
+        "Maisy": "Maisy",
+        "Frederick": "Frederick",
+        "The Mouse from If You Give a Mouse a Cookie": "If You Give a Mouse a Cookie",
+        "The Mouse from The Gruffalo": "The Gruffalo",
+        "Ralph S. Mouse": "The Mouse and the Motorcycle",
+        "Algernon": "Flowers for Algernon",
+        "Matthias": "Redwall",
+        "Martin the Warrior": "Redwall",
+        "Nicodemus": "Mrs. Frisby and the Rats of NIMH",
+        "Justin": "Mrs. Frisby and the Rats of NIMH",
+        "Jenner": "Mrs. Frisby and the Rats of NIMH",
+        "Roscuro": "The Tale of Despereaux",
+        "Basil of Baker Street": "Basil of Baker Street",
+        "Miss Bianca": "The Rescuers",
+        "Bernard": "The Rescuers",
+        "Hunca Munca": "The Tale of Two Bad Mice",
+        "Mrs. Tittlemouse": "Beatrix Potter",
+        "Timmy Willie": "Beatrix Potter",
+        "Johnny Town-Mouse": "Beatrix Potter",
+        "Wemberly": "Wemberly Worried",
+        "Owen": "Owen",
+        "Abel": "Abel's Island",
+        "Amos": "Ben and Me",
+        "Lieam": "Mouse Guard",
+        "Peepiceek": "The Chronicles of Narnia",
+        "Tom Thumb": "The Tale of Two Bad Mice",
+        "Anatole": "Anatole",
+        "Mighty Mouse": "Mighty Mouse comics",
+        "Tucker Mouse": "The Cricket in Times Square",
+        "Kenzie": "Mouse Guard",
+        "Saxon": "Mouse Guard",
+        "Celanawe": "Mouse Guard",
+        "Cluny the Scourge": "Redwall",
+        "Mattimeo": "Redwall",
+        "Mr. Ages": "Mrs. Frisby and the Rats of NIMH",
+        "Timothy Frisby": "Mrs. Frisby and the Rats of NIMH",
+        "Ignatz Mouse": "Krazy Kat",
+        "Dr. David Q. Dawson": "Basil of Baker Street",
+        "Professor Ratigan": "Basil of Baker Street",
+        "Wilfred Toadflax": "Brambly Hedge",
+        "Primrose Woodmouse": "Brambly Hedge",
+        "Poppy Eyebright": "Brambly Hedge",
+        "Lord Woodmouse": "Brambly Hedge",
+        "Samuel Whiskers": "Beatrix Potter",
+        "Anna Maria": "Beatrix Potter",
+        "Hermux Tantamoq": "The Tale of Hermux Tantamoq",
+        "Botticelli": "The Tale of Despereaux",
+        "Doctor De Soto": "Doctor De Soto",
+        "The Mouse King": "The Nutcracker and the Mouse King"
+      }},
+      {"q": "Name a book by Mark Twain", "src": "Mark Twain", "rule": "Any book Mark Twain wrote.", "a": [
         [0, "Adventures of Huckleberry Finn", "huckleberry finn", "huck finn", "the adventures of huckleberry finn"],
         [0, "The Adventures of Tom Sawyer", "tom sawyer", "adventures of tom sawyer"],
         [2, "The Prince and the Pauper", "prince and the pauper"],
@@ -3271,7 +3745,7 @@
         [4, "The American Claimant"],
         [4, "The Celebrated Jumping Frog of Calaveras County", "the celebrated jumping frog", "jumping frog"]
       ]},
-      {"q": "Name a fairy tale by Hans Christian Andersen", "src": "Hans Christian Andersen", "a": [
+      {"q": "Name a fairy tale by Hans Christian Andersen", "src": "Hans Christian Andersen", "rule": "Any fairy tale Hans Christian Andersen wrote.", "a": [
         [0, "The Little Mermaid"],
         [0, "The Ugly Duckling"],
         [0, "The Emperor's New Clothes"],
@@ -3321,7 +3795,7 @@
         [4, "The Flax"],
         [4, "The Silver Shilling"]
       ]},
-      {"q": "Name a character from the legends of Robin Hood", "src": "English legend", "people": true, "a": [
+      {"q": "Name a character from the legends of Robin Hood", "src": "English legend", "rule": "Anyone from the Robin Hood legends and ballads.", "people": true, "a": [
         [0, "Robin Hood", "robin", "robin of locksley"],
         [0, "Maid Marian", "marian"],
         [0, "Little John"],

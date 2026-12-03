@@ -9,9 +9,13 @@ function format(days) {
   const j = JSON.stringify;
   const out = days.map((d) => {
     const prompts = d.prompts.map((p) => {
-      const head = `{"q": ${j(p.q)}, "src": ${j(p.src)}` + (p.people ? `, "people": true` : "");
-      const answers = p.a.map((e) => "        [" + e.map((x) => j(x)).join(", ") + "]").join(",\n");
-      return `      ${head}, "a": [\n${answers}\n      ]}`;
+      const head = `{"q": ${j(p.q)}, "src": ${j(p.src)}` + (p.rule ? `, "rule": ${j(p.rule)}` : "") + (p.people ? `, "people": true` : "");
+      const row = (e) => "        [" + e.map((x) => j(x)).join(", ") + "]";
+      let out = `      ${head}, "a": [\n${p.a.map(row).join(",\n")}\n      ]`;
+      if (p.from && Object.keys(p.from).length)
+        out += `, "from": {\n${Object.entries(p.from).map(([k, v]) => `        ${j(k)}: ${j(v)}`).join(",\n")}\n      }`;
+      if (p.no && p.no.length) out += `, "no": [\n${p.no.map(row).join(",\n")}\n      ]`;
+      return out + "}";
     }).join(",\n");
     return `  {"date": ${j(d.date)}, "prompts": [\n${prompts}\n  ]}`;
   }).join(",\n");

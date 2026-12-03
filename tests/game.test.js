@@ -69,6 +69,37 @@ test("every prompt is well formed and has a deep cut", () => {
   assert.deepStrictEqual(bad, []);
 });
 
+test("rules, sources and known near-misses are well formed", () => {
+  const { DAYS, whyNot } = require("../api/_lib/game");
+  const bad = [], text = (s, max) => typeof s === "string" && s.trim() && s.length <= max && !/[<>\u0000-\u001f]/.test(s);
+  DAYS.forEach((d) => d.prompts.forEach((p) => {
+    const where = `${d.date} "${p.q}"`;
+    // every new-style day states what counts, so players and the list never disagree
+    if (d.date >= "2026-12-03" && !text(p.rule, 120)) bad.push(where + ": needs a rule (one line, up to 120 characters)");
+    if (p.rule !== undefined && !text(p.rule, 120)) bad.push(where + ": bad rule");
+    if (p.from !== undefined) {
+      const names = new Set(p.a.map((e) => e[1]));
+      if (typeof p.from !== "object" || Array.isArray(p.from)) bad.push(where + ": from must be an object");
+      else Object.entries(p.from).forEach(([k, v]) => {
+        if (!names.has(k)) bad.push(where + `: from names "${k}", which isn't an answer`);
+        if (!text(v, 60)) bad.push(where + `: bad source for "${k}"`);
+      });
+    }
+    if (p.no !== undefined) {
+      if (!Array.isArray(p.no)) bad.push(where + ": no must be a list");
+      else p.no.forEach((e) => {
+        if (!Array.isArray(e) || e.length < 2 || !text(e[0], 80) || !text(e[1], 100)) return bad.push(where + `: bad near-miss ${JSON.stringify(e)}`);
+        [e[0]].concat(e.slice(2)).forEach((s) => {
+          // a near-miss that matches a real answer would never be shown, and means the lists disagree
+          if (match(p, s) !== -1) bad.push(where + `: near-miss "${s}" matches an accepted answer`);
+          else if (whyNot(p, s) !== e[1]) bad.push(where + `: near-miss "${s}" doesn't find its reason`);
+        });
+      });
+    }
+  }));
+  assert.deepStrictEqual(bad, []);
+});
+
 test("no prompt repeats within 90 days", () => {
   const seen = new Map(), bad = [];
   PUZZLES.forEach((day, d) => day.forEach((p) => {
@@ -101,6 +132,11 @@ test("matching on the new days", () => {
   assert.strictEqual(name(find("Name a Goosebumps book"), "Monster Blood 2"), "Monster Blood II");
   assert.strictEqual(name(find("Name a book with a number in its title"), "1984"), "Nineteen Eighty-Four");
   assert.strictEqual(name(find("Name a villain from a book or comic"), "King Joffrey"), "Joffrey Baratheon");
+  const norse = find("Name a Norse god or goddess");
+  assert.strictEqual(match(norse, "Fenrir"), -1);
+  assert.match(require("../api/_lib/game").whyNot(norse, "Fenris"), /wolf/);
+  assert.strictEqual(name(find("Name a fictional pig from a book or comic"), "Piggy"), "Miss Piggy");
+  assert.strictEqual(name(find("Name a fictional cat, big or small"), "Simba"), "Simba");
   // a date past the last written day still gets a puzzle
   assert.ok(Array.isArray(puzzleFor(DAYS.length + 400)) && puzzleFor(DAYS.length + 400).length === 5);
   assert.strictEqual(puzzleFor(7), DAYS[7].prompts);
@@ -119,7 +155,7 @@ test("answers endpoint sends names and tiers only, rarest first", () => {
   assert.strictEqual(prompts.length, PUZZLES[0].length);
   prompts.forEach((list, i) => {
     assert.strictEqual(list.length, PUZZLES[0][i].a.length);
-    list.forEach((e) => { assert.strictEqual(e.length, 2); assert.ok(Number.isInteger(e[0]) && typeof e[1] === "string"); });
+    list.forEach((e) => { assert.ok(e.length === 2 || (e.length === 3 && typeof e[2] === "string")); assert.ok(Number.isInteger(e[0]) && typeof e[1] === "string"); });
     for (let k = 1; k < list.length; k++) assert.ok(list[k - 1][0] >= list[k][0]);
   });
   assert.strictEqual(call("GET", "/api/answers?date=2099-01-01").statusCode, 400);
@@ -197,4 +233,23 @@ test("wrong guesses are counted, and only repeated ones are listed", async () =>
   assert.deepStrictEqual(body.prompts[1].misses, []);
   assert.strictEqual((await call(misses, "GET", "/api/misses?date=2099-01-01")).statusCode, 400);
   stats.useStore(null);
+});
+
+test("players see the rule, the reason for a known near-miss, and where answers come from", async () => {
+  const { DAYS } = require("../api/_lib/game");
+  const at = (q) => { const di = DAYS.findIndex((d) => d.prompts.some((p) => p.q === q)); return [DAYS[di].date, DAYS[di].prompts.findIndex((p) => p.q === q)]; };
+  const today = require("../api/today"), guess = require("../api/guess"), answers = require("../api/answers");
+  const res = () => ({ headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(b) { this.body = b; } });
+  const RealDate = global.Date, when = RealDate.parse("2026-12-04T12:00:00Z");
+  global.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [when])); } static now() { return when; } };
+  try {
+    const [date, i] = at("Name a Norse god or goddess");
+    const t = res(); today({ method: "GET", url: "/api/today?date=" + date, headers: {} }, t);
+    assert.match(JSON.parse(t.body).prompts[i].rule, /Giants/);
+    const g = await call(guess, "POST", "/api/guess", { date, i, guess: "Fenrir" });
+    assert.deepStrictEqual(JSON.parse(g.body), { result: "miss", why: "a giant wolf, not a god" });
+    const [d2, j] = at("Name a fictional dog from a book or comic");
+    const a = res(); answers({ method: "GET", url: "/api/answers?date=" + d2, headers: {} }, a);
+    assert.ok(JSON.parse(a.body).prompts[j].some((e) => e[1] === "Snoopy" && e[2] === "Peanuts"));
+  } finally { global.Date = RealDate; }
 });

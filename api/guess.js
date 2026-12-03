@@ -1,6 +1,6 @@
 // POST /api/guess  {date, i, guess}
 // Checks one answer on the server, so the answer lists never reach the browser.
-const { dayIndex, isoDay, puzzleFor, match, norm, send, readJson, rateLimited, cleanGuess } = require("./_lib/game");
+const { dayIndex, isoDay, puzzleFor, match, whyNot, norm, send, readJson, rateLimited, cleanGuess } = require("./_lib/game");
 const stats = require("./_lib/stats");
 
 module.exports = async (req, res) => {
@@ -19,6 +19,9 @@ module.exports = async (req, res) => {
   const r = match(p[i], guess);
   if (r === -2) return send(res, 200, { result: "ambiguous" });
   if (r < 0) {
+    // a known near-miss gets its reason; anything else is saved for the daily answer review
+    const why = whyNot(p[i], guess);
+    if (why) return send(res, 200, { result: "miss", why });
     await noteMiss(isoDay(idx), i, guess);
     return send(res, 200, { result: "miss" });
   }

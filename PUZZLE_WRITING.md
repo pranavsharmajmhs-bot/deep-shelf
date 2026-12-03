@@ -7,17 +7,25 @@ This is the checklist for adding days to `api/_lib/puzzles.json`, whether by han
 Each day has exactly 5 prompts. Each prompt is:
 
 ```json
-{"q": "Name a character in The Tempest", "src": "William Shakespeare", "people": true, "a": [
-  [0, "Prospero"],
-  [1, "Miranda"],
-  [4, "Sycorax"]
+{"q": "Name a fictional pig from a book or comic", "src": "Books and comics", "rule": "Any pig from a book or comic, cartoon pigs included.", "a": [
+  [0, "Wilbur"],
+  [1, "Olivia"],
+  [4, "Hen Wen"]
+], "from": {
+  "Wilbur": "Charlotte's Web",
+  "Hen Wen": "The Chronicles of Prydain"
+}, "no": [
+  ["Templeton", "the rat in Charlotte's Web, not a pig"]
 ]}
 ```
 
 - `q` is the prompt, starting with "Name a ..." or "Name one of ...". Keep it short enough to read in a couple of seconds.
-- `src` is the author or source shown under the prompt.
+- `src` is the author or source shown above the prompt.
+- `rule` (required) is one line, up to 120 characters, shown under the prompt while people play. It states the category conditions: what counts and the nearest thing that doesn't ("Gods and goddesses of Norse myth. Giants, monsters and heroes don't count."). Players and the answer list must never disagree about what fits, so anything you'd have to explain afterwards goes here.
 - `people: true` only for prompts whose answers are people or characters. It lets a unique first or last name count (for example "Clerval" for Henry Clerval). If a surname is shared, typing it alone asks the player to be more specific, so add it as an extra spelling to the answer most people would mean (for example `"montag"` on Guy Montag).
-- Each answer is `[tier, "Display name", "extra spelling", ...]`. Matching already ignores case, accents, punctuation, a leading "the/a/an" and small typos, so only add spellings that differ in words: nicknames, alternate titles, translations, common misspellings of whole words, numbers written as digits.
+- Each answer is `[tier, "Display name", "extra spelling", ...]`. The display name is the canonical entity: one real character, book or person, named the way most readers know it. Extra spellings are the other accepted names for that same entity. Matching already ignores case, accents, punctuation, a leading "the/a/an", leading titles like "Professor" and small typos, so only add spellings that differ in words: nicknames, alternate titles, translations, common misspellings of whole words, numbers written as digits.
+- `from` (optional) is the supporting reference: where each answer comes from, shown next to it on the results page. Use it whenever the prompt is a themed list (dogs, villains, dragons, places) so a player who didn't know an answer can see why it counts. Keys must be display names.
+- `no` (optional) lists near-misses: answers players are likely to try that fail one of the conditions, as `["Name", "short reason", "other spelling", ...]`. A player who types one sees "Not on this shelf: <reason>" instead of a bare miss. Write reasons kindly and in a few words. The tests check that no near-miss matches a real answer.
 
 ## What Deep Shelf asks about
 
@@ -36,19 +44,50 @@ The fun is a choice made in 20 seconds: an answer comes to mind at once, and the
 
 Open categories (like a color in the title) have the most possible answers, and a correct answer we don't list feels unfair. Only use one when you can list 50 or more answers you're sure of, and use at most one a day.
 
-## Tiers
+## Does an answer qualify?
 
-Validity and rarity are separate judgments. First decide whether an answer truly fits the prompt (only include it if you're sure). Then decide how likely a typical player is to think of it.
+An answer has to satisfy the exact prompt, not just sound plausible. Check every condition in the prompt and rule: a dog that is only in a film fails "from a book or comic", a goddess who isn't one of the twelve fails "Olympian". Validity and rarity are separate judgments, so settle this first.
 
-| Tier | Name | Means |
-|---|---|---|
-| 0 | Paperback | The answer most players say first |
-| 1 | Library Copy | Well known to casual readers |
-| 2 | Hardcover | Fans or regular readers know it |
-| 3 | Signed Copy | A real deep cut |
-| 4 | First Edition | Almost nobody says this |
+An answer you (or a model) think of is only a candidate until the fact behind it is checked: which book it's from, that the book is real, that the character really is a pig. If you have a web search tool, use it for anything you aren't certain of. If you can't confirm it, leave it out. For themed prompts, the `from` entry is the record of that check.
+
+## How rare is it? (tiers)
+
+| Tier | Name | Means | Rough share of players who'd give it |
+|---|---|---|---|
+| 0 | Paperback | The answer most players say first | 20% or more |
+| 1 | Library Copy | Well known to casual readers | 8 to 20% |
+| 2 | Hardcover | Fans or regular readers know it | 3 to 8% |
+| 3 | Signed Copy | A real deep cut | 1 to 3% |
+| 4 | First Edition | Almost nobody says this | under 1% |
 
 Every prompt needs at least 5 answers, at least one tier 0 or 1 answer, and at least one tier 3 or 4 answer.
+
+A tier is a guess about recall under a 20-second clock, so weigh the evidence for what it is:
+
+- **What our players actually picked** is the best evidence, because it is the real audience. `npm run review` turns a finished day's picks into suggested tiers, and `content/LESSONS.md` keeps what those comparisons taught us. Read it before setting tiers. Below about 30 players a day, treat pick shares as weak evidence.
+- **How often a name shows up** (in books, search, Wikipedia) says how often people meet it, not whether a teenager recalls it in 20 seconds. It misleads when a name is famous only among specialists, when a name has several meanings (Python, Atlas), when a region's books are underrepresented, and when a film or show has just made something newly famous.
+- **Your own judgment, or a model's**, is a guess. Say so in your head and let real picks overrule it.
+
+Don't change the tiers of a day that has started: people were scored on them. Fix the lesson for future prompts instead.
+
+## What a model does here
+
+Models (including the scheduled tasks that write and review puzzles) help, but each job is spelled out so the result can be checked:
+
+- **Propose candidates**: list possible answers and aliases. Every candidate still has to pass the qualify check above.
+- **Classify a wrong guess** with exactly one verdict: `correct-missing`, `other-spelling`, `outside-rule`, `wrong`, `junk` or `unsure`, plus a one-line reason and the evidence (book and author, or a source found by search).
+- **Flag uncertainty**: anything it can't confirm is `unsure` and goes to Pranav, not into the list.
+
+A model never just outputs a confident rarity score with no task behind it. Its suggestions are judgments, not measurements of what players do.
+
+## Editorial check before a day ships
+
+A defensible list can still make a frustrating game. Before adding a day, read each prompt as a player would:
+
+- Could a casual reader name something within 5 seconds?
+- Is the boundary clear from the prompt and rule alone? If a common guess would be rejected, either accept it or say why in `rule` or `no`.
+- Are the deep answers satisfying discoveries (a reader thinks "oh, of course!") rather than trivia nobody could know?
+- When someone misses, will the results page (the full list with sources) show them why?
 
 ## Choosing prompts
 
@@ -61,19 +100,29 @@ Every prompt needs at least 5 answers, at least one tier 0 or 1 answer, and at l
 
 ## Steps
 
-1. `npm run puzzles` to see the last written date and recent prompts.
+1. Read `content/LESSONS.md`, then run `npm run puzzles` to see the last written date and recent prompts.
 2. Write the new days as a JSON list of days (each day a list of 5 prompts) in a scratch file outside the repo.
 3. `node scripts/add-days.js /path/to/scratch.json` dates them after the last day and formats the file.
 4. `npm test`. Fix anything it reports, re-running only the failing test file while you fix.
-5. Commit only `api/_lib/puzzles.json` with a message like "Add puzzles for Dec 22 - Dec 28" and push to `main`. Vercel runs the tests again before it deploys.
+5. Do the editorial check above for each new day.
+6. Commit only `api/_lib/puzzles.json` with a message like "Add puzzles for Dec 22 - Dec 28" and push to `main`. Vercel runs the tests again before it deploys.
 
-## Learning from missed guesses
+## Daily answer review
 
-`https://deepshelf-game.vercel.app/api/misses?date=YYYY-MM-DD` lists, for each prompt that day, the wrong guesses typed by at least two players, most common first. Before writing new days, check the last 7 days that have ended (from a cloud session, fetch it with the Vercel connector's `web_fetch_vercel_url`, since the network blocks vercel.app). For each guess:
+A scheduled task runs every day and reviews the day that has just ended everywhere (yesterday, by UTC date). It follows these steps. A person can do the same by hand.
 
-- A correct answer we don't list: add it to that day's prompt with a fair tier.
-- A correct answer typed another way (a nickname, a common misspelling, a translated title): add that spelling to the answer.
-- Outside the prompt's boundary: leave it out. If many players made the same mistake, state the boundary more clearly in future prompts.
-- Junk or rude text: ignore it.
+1. Fetch `https://deepshelf-game.vercel.app/api/stats?date=D` and `https://deepshelf-game.vercel.app/api/misses?date=D` and save each response body to a JSON file outside the repo. From a cloud session, use the Vercel connector's `web_fetch_vercel_url`, since the network blocks vercel.app. `misses` lists wrong guesses typed by at least two players. Nothing about who typed them is stored.
+2. If no one played and there are no wrong guesses, stop: there's nothing to review.
+3. `npm run review -- D stats.json misses.json > content/reviews/D.md`. It shows our tiers against real picks and lists each wrong guess with a hint (a known near-miss, or the closest accepted answer).
+4. Fill in a verdict, reason, evidence and action for every wrong guess, using the verdicts in "What a model does here". Verify every `correct-missing` before acting on it.
+5. Apply the decisions to day D:
+   - `correct-missing`: add the answer with a fair tier and a `from` entry.
+   - `other-spelling`: add the spelling to that answer.
+   - `outside-rule` typed by 3 or more players: add it to `no` with a short, kind reason.
+   - `wrong` and `junk`: leave them.
+   - `unsure`: leave it, and list it under "Needs Pranav".
+   Never change existing tiers on a day that has started.
+6. If the review shows a pattern (players often type film characters, a boundary confused people, our tiers ran too rare for some kind of answer), add one line to `content/LESSONS.md`. Then apply it to upcoming days that haven't started anywhere yet (dated at least 2 days after today's UTC date): add the missing answers, spellings, `no` entries or clearer rules there too.
+7. `npm test`, then commit `api/_lib/puzzles.json`, `content/reviews/D.md` and `content/LESSONS.md` and push to `main`.
 
-Only change days that are at least two days old, never today's or a future day, and note any patterns (missing aliases, unclear wording) when writing new prompts.
+The review files are the audit trail: every change to an answer list made from player data should be traceable to a line in one of them.
