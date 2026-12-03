@@ -119,12 +119,12 @@ function lev(a, b, cap = 9) {
   }
   return prev[b.length];
 }
-// "ph" for "f", "ck" for "k", doubled letters and a final "ie"/"ey"/"y" all read the same.
+// "ph" for "f", "ck" for "k", doubled letters and a final "ie"/"ey"/"ee"/"i"/"y" all read the same.
 const simpleMemo = new Map();
 function simple(s) {
   let v = simpleMemo.get(s);
   if (v === undefined) {
-    v = s.replace(/ph/g, "f").replace(/ck/g, "k").replace(/(.)\1+/g, "$1").replace(/(ie|ey|ee)\b/g, "y");
+    v = s.replace(/ph/g, "f").replace(/ck/g, "k").replace(/(ie|ey|ee|i)\b/g, "y").replace(/(.)\1+/g, "$1");
     if (simpleMemo.size > 50000) simpleMemo.clear();
     simpleMemo.set(s, v);
   }
@@ -143,8 +143,9 @@ function dist(a, b, cap, sa = simple(a), sb = simple(b)) {
   if (wa.length > 1 && wa.length === wb.length) {
     for (let n = 0; n < wa.length; n++) {
       if (wa[n] === wb[n]) continue;
-      const allow = Math.max(1, allowFor(Math.min(wa[n].length, wb[n].length)));
-      if (lev(wa[n], wb[n], allow) > allow) return 9;
+      const short = Math.min(wa[n].length, wb[n].length);
+      const allow = Math.max(1, allowFor(short));
+      if (lev(wa[n], wb[n], allow) > allow && lev(simple(wa[n]), simple(wb[n]), allow) + 0.5 > allow) return 9;
     }
   }
   return d;
@@ -244,9 +245,15 @@ function fuzzy(idx, variants) {
 // two-word-plus answer must be in the guess. A single word only counts when it's a whole, distinctive
 // word of the title ("Musketeers"), never a near miss of one.
 function byWords(idx, g) {
+  const order = byWordsAll(idx, g);
+  if (!order.length) return -1;
+  return order.length === 1 || order[0][1] < order[1][1] ? order[0][0] : -2;
+}
+// every answer the words could belong to, as [index, how many words apart], best first
+function byWordsAll(idx, g, soft = false) {
   const gt = words(g);
-  if (!gt.length) return -1;
-  if (gt.length === 1 && (gt[0].length < 5 || STOP.has(gt[0]))) return -1;
+  if (!gt.length) return [];
+  if (gt.length === 1 && (gt[0].length < 5 || STOP.has(gt[0]))) return [];
   const hit = new Map();
   const note = (i, extra) => { if (!hit.has(i) || extra < hit.get(i)) hit.set(i, extra); };
   const last = gt.length - 1;
@@ -259,16 +266,18 @@ function byWords(idx, g) {
       let a = toks.indexOf(t);
       if (a < 0 && n === last && gt.length > 1 && t.length >= 4) a = toks.findIndex((w) => w.startsWith(t));
       if (a >= 0) { solid++; covered.add(a); continue; }
-      if (gt.length > 1 && t.length >= 5 && toks.some((w) => near(t, w))) continue;
+      if (gt.length > 1 && t.length >= 5) {
+        // a misspelt word still counts as typed; when only suggesting, it covers its word too
+        const w = toks.findIndex((x) => near(t, x));
+        if (w >= 0) { if (soft && dist(t, toks[w], 1) <= 1) covered.add(w); continue; }
+      }
       ok = false;
     }
     if (ok && solid && covered.size * 2 >= toks.length) { note(i, toks.length - gt.length); continue; }
     // a fuller name only for people; a title with extra words is usually another book
     if (idx.people && toks.length >= 2 && toks.length * 3 >= gt.length && toks.every((a) => gt.some((t) => near(t, a)))) note(i, gt.length - toks.length + 0.5);
   }
-  if (!hit.size) return -1;
-  const order = [...hit.entries()].sort((a, b) => a[1] - b[1]);
-  return order.length === 1 || order[0][1] < order[1][1] ? order[0][0] : -2;
+  return [...hit.entries()].sort((a, b) => a[1] - b[1]);
 }
 
 // Returns the answer index, -1 for no match, or -2 when the guess fits several answers.
@@ -309,6 +318,201 @@ function whyNot(p, guess) {
   }
   const g = norm(guess);
   return m.get(g) || m.get(g.replace(HON, "")) || null;
+}
+
+// ---------- did you mean ----------
+// judge() is what players see. A guess that is the answer, only written another way (any
+// listed spelling, a bare surname, "Professor Sprout", "Spiderman" for "Spider-Man"),
+// counts straight away. A guess that needs correcting first (a typo, a number in words,
+// a sound-alike spelling, swapped word order, part of a title) comes back as a
+// suggestion the player confirms. When it fits several answers, the player picks one.
+// Returns {kind: "hit", i} | {kind: "suggest", i} | {kind: "choose", list: [i, ...]} | {kind: "none"}.
+const NONE = { kind: "none" };
+const NUM = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
+  thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40,
+  fourty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+const ROMAN = { ii: 2, iii: 3, iv: 4, vi: 6, vii: 7, viii: 8, ix: 9, xi: 11, xii: 12, xiii: 13 };
+const ORD = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10,
+  eleventh: 11, twelfth: 12, thirteenth: 13, fourteenth: 14, fifteenth: 15, sixteenth: 16, seventeenth: 17, eighteenth: 18,
+  nineteenth: 19, twentieth: 20, thirtieth: 30, fortieth: 40, fiftieth: 50, hundredth: 100 };
+// Numbers written out become digits: "ben ten" is "ben 10", "catch twenty two" is
+// "catch 22", "nineteen eighty four" is "1984", "twenty thousand" is "20000", and "Henry IV",
+// "Henry the Fourth" and "Henry 4th" are all "henry 4".
+function digits(k) {
+  const out = [];
+  let groups = [], cur = null;
+  const flush = () => { if (cur !== null) groups.push(cur); if (groups.length) out.push(groups.join("")); groups = []; cur = null; };
+  const toks = k.replace(/(\d) (?=\d{3}\b)/g, "$1").split(" ");
+  toks.forEach((t, n) => {
+    if (/^\d+(st|nd|rd|th)$/.test(t)) t = t.replace(/\D+$/, "");                          // 4th
+    if (t in ORD) {                                                                       // fourth, twenty first
+      const v = ORD[t];
+      if (cur !== null && cur >= 20 && cur % 10 === 0 && cur < 100 && v < 10) cur += v; else { if (cur !== null) groups.push(cur); cur = v; }
+      flush();
+    } else if (t in NUM) {
+      const v = NUM[t];
+      if (cur === null) cur = v;
+      else if (cur >= 20 && cur % 10 === 0 && cur < 100 && v < 10) cur += v;               // twenty two
+      else if (cur >= 100 && cur % 100 === 0 && v < 100) cur += v;                        // one hundred one
+      else if (cur >= 1000 && cur % 1000 === 0 && v < 1000) cur += v;
+      else { groups.push(cur); cur = v; }                                                 // nineteen | eighty four
+    } else if ((t === "hundred" || t === "thousand" || t === "million") && (cur !== null || n === 0 || toks[n - 1] === "a")) {
+      cur = (cur === null ? 1 : cur) * (t === "hundred" ? 100 : t === "thousand" ? 1000 : 1000000);
+    } else if (t === "and" && cur !== null && cur >= 100 && toks[n + 1] in NUM) {
+      // "one hundred and one"
+    } else if (t in ROMAN && n > 0) { flush(); out.push(String(ROMAN[t])); }
+    else { flush(); out.push(t); }
+  });
+  flush();
+  return out.join(" ");
+}
+const FILLER = new Set(["the", "a", "an", "of", "and", "part"]);
+const SHORT = { mister: "mr", missus: "mrs", missis: "mrs", doctor: "dr", saint: "st", junior: "jr", senior: "sr", versus: "vs" };
+const squash = (k) => k.replace(/ /g, "");
+const canon = (k) => squash(digits(k).split(" ").filter((t) => !FILLER.has(t)).map((t) => SHORT[t] || t).join(" "));
+const sorted = (k) => k.split(" ").filter((t) => !FILLER.has(t)).sort().join(" ");
+// A rough sound-alike code for one word, in the spirit of Metaphone: "Shurlok" and
+// "Sherlock", "Kristofer" and "Christopher", "Fibi" and "Phoebe" come out the same.
+function soundWord(w) {
+  if (/^\d+$/.test(w)) return w;
+  w = w.replace(/^(kn|gn|pn|wr|ps)/, (m) => m[1]).replace(/([ao])l(?=m)/g, "$1").replace(/^x/, "s").replace(/^wh/, "w").replace(/mb$/, "m")
+    .replace(/sch/g, "sk").replace(/tch/g, "ch").replace(/^chr/, "kr").replace(/ch(?=[^aeiouy]|$)/g, "k").replace(/ph/g, "f")
+    .replace(/gh(?![aeiouy])/g, "").replace(/ck/g, "k").replace(/dg(?=[eiy])/g, "j").replace(/tio/g, "xo").replace(/c(?=[eiy])/g, "s")
+    .replace(/ch|sh/g, "x").replace(/th/g, "0").replace(/[cq]/g, "k").replace(/x(?!$)/g, (m, i, str) => str[i] === "x" && i > 0 ? "ks" : m)
+    .replace(/z/g, "s").replace(/g(?=[eiy])/g, "j").replace(/v/g, "f").replace(/w(?![aeiouy])/g, "").replace(/h(?![aeiouy])/g, "")
+    .replace(/(.)\1+/g, "$1");
+  const head = /[aeiouy]/.test(w[0]) ? "a" : w[0];
+  return (head + w.slice(1).replace(/[aeiouyhw]/g, "")).replace(/(.)\1+/g, "$1");
+}
+const sound = (k) => k.split(" ").filter((t) => !FILLER.has(t)).map(soundWord).join(" ");
+
+const looseCache = new WeakMap();
+function looseIndex(p, idx) {
+  let L = looseCache.get(p);
+  if (L) return L;
+  const put = (m, key, i) => { if (!key) return; const was = m.get(key); if (was === undefined) m.set(key, i); else if (was !== i) m.set(key, -2); };
+  const sq = new Map(), cn = new Map(), so = new Map(), wo = new Map(), soKey = new Map();
+  // "Henry IV" is short for "Henry IV, Part 1" (and for Part 2, if that's an answer too)
+  const whole = (k) => { const w = digits(k).replace(/ part \d+$/, ""); return w === digits(k) ? null : canon(w); };
+  p.a.forEach((ent, i) => ent.slice(1).forEach((s) => {
+    const k = norm(s);
+    if (!k) return;
+    put(sq, squash(k), i); put(cn, canon(k), i); put(cn, whole(k), i);
+    if (k.replace(/ /g, "").length >= 5) { put(so, sound(k), i); soKey.set(sound(k), k); }
+    if (k.includes(" ")) put(wo, sorted(k), i);
+  }));
+  // a short key or one shared by two answers is ambiguous; keep the owners so the player can pick
+  const owners = new Map();
+  const own = (key, i) => { if (!key) return; if (!owners.has(key)) owners.set(key, new Set()); owners.get(key).add(i); };
+  p.a.forEach((ent, i) => ent.slice(1).forEach((s) => {
+    const k = norm(s);
+    k.split(" ").forEach((t) => own(t, i)); own(k.replace(HON, ""), i); own(squash(k), i); own(canon(k), i); own(whole(k), i);
+  }));
+  const noSound = new Set();
+  idx.no.forEach((_, k) => noSound.add(sound(k)));
+  L = { sq, cn, so, wo, soKey, owners, noSound };
+  looseCache.set(p, L);
+  return L;
+}
+
+// the closest answers within a typo allowance, best first, as [{i, d}]. A near miss of a
+// name several answers share ("Weasly") counts toward each of them.
+function rankTypos(idx, L, variants) {
+  const best = new Map();
+  const note = (i, d) => { if (!best.has(i) || d < best.get(i)) best.set(i, d); };
+  let noBest = 9;
+  for (const v of variants) {
+    if (v.length < 3) continue;
+    const sv = simple(v);
+    for (const [k, i, sk] of idx.fuzz) {
+      const allow = v.length <= 4 ? Math.min(0.5, allowFor(k.length)) : allowFor(k.length);
+      if (!allow || Math.abs(k.length - v.length) * 0.5 > allow) continue;
+      const d = dist(v, k, allow, sv, sk) + (k.length <= 6 && v[0] !== k[0] ? 0.5 : 0);
+      if (d > allow) continue;
+      if (i >= 0) note(i, d); else (L.owners.get(k) || []).forEach((o) => note(o, d));
+    }
+    idx.no.forEach((_, k) => {
+      const allow = allowFor(k.length);
+      if (allow && Math.abs(k.length - v.length) * 0.5 <= allow) noBest = Math.min(noBest, dist(v, k, allow));
+    });
+  }
+  return [...best.entries()].map(([i, d]) => ({ i, d })).filter((x) => x.d < noBest).sort((a, b) => a.d - b.d);
+}
+// A choice lists at most three answers, the best known first, so it never hands out a
+// rare answer the player hadn't thought of ahead of the obvious ones.
+function choose(p, list) {
+  return { kind: "choose", list: [...new Set(list)].sort((a, b) => p.a[a][0] - p.a[b][0] || a - b).slice(0, 3) };
+}
+function pick(p, list) { // one clear winner is a suggestion; close runners-up make it a choice
+  if (!list.length) return null;
+  if (list.length === 1 || list[1].d - list[0].d >= 0.5) return { kind: "suggest", i: list[0].i };
+  return choose(p, list.filter((x) => x.d - list[0].d < 0.5).map((x) => x.i));
+}
+function ownersOf(p, L, keys) {
+  for (const k of keys) {
+    const set = L.owners.get(k);
+    if (set && set.size > 1) return choose(p, [...set]);
+  }
+  return choose(p, []);
+}
+// One misspelt word of a longer name or title, "Sherlok" or "Muskateers": find the word it
+// was meant to be and read that instead.
+function oneWord(idx, t) {
+  if (t.length < 7 || STOP.has(t)) return [];
+  const seen = new Set(), out = [];
+  for (const { toks } of idx.keys) for (const w of toks) {
+    if (w.length < 7 || seen.has(w) || STOP.has(w)) continue;
+    seen.add(w);
+    const allow = w.length >= 10 ? 1 : 0.5;
+    if (Math.abs(w.length - t.length) * 0.5 <= allow && dist(t, w, allow) <= allow) byWordsAll(idx, w).forEach((x) => out.push(x));
+  }
+  return out.sort((a, b) => a[1] - b[1]);
+}
+
+const by = (r, how) => { r.by = how; return r; }; // which rule fired, for tests and the review script
+function judge(p, guess) {
+  const idx = buildIndex(p), L = looseIndex(p, idx);
+  const g = norm(guess);
+  if (!g) return NONE;
+  const gs = g.replace(HON, "");
+  const ws = gs.split(" ");
+  let k = 0;
+  while (k < ws.length - 1 && STOP.has(ws[k])) k++;
+  const rest = k > 0 ? ws.slice(k).join(" ") : gs;
+  // the answer, only written another way
+  for (const v of [g, gs, rest]) {
+    if (idx.exact.has(v)) return { kind: "hit", i: idx.exact.get(v) };
+    if (idx.ambiguous.has(v)) return ownersOf(p, L, [v]);
+  }
+  if (idx.no.has(g) || idx.no.has(gs) || idx.no.has(rest)) return NONE;
+  for (const v of [g, rest]) {
+    const i = L.sq.get(squash(v));
+    if (i >= 0) return { kind: "hit", i };
+  }
+  // needs correcting first: numbers in words, word order, typos, part of a title, sound-alikes
+  for (const v of [g, rest]) {
+    const c = canon(v), i = L.cn.get(c);
+    if (i >= 0) return { kind: "suggest", i };
+    if (i === -2) return ownersOf(p, L, [c]);
+  }
+  if (rest.includes(" ")) { const i = L.wo.get(sorted(rest)); if (i >= 0) return { kind: "suggest", i }; }
+  const variants = rest === gs ? [gs] : [gs, rest];
+  const typo = pick(p, rankTypos(idx, L, variants));
+  if (typo) return by(typo, "typo");
+  let words = byWordsAll(idx, rest, true);
+  if (!words.length && !rest.includes(" ")) words = oneWord(idx, rest);
+  if (words.length) {
+    const ids = [...new Set(words.filter((w) => w[1] === words[0][1]).map((w) => w[0]))];
+    return by(ids.length === 1 ? { kind: "suggest", i: ids[0] } : choose(p, ids), "words");
+  }
+  // sounds the same, written by ear ("Kristofer Robin"). A short code says too little ("Midas"
+  // isn't "Medusa"), and the spelling still has to be close ("Frederick" isn't "Firedrake").
+  const code = sound(rest);
+  if (code.replace(/ /g, "").length >= (code.includes(" ") ? 4 : 5) && !L.noSound.has(code)) {
+    const i = L.so.get(code), k = L.soKey.get(code);
+    if (i >= 0 && lev(simple(rest), simple(k), 4) <= 1 + 0.5 * code.split(" ").length) return { kind: "suggest", i, by: "sound" };
+  }
+  return NONE;
 }
 
 // ---------- http helpers ----------
@@ -353,4 +557,4 @@ function cleanGuess(g) {
   return s;
 }
 
-module.exports = { DAYS, PUZZLES, START, isoDay, TIERS, MAX_GUESS, dayIndex, utcDay, puzzleFor, norm, match, whyNot, buildIndex, send, readJson, rateLimited, cleanGuess };
+module.exports = { DAYS, PUZZLES, START, isoDay, TIERS, MAX_GUESS, dayIndex, utcDay, puzzleFor, norm, match, judge, whyNot, buildIndex, send, readJson, rateLimited, cleanGuess };

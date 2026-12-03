@@ -278,3 +278,86 @@ test("players see the rule, the reason for a known near-miss, and where answers 
     assert.ok(JSON.parse(a.body).prompts[j].some((e) => e[1] === "Snoopy" && e[2] === "Peanuts"));
   } finally { global.Date = RealDate; }
 });
+
+test("did you mean: a misspelling is offered back, never scored on its own", () => {
+  const { judge, DAYS } = require("../api/_lib/game");
+  const find = (q) => { for (const d of DAYS) for (const p of d.prompts) if (p.q === q) return p; throw new Error(q); };
+  const say = (p, guess) => {
+    const r = judge(p, guess);
+    if (r.kind === "hit" || r.kind === "suggest") return r.kind + " " + p.a[r.i][1];
+    if (r.kind === "choose") return "choose " + r.list.map((i) => p.a[i][1]).join(" | ");
+    return "none";
+  };
+  const fake = { q: "test", a: [[0, "Ben 10"], [1, "Catch-22"], [2, "Sherlock Holmes"], [3, "Henry IV, Part 1"], [3, "Henry IV, Part 2"],
+    [4, "Christopher Robin"], [2, "Phoebe Buffay"], [1, "Spider-Man"], [0, "1984"], [2, "Fantastic Mr Fox"], [1, "The Three Musketeers"]] };
+  const cases = {
+    "ben ten": "suggest Ben 10", "Ben 10": "hit Ben 10", "catch twenty two": "suggest Catch-22", "nineteen eighty four": "suggest 1984",
+    "Shurlok Homes": "suggest Sherlock Holmes", "Sherlok": "suggest Sherlock Holmes", "Holmes Sherlock": "suggest Sherlock Holmes",
+    "henry the fourth": "choose Henry IV, Part 1 | Henry IV, Part 2", "henry 4th part 2": "suggest Henry IV, Part 2",
+    "Kristofer Robin": "suggest Christopher Robin", "Fibi Bufay": "suggest Phoebe Buffay", "spiderman": "hit Spider-Man",
+    "Fantastic Mister Fox": "suggest Fantastic Mr Fox", "Muskateers": "suggest The Three Musketeers", "gandalf": "none", "": "none",
+  };
+  for (const [g, want] of Object.entries(cases)) assert.strictEqual(say(fake, g), want, g);
+  const hp = find("Name a Harry Potter character");
+  assert.strictEqual(say(hp, "Dumbldore"), "suggest Albus Dumbledore");
+  assert.strictEqual(say(hp, "Hermoine Granger"), "suggest Hermione Granger");
+  assert.strictEqual(say(hp, "Professor Snape"), "hit Severus Snape");
+  assert.strictEqual(say(hp, "Gandalf"), "none");
+  const greek = find("Name a monster from Greek myth");
+  assert.strictEqual(say(greek, "Midas"), "none", "a different name that only sounds a bit alike");
+  assert.strictEqual(say(greek, "Kerberos"), "suggest Cerberus");
+  const norse = find("Name a Norse god or goddess");
+  assert.strictEqual(say(norse, "Fenrir"), "none", "a known wrong answer stays wrong");
+  assert.strictEqual(say(norse, "Fenrr"), "none", "and so does a misspelling of one");
+  assert.strictEqual(say(norse, "Lokee"), "suggest Loki");
+  // a choice never lists more than three, the best known first
+  PUZZLES.forEach((day) => day.forEach((p) => p.a.forEach((e) => {
+    const r = judge(p, e[1].split(" ").pop());
+    if (r.kind !== "choose") return;
+    assert.ok(r.list.length <= 3);
+    for (let k = 1; k < r.list.length; k++) assert.ok(p.a[r.list[k - 1]][0] <= p.a[r.list[k]][0], p.q);
+  })));
+});
+
+test("did you mean: every listed spelling counts, every known wrong answer stays wrong", () => {
+  const { judge, DAYS } = require("../api/_lib/game");
+  const bad = [];
+  DAYS.forEach((d) => d.prompts.forEach((p) => {
+    p.a.forEach((e, i) => e.slice(1).forEach((s) => {
+      const r = judge(p, s);
+      if (!(r.kind === "hit" && r.i === i) && !(r.kind === "choose" && r.list.includes(i))) bad.push(`${p.q}: "${s}" -> ${r.kind}`);
+    }));
+    (p.no || []).forEach(([n, , ...more]) => [n].concat(more).forEach((s) => { if (judge(p, s).kind !== "none") bad.push(`${p.q}: no "${s}"`); }));
+  }));
+  assert.deepStrictEqual(bad, []);
+});
+
+test("did you mean: the guess endpoint offers the fix, and only the confirmed name scores", async () => {
+  const { DAYS } = require("../api/_lib/game");
+  const stats = require("../api/_lib/stats"), guess = require("../api/guess"), misses = require("../api/misses");
+  const di = DAYS.findIndex((d) => d.prompts.some((p) => p.q === "Name a Harry Potter character"));
+  const date = DAYS[di].date, i = DAYS[di].prompts.findIndex((p) => p.q === "Name a Harry Potter character");
+  const RealDate = global.Date, when = RealDate.parse(date + "T12:00:00Z");
+  global.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [when])); } static now() { return when; } };
+  stats.useStore(fakeStore());
+  try {
+    const g = async (text) => JSON.parse((await call(guess, "POST", "/api/guess", { date, i, guess: text })).body);
+    assert.deepStrictEqual(await g("Dumbldore"), { result: "suggest", answer: "Albus Dumbledore" }, "no tier until confirmed");
+    const ok = await g("Albus Dumbledore");
+    assert.strictEqual(ok.result, "hit");
+    assert.strictEqual(ok.answer, "Albus Dumbledore");
+    assert.ok(Number.isInteger(ok.tier));
+    // a word several answers share comes back as a short list to pick from
+    const { judge } = require("../api/_lib/game");
+    const p = DAYS[di].prompts[i];
+    const shared = p.a.map((e) => e[1].split(" ").pop()).find((w) => judge(p, w).kind === "choose" && judge(p, w).list.length);
+    assert.ok(shared, "this prompt has a shared surname");
+    const pick = await g(shared);
+    assert.strictEqual(pick.result, "choose");
+    assert.deepStrictEqual(pick.answers, judge(p, shared).list.map((n) => p.a[n][1]));
+    assert.ok(!("tier" in pick));
+    await g("Dumbldore"); await g("Gandalf"); await g("Gandalf");
+    const m = JSON.parse((await call(misses, "GET", "/api/misses?date=" + date)).body);
+    assert.deepStrictEqual(m.prompts[i].misses, [["gandalf", 2]], "a suggestion is not a miss");
+  } finally { global.Date = RealDate; stats.useStore(null); }
+});

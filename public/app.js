@@ -165,6 +165,7 @@
     replay($("p-q"), "wipe");
     $("p-input").hidden = false; $("p-reveal").hidden = true;
     $("feedback").textContent = ""; $("tries").innerHTML = ""; $("input").value = "";
+    hideFix();
     const box = $("play-box"); box.classList.remove("shake"); replay(box, "enter");
     endAt = Date.now() + SECONDS * 1000;
     clearInterval(timer); timer = setInterval(tick, 200); tick();
@@ -180,6 +181,7 @@
     if (locked) return;
     locked = true;
     clearInterval(timer);
+    hideFix();
     const r = hit ? { tier: hit.tier, answer: hit.answer } : { tier: null, why };
     state.results.push(r); save();
     renderPips(true);
@@ -221,6 +223,10 @@
     if (locked) return;
     if (res.result === "hit") return lockIn(res);
     if (Date.now() >= endAt) return lockIn(null, "time");
+    // a misspelling, or a guess that fits a few answers: ask first, and it costs nothing
+    if (res.result === "suggest" && typeof res.answer === "string") return offerFix(v, [res.answer]);
+    if (res.result === "choose" && Array.isArray(res.answers) && res.answers.length) return offerFix(v, res.answers.slice(0, 3).map(String));
+    hideFix();
     if (res.result !== "error") tries.push(v);
     $("feedback").textContent =
       res.result === "ambiguous" ? "More than one answer fits that. Be more specific." :
@@ -232,8 +238,54 @@
     const box = $("play-box"); box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
     $("input").value = ""; $("input").focus();
   });
+  // ---------- did you mean ----------
+  // The server writes the fix into the box; Go again keeps it, typing anything else drops it,
+  // and Escape puts back what was typed. Several answers come up as buttons to pick from.
+  let offer = null;
+  const ARROW = '<svg class="fix-arrow" viewBox="0 0 7 5" aria-hidden="true"><path d="M0 2h6v1H0zM4 0h1v1H4zM5 1h1v1H5zM5 3h1v1H5zM4 4h1v1H4z"/></svg>';
+  function offerFix(typed, names) {
+    offer = { typed, names };
+    const fix = $("fix"), input = $("input");
+    $("feedback").textContent = "";
+    if (names.length === 1) {
+      fix.innerHTML = `<p class="fix-row"><span class="sr">Did you mean </span><s>${esc(typed)}</s>${ARROW}<b>${esc(names[0])}</b><span class="sr">?</span></p>` +
+        `<p class="fix-help">Press <kbd>Go</kbd> again to keep it, or edit it</p>`;
+      input.value = names[0];
+      $("form").classList.add("confirm");
+    } else {
+      fix.innerHTML = `<p class="fix-help">A few answers fit <q>${esc(typed)}</q>. Which one?</p>` +
+        `<div class="fix-opts">${names.map((n, k) => `<button type="button" class="fix-opt" data-k="${k}">${esc(n)}</button>`).join("")}</div>`;
+      $("form").classList.remove("confirm");
+    }
+    fix.hidden = false;
+    replay(fix, "in");
+    Scene.react("think");
+    input.focus();
+    try { input.setSelectionRange(input.value.length, input.value.length); } catch (e) { /* some inputs refuse */ }
+  }
+  function hideFix() {
+    offer = null;
+    $("fix").hidden = true; $("fix").innerHTML = "";
+    $("form").classList.remove("confirm");
+  }
+  $("fix").addEventListener("click", (e) => {
+    const b = e.target.closest(".fix-opt");
+    if (!b || !offer || busy || locked) return;
+    const name = offer.names[+b.dataset.k];
+    if (!name) return;
+    $("input").value = name;
+    hideFix();
+    $("enter").click();
+  });
+  $("input").addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && offer) { $("input").value = offer.typed; hideFix(); }
+  });
+
   // a small press on the input box for every key, like a typewriter
-  $("input").addEventListener("input", () => { replay($("input"), "tap"); Scene.react("type"); });
+  $("input").addEventListener("input", () => {
+    replay($("input"), "tap"); Scene.react("type");
+    if (offer && !(offer.names.length === 1 && $("input").value === offer.names[0])) hideFix();
+  });
   $("skip").onclick = () => { if (!busy) lockIn(null, "skip"); };
   $("next").onclick = () => startPrompt();
 

@@ -164,6 +164,31 @@ body.on-intro .hud,body:not(.on-done) .foot{display:none}
 .guess input.tap{animation:tap .12s var(--out)}
 @keyframes tap{0%{transform:translateY(3px)}}
 .guess .btn{padding:12px 16px}
+/* "Did you mean": a slip of paper under the box with the fix written in. Go keeps it. */
+.fix{position:relative;margin:14px var(--px) 2px;padding:10px 12px 12px;background:var(--white);color:var(--ink);
+  box-shadow:0 -4px 0 0 var(--ink),0 4px 0 0 var(--ink),-4px 0 0 0 var(--ink),4px 0 0 0 var(--ink),inset 0 -4px 0 0 var(--paper-2),8px 8px 0 0 rgba(0,0,0,.16)}
+.fix.in{animation:fixin .32s var(--back)}
+@keyframes fixin{from{opacity:0;transform:translateY(-10px) scale(.94)}}
+.fix-row{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:23px;line-height:1.15}
+.fix-row s{color:var(--ink-2);text-decoration-thickness:2px}
+.fix-row b{font-weight:400;padding:1px 7px 2px;background:var(--gold);box-shadow:0 4px 0 0 var(--gold-dk)}
+.fix.in .fix-row b{animation:popin .4s var(--out) .12s both}
+.fix-arrow{width:21px;height:15px;fill:var(--ink-2);flex:none;shape-rendering:crispEdges}
+.fix.in .fix-arrow{animation:arrowgo .5s var(--io) .1s both}
+@keyframes arrowgo{0%{transform:translateX(-6px);opacity:0}60%{transform:translateX(3px);opacity:1}}
+.fix-help{margin:8px 0 0;font-size:17px;line-height:1.2;color:var(--ink-2)}
+.fix-help kbd{font:inherit;color:var(--ink);background:var(--gold);padding:0 5px;box-shadow:0 3px 0 0 var(--gold-dk)}
+.fix-help q{color:var(--ink)}
+.fix-opts{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.fix-opt{font:inherit;font-size:20px;line-height:1.1;padding:7px 11px 8px;margin:3px;cursor:pointer;color:var(--ink);background:var(--paper-2);border:none;
+  box-shadow:0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),-3px 0 0 0 var(--ink),3px 0 0 0 var(--ink),0 6px 0 0 var(--ink);transition:transform 90ms var(--out),background 90ms}
+.fix-opt:hover{background:var(--gold-lt)}
+.fix-opt:active{transform:translateY(3px)}
+.fix-opt:focus-visible{outline:4px solid var(--t2);outline-offset:4px}
+.fix.in .fix-opt{animation:popin .35s var(--out) both}
+.fix.in .fix-opt:nth-child(2){animation-delay:.06s}
+.fix.in .fix-opt:nth-child(3){animation-delay:.12s}
+.guess.confirm .btn{animation:breathe 1s var(--io) infinite;background:var(--gold-lt)}
 .feedback{min-height:22px;margin-top:10px;font-size:18px;color:var(--red);}
 .feedback.nudge{animation:nudge .3s var(--out)}
 @keyframes nudge{0%{transform:translateX(-10px);opacity:0}60%{transform:translateX(4px);opacity:1}}
