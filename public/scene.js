@@ -586,8 +586,9 @@
   const MINI_BOOK = [["rwWwr", "rwWwr", ".kkk."], ["rWwWr", "rwWwr", ".kkk."]];
   const HEART = [".p.p.", "ppppp", ".ppp.", "..p.."];
   const ZED = ["wwww", "..w.", ".w..", "wwww"];
+  const QMARK = [".kkk.", "kwwwk", "kkkwk", ".kwwk", ".kwk.", ".kkk.", ".kwk.", ".kkk."];
   const worm = { x: -1, feet: 0, face: 1, act: { kind: "ride" }, queue: [], pending: [], blinkAt: 0,
-    sweatUntil: 0, heartAt: -1e9, nervous: false, lookAt: null, key: "" };
+    sweatUntil: 0, heartAt: -1e9, puzzledUntil: 0, nervous: false, lookAt: null, key: "" };
   const sparks = [];
   let pointer = null, lastInput = 0;
   const rand = (a, b) => a + Math.random() * (b - a);
@@ -727,6 +728,7 @@
     if (w.nervous && !moving && a.kind !== "hop") jx = frame % 2;
     if (t < w.sweatUntil) props += "s" + (Math.floor(frame / 3) % 3);
     if (t - w.heartAt < 1000) props += "h" + Math.floor((t - w.heartAt) / 70);
+    if (t < w.puzzledUntil) props += "q" + (Math.floor(frame / 6) % 2);
     return { rows: body(eyes, reduce ? "" : shape), eyes, shape, y, jx, props };
   }
 
@@ -752,6 +754,7 @@
     }
     if ((m = /z(\d)/.exec(p))) { const k = +m[1]; drawSprite(fctx, ZED, x + 9 + (k >> 1), top - 4 - k * 2, false); }
     if ((m = /h(\d+)/.exec(p))) drawSprite(fctx, HEART, x + 3, top - 6 - Math.min(8, +m[1]), false);
+    if ((m = /q(\d)/.exec(p))) drawSprite(fctx, QMARK, w.face === 1 ? x + 8 : x - 1, top - 9 - +m[1], false);
     for (const s of sparks) {
       fctx.fillStyle = PAL[s.c];
       const sx = Math.round(s.x), sy = Math.round(s.y);
@@ -845,8 +848,8 @@
     setDepth(shelves) {
       target = shelves < 0 ? -CEIL : shelves * ROW - Math.round(H * 0.18);
     },
-    // the worm reacts to the game: "hit" (with the tier), "miss", "nervous" (on/off),
-    // "type" and "done"
+    // the worm reacts to the game: "hit" (with the tier), "miss", "think" (a did-you-mean),
+    // "nervous" (on/off), "type" and "done"
     react(kind, arg) {
       const w = worm, t = performance.now();
       lastInput = t;
@@ -860,6 +863,9 @@
       } else if (kind === "miss") {
         w.sweatUntil = t + 1700;
         if (w.act.kind !== "ride" && w.act.kind !== "hop") { w.queue = [{ kind: "droop", dur: 900 }]; next(); }
+      } else if (kind === "think") { // "did you mean...?": a question mark and a look up at the box
+        w.puzzledUntil = t + 2200;
+        if (w.act.kind !== "ride" && w.act.kind !== "hop") { w.queue = [{ kind: "look", eyes: "up", dur: 1400 }]; next(); }
       } else if (kind === "nervous") w.nervous = !!arg;
       else if (kind === "type") w.lookAt = { x: W / 2, y: H * 0.45, until: t + 1500 };
       else if (kind === "done") {

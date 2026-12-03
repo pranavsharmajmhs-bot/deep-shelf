@@ -6,7 +6,7 @@
 // The script only measures and lays things out. The verdict on each wrong guess is a
 // judgment, filled in afterwards by whoever runs the review (see PUZZLE_WRITING.md).
 const fs = require("fs");
-const { DAYS, TIERS, norm, match, buildIndex, whyNot } = require("../api/_lib/game");
+const { DAYS, TIERS, norm, judge, buildIndex, whyNot } = require("../api/_lib/game");
 
 // Share of players who gave an answer -> the tier that share suggests. A rough guide that
 // only means something once enough people have played (see MIN_PLAYERS).
@@ -59,8 +59,11 @@ function build(date, stats, misses) {
     if (!list.length) { out.push("None.", ""); return; }
     out.push("| Guess | Times | Hint | Verdict | Reason | Evidence | Action |", "|---|---|---|---|---|---|---|");
     list.forEach(([text, n]) => {
-      const now = match(p, text), known = whyNot(p, text), near = nearest(p, norm(text));
-      const hint = now >= 0 ? `already accepted now as "${p.a[now][1]}"` : known ? `known near-miss: ${known}` : near ? `close to "${near.name}"` : "";
+      const now = judge(p, text), known = whyNot(p, text), near = nearest(p, norm(text));
+      const hint = now.kind === "hit" ? `already accepted now as "${p.a[now.i][1]}"`
+        : now.kind === "suggest" ? `the game now offers "${p.a[now.i][1]}" for the player to confirm`
+        : now.kind === "choose" && now.list.length ? `the game now lets the player pick: ${now.list.map((n) => `"${p.a[n][1]}"`).join(", ")}`
+        : known ? `known near-miss: ${known}` : near ? `close to "${near.name}"` : "";
       out.push(`| ${text} | ${n} | ${hint} |  |  |  |  |`);
     });
     out.push("");

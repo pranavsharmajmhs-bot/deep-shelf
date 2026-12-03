@@ -1,6 +1,10 @@
 // POST /api/guess  {date, i, guess}
 // Checks one answer on the server, so the answer lists never reach the browser.
-const { dayIndex, isoDay, puzzleFor, match, whyNot, norm, send, readJson, rateLimited, cleanGuess } = require("./_lib/game");
+// Replies {result: "hit", tier, answer} for a right answer, {result: "suggest", answer} when
+// the guess looks like a misspelling of one (the player confirms by sending that name back),
+// {result: "choose", answers} when it fits a few, or {result: "miss", why?}. A suggestion
+// carries no tier, so it scores nothing until the player sends the name itself.
+const { dayIndex, isoDay, puzzleFor, judge, whyNot, norm, send, readJson, rateLimited, cleanGuess } = require("./_lib/game");
 const stats = require("./_lib/stats");
 
 module.exports = async (req, res) => {
@@ -16,17 +20,18 @@ module.exports = async (req, res) => {
   const guess = cleanGuess(body.guess);
   if (guess === null) return send(res, 400, { error: "guess" });
 
-  const r = match(p[i], guess);
-  if (r === -2) return send(res, 200, { result: "ambiguous" });
-  if (r < 0) {
-    // a known near-miss gets its reason; anything else is saved for the daily answer review
-    const why = whyNot(p[i], guess);
-    if (why) return send(res, 200, { result: "miss", why });
-    await noteMiss(isoDay(idx), i, guess);
-    return send(res, 200, { result: "miss" });
+  const r = judge(p[i], guess);
+  if (r.kind === "hit") { const [tier, answer] = p[i].a[r.i]; return send(res, 200, { result: "hit", tier, answer }); }
+  if (r.kind === "suggest") return send(res, 200, { result: "suggest", answer: p[i].a[r.i][1] });
+  if (r.kind === "choose") {
+    if (!r.list.length) return send(res, 200, { result: "ambiguous" });
+    return send(res, 200, { result: "choose", answers: r.list.map((n) => p[i].a[n][1]) });
   }
-  const [tier, answer] = p[i].a[r];
-  send(res, 200, { result: "hit", tier, answer });
+  // a known near-miss gets its reason; anything else is saved for the daily answer review
+  const why = whyNot(p[i], guess);
+  if (why) return send(res, 200, { result: "miss", why });
+  await noteMiss(isoDay(idx), i, guess);
+  send(res, 200, { result: "miss" });
 };
 
 // Remember a wrong guess for the missed-answers list. It never slows a reply by more than
