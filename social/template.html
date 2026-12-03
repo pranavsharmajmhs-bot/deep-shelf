@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
+<style>
+  /* One Instagram post (1080 x 1350) in the game's look: night library, parchment panel, gold pixel title. */
+  :root{--night:#120e1f;--ink:#120e1f;--ink-2:#5b4f63;--paper:#f3e7c9;--paper-2:#e2d1a8;--paper-3:#c9b383;
+    --gold:#f2c14e;--gold-dk:#b5832a;--white:#fbf6e9;--t0:#e08a2e;--t1:#3f9a5b;--t2:#3f6fb5;--t3:#c8423b;--t4:#d9a62e}
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{width:1080px;height:1350px;overflow:hidden;background:var(--night);color:var(--white);font:400 44px/1.25 "Jersey 10",monospace;-webkit-font-smoothing:none;position:relative}
+  body.square{height:1080px}
+  canvas#bg{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+  .wrap{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:70px 72px 64px;text-align:center}
+  .logo{font-family:"Pixelify Sans",monospace;font-weight:700;color:var(--gold);font-size:56px;letter-spacing:.01em;text-shadow:3px 3px 0 var(--ink),6px 6px 0 rgba(0,0,0,.5)}
+  .title{font-family:"Pixelify Sans",monospace;font-weight:700;color:var(--gold);font-size:190px;line-height:.9;margin:0;
+    text-shadow:0 6px 0 var(--gold-dk),0 12px 0 var(--ink),9px 18px 0 rgba(0,0,0,.45)}
+  .kicker{display:inline-block;background:var(--ink);color:var(--gold);padding:8px 22px;font-size:40px;box-shadow:0 0 0 6px var(--gold-dk)}
+  .box{position:relative;background:var(--paper);color:var(--ink);padding:44px 48px 48px;width:100%;
+    box-shadow:0 -6px 0 0 var(--ink),0 6px 0 0 var(--ink),-6px 0 0 0 var(--ink),6px 0 0 0 var(--ink),
+      inset 0 -6px 0 0 var(--paper-3),inset 6px 6px 0 0 #fff8e2,14px 20px 0 0 rgba(0,0,0,.55)}
+  .q{font-size:96px;line-height:1;margin:0}
+  .sub{color:var(--ink-2);font-size:44px;margin-top:24px}
+  .px{image-rendering:pixelated;display:block}
+  .books{display:flex;gap:26px;justify-content:center;align-items:flex-end}
+  .books svg{width:84px;height:98px}
+  .foot{font-size:42px;color:var(--white);text-shadow:3px 3px 0 var(--ink)}
+  .foot b{color:var(--gold);font-weight:400}
+  .tiers{width:100%;display:flex;flex-direction:column;gap:20px;text-align:left}
+  .tier{display:grid;grid-template-columns:78px 1fr;gap:24px;align-items:center}
+  .tier svg{width:72px;height:84px}
+  .tier .n{font-size:42px;line-height:1}
+  .tier .a{font-size:36px;color:var(--ink-2);line-height:1.05}
+  .t0 .n{color:var(--t0)}.t1 .n{color:var(--t1)}.t2 .n{color:var(--t2)}.t3 .n{color:var(--t3)}.t4 .n{color:#a87a10}
+  blockquote{margin:0;font-size:58px;line-height:1.15}
+  .cite{margin-top:28px;font-size:40px;color:var(--ink-2)}
+  .worm svg{width:156px;height:169px}
+  .lead{font-size:52px;line-height:1.15;text-shadow:3px 3px 0 var(--ink)}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div class="wrap" id="wrap"></div>
+<script src="../public/scene.js"></script>
+<script>
+// Data arrives as JSON in the URL hash: { kind, ...fields }. See render-posts.js.
+const D = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const icon = (k) => Scene.icon(k, "px");
+const NAMES = ["Paperback", "Library Copy", "Hardcover", "Signed Copy", "First Edition"];
+const SITE = "deepshelf-game.vercel.app";
+if (D.kind === "avatar") document.body.classList.add("square");
+
+// Background: dark shelves of book spines, same palette as the game.
+(function bg() {
+  const c = document.getElementById("bg"), S = 6;
+  const W = c.width = Math.ceil(1080 / S), H = c.height = Math.ceil(document.body.offsetHeight / S);
+  const g = c.getContext("2d");
+  let s = (D.seed || 7) * 9301 + 49297;
+  const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const BOOKS = ["#7a2e2a", "#2f5d4a", "#2b3f6b", "#8a6a2a", "#5b2f5e", "#a0522d", "#3d6b6b", "#6b2f2f", "#4a5a2a", "#33335a", "#9a7b4f", "#704214"];
+  g.fillStyle = "#1c1430"; g.fillRect(0, 0, W, H);
+  for (let y = 4; y < H; y += 30) {
+    for (let x = 0; x < W;) {
+      const w = 3 + Math.floor(r() * 4), h = 16 + Math.floor(r() * 9);
+      if (r() < 0.08) { x += w; continue; }
+      g.fillStyle = BOOKS[Math.floor(r() * BOOKS.length)]; g.fillRect(x, y + 24 - h, w, h);
+      g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(x + w - 1, y + 24 - h, 1, h);
+      if (r() < 0.5) { g.fillStyle = "rgba(242,193,78,.5)"; g.fillRect(x, y + 24 - h + 3, w - 1, 1); }
+      x += w;
+    }
+    g.fillStyle = "#4e301c"; g.fillRect(0, y + 24, W, 4);
+    g.fillStyle = "#6b4428"; g.fillRect(0, y + 24, W, 1);
+  }
+  // darken toward the middle so text stays readable
+  const grd = g.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, Math.max(W, H) * 0.7);
+  grd.addColorStop(0, "rgba(18,14,31,.82)"); grd.addColorStop(1, "rgba(18,14,31,.55)");
+  g.fillStyle = grd; g.fillRect(0, 0, W, H);
+})();
+
+const books = [0, 1, 2, 3, 4].map(icon).join("");
+const T = {
+  avatar: () => `<div style="margin:auto" class="worm"><div class="books" style="gap:30px">${books}</div></div>`,
+  intro: () => `
+    <div class="kicker">A daily book game</div>
+    <h1 class="title">Deep<br>Shelf</h1>
+    <div class="lead">5 prompts. 20 seconds each.<br>Rarer answers get a better copy.</div>
+    <div class="books">${books}</div>
+    <div class="foot">Play free at <b>${SITE}</b></div>`,
+  how: () => `
+    <div class="logo">Deep Shelf</div>
+    <div class="box">
+      <p class="q" style="font-size:72px">${esc(D.q)}</p>
+      <div class="sub">Anyone can answer. Not everyone goes deep.</div>
+      <div class="tiers" style="margin-top:36px">
+        ${D.tiers.map((a, i) =>
+          `<div class="tier t${i}">${icon(i)}<div><div class="n">${NAMES[i]}</div><div class="a">${esc(a.join(", "))}</div></div></div>`).join("")}
+      </div>
+    </div>
+    <div class="foot">Every correct answer counts.<br><b>The rarer it is, the deeper you sink.</b></div>`,
+  cta: () => `
+    <div class="logo">Deep Shelf</div>
+    <div class="worm">${Scene.worm("px")}</div>
+    <div class="lead" style="font-size:64px">A new shelf every day.<br>No app, no sign-up.</div>
+    <div class="box" style="width:auto;padding:30px 44px"><div style="font-size:58px">${SITE}</div></div>
+    <div class="foot">Link in bio</div>`,
+  prompt: () => `
+    <div class="kicker">No. ${D.number} · Today's shelf</div>
+    <div class="box">
+      <div class="sub" style="margin:0 0 22px">Prompt ${D.slot} of 5 · 20 seconds</div>
+      <p class="q">${esc(D.q)}</p>
+      <div class="sub">Everyone says <b style="color:var(--t0)">${esc(D.common)}</b>.<br>Can you find a First Edition?</div>
+    </div>
+    <div class="books">${books}</div>
+    <div class="foot">Play today's shelf at <b>${SITE}</b></div>`,
+  reveal: () => `
+    <div class="kicker">No. ${D.number} · The answers</div>
+    <div class="box">
+      <p class="q" style="font-size:70px">${esc(D.q)}</p>
+      <div class="tiers" style="margin-top:34px">
+        ${D.tiers.map((a, i) => `<div class="tier t${i}">${icon(i)}<div><div class="n">${NAMES[i]}</div><div class="a">${esc(a.join(", "))}</div></div></div>`).join("")}
+      </div>
+    </div>
+    <div class="foot">How deep did you go? <b>A new shelf every day.</b></div>`,
+  passage: () => `
+    <div class="kicker">From the stacks</div>
+    <div class="box" style="text-align:left">
+      <blockquote>“${esc(D.text)}”</blockquote>
+      <div class="cite">— ${esc(D.author)}, <i>${esc(D.book)}</i> (${esc(D.year)})</div>
+    </div>
+    <div class="foot">Finish today's shelf to unlock the passage.<br><b>${SITE}</b></div>`,
+};
+document.getElementById("wrap").innerHTML = T[D.kind]();
+document.fonts.ready.then(() => { document.body.dataset.ready = "1"; });
+</script>
+</body>
+</html>
