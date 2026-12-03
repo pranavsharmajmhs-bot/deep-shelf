@@ -1,6 +1,6 @@
 /* VOICE  occasion: a game, cosy and a little spooky
    IDEA   a pixel-art night library you sink through, one shelf per 10 points
-   PICTURE the canvas library behind everything, with the bookworm on its ladder
+   PICTURE the canvas library behind everything, with the bookworm wandering its shelves
    COLOUR night ink #120e1f, walnut wood, parchment panels, brass gold accent, tier colours
    TYPE   Pixelify Sans for the title, Jersey 10 for everything else (its digits read clearly)
    LAYOUT title and panel over the scene; on phones the panel sits low, thumb-reach */
@@ -111,16 +111,19 @@ body.on-intro .hud,body:not(.on-done) .foot{display:none}
 @keyframes name{0%{opacity:0;transform:translateY(6px)}3%,17%{opacity:1;transform:none}20%,100%{opacity:0;transform:translateY(-6px)}}
 .copies .t0c{color:#f3a24a}.copies .t1c{color:#5cc47a}.copies .t2c{color:#6f9be0}.copies .t3c{color:#ee6b62}.copies .t4c{color:var(--gold)}
 
-.btn.play{display:inline-flex;align-items:center;justify-content:center;gap:14px;min-width:min(300px,calc(100vw - 48px));font-size:30px;line-height:1;padding:17px 30px 19px;color:var(--ink);overflow:hidden;animation:fadeup .5s var(--out) 1.15s both}
+/* The entrance fade lives on the wrapper, so hover and press (which pause the button's
+   own breathing) can never restart it and blank the button for a second. */
+.play-in{animation:fadeup .5s var(--out) 1.15s both}
+.btn.play{display:inline-flex;align-items:center;justify-content:center;gap:14px;min-width:min(300px,calc(100vw - 48px));font-size:30px;line-height:1;padding:17px 30px 19px;color:var(--ink);overflow:hidden}
 .btn.play .tri{width:12px;height:21px;fill:var(--ink);flex:none}
 .btn.play.loading{font-size:24px}
 .btn.play.loading .tri{display:none}
-.btn.play:not(:disabled){animation:fadeup .5s var(--out) 1.15s both,breathe 1.6s var(--io) 1.7s infinite}
+.btn.play:not(:disabled){animation:breathe 1.6s var(--io) .6s infinite}
 .btn.play:not(:disabled):hover{animation:none}
-.btn.play:not(:disabled):hover .tri{animation:nudge .5s var(--io) infinite alternate}
+.btn.play:not(:disabled):hover .tri{animation:trinudge .5s var(--io) infinite alternate}
 .btn.play:not(:disabled):active{animation:none}
 .btn.play:not(:disabled)::after{content:"";position:absolute;top:0;bottom:0;left:-30%;width:18%;background:rgba(255,255,255,.45);transform:skewX(-20deg);animation:sweep 3s var(--io) 2s infinite;pointer-events:none}
-@keyframes nudge{to{transform:translateX(4px)}}
+@keyframes trinudge{to{transform:translateX(4px)}}
 @keyframes breathe{50%{transform:translateY(-3px)}}
 @keyframes sweep{0%{left:-30%}40%,100%{left:130%}}
 .btn.loading::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:dots 1.2s steps(4) infinite}

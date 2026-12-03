@@ -181,6 +181,7 @@
     drawnTop = null;
     rowCache.clear();
     motes.length = 0;
+    worm.x = -1; worm.queue = []; worm.pending = []; sparks.length = 0; // back to the ladder
     const r = rng(7);
     for (let i = 0; i < 26; i++) motes.push({ x: r() * W, y: r() * H, v: 0.08 + r() * 0.18, a: 0.2 + r() * 0.5 });
     buildLantern();
@@ -554,12 +555,227 @@
     drawLadder(top);
   }
 
-  function drawFront(moving) {
+  // ---------- the bookworm ----------
+  // The worm lives on the shelves. It inches along the planks, climbs the ladder, stops to
+  // read, looks around, naps when nobody is playing and reacts to every answer. Its motion
+  // follows the classic animation rules: anticipation (a squash before each hop), squash
+  // and stretch, arcs, slow in and out, follow-through when it lands, and small secondary
+  // actions such as blinking and following your pointer with its eyes.
+  // Positions are in art pixels: x is the sprite's left edge on screen, feet is a world y
+  // (0 is the top of shelf 0), so a worm on a plank scrolls with the library.
+  const EYES = { // rows 4 and 5 of the sprite: the glasses, with the pupils moved about
+    fwd: ["..kwwkkkwwk.", "..kwkkgkwkk."],
+    back: ["..kwwkkkwwk.", "..kkwkgkkwk."],
+    up: ["..kwkkkkwkk.", "..kwwkgkwwk."],
+    upb: ["..kkwkkkkwk.", "..kwwkgkwwk."],
+    shut: ["..kkkkkkkkk.", "..kkkkgkkkk."],
+  };
+  const BODY = new Map();
+  function body(eyes, shape) {
+    const key = eyes + shape;
+    let rows = BODY.get(key);
+    if (rows) return rows;
+    rows = WORM[0].slice();
+    rows[4] = EYES[eyes][0]; rows[5] = EYES[eyes][1];
+    if (shape === "low") rows.splice(9, 1);                                   // a breath out
+    else if (shape === "tall") rows.splice(8, 0, rows[8]);                    // stretched up
+    else if (shape === "squash") { rows.splice(8, 2); rows[8] = ".GgggggG...."; } // squashed wide
+    BODY.set(key, rows);
+    return rows;
+  }
+  const MINI_BOOK = [["rwWwr", "rwWwr", ".kkk."], ["rWwWr", "rwWwr", ".kkk."]];
+  const HEART = [".p.p.", "ppppp", ".ppp.", "..p.."];
+  const ZED = ["wwww", "..w.", ".w..", "wwww"];
+  const worm = { x: -1, feet: 0, face: 1, act: { kind: "ride" }, queue: [], pending: [], blinkAt: 0,
+    sweatUntil: 0, heartAt: -1e9, nervous: false, lookAt: null, key: "" };
+  const sparks = [];
+  let pointer = null, lastInput = 0;
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const LX = () => W - 18; // where the worm stands on the ladder
+  function rideFeet() { return Math.max(Math.round(H * 0.15), Math.round(-camY) + 2) + 13; } // on screen
+  function plankTop(r) { return r * ROW + ROW - PLANK; }
+  function shelfRows() { // planks on screen with room for the worm above them
+    const out = [];
+    for (let r = Math.max(0, Math.ceil((camY + 18 - (ROW - PLANK)) / ROW)); plankTop(r) - camY <= H - 3; r++) out.push(r);
+    return out;
+  }
+  const camMoving = () => Math.abs(target - camY) > 0.5;
+
+  function hop(h, opts) {
+    return Object.assign({ kind: "hop", h, dx: 0, flip: false, burst: 0, react: true }, opts);
+  }
+  function start(step) {
+    const w = worm, t = performance.now();
+    w.act = Object.assign({}, step);
+    const a = w.act;
+    if (a.kind === "hop") Object.assign(a, { t: 0, pre: 0.12, air: 0.2 + a.h * 0.02, post: 0.14, x0: w.x, y: 0 });
+    if (a.dur) a.until = t + a.dur;
+  }
+  function next() {
+    const w = worm;
+    if (w.pending.length && w.act.kind !== "ride") { w.queue = w.pending.concat(w.queue); w.pending = []; }
+    if (w.queue.length) start(w.queue.shift());
+    else start({ kind: "idle", dur: rand(1200, 4200) });
+  }
+  // what to do next when nothing is going on
+  function think() {
+    const w = worm, t = performance.now();
+    if (t - lastInput > 40000) return start({ kind: "sleep" });
+    const k = Math.random(), lo = 3, hi = W - 16;
+    if (k < 0.36) {
+      const to = Math.max(lo, Math.min(hi, w.x + (Math.random() < 0.5 ? -1 : 1) * rand(15, 90)));
+      w.queue = [{ kind: "walk", to }];
+    } else if (k < 0.56) { // take the ladder to another shelf
+      const rows = shelfRows().filter((r) => plankTop(r) !== w.feet);
+      if (!rows.length) return start({ kind: "idle", dur: 1500 });
+      const r = rows[Math.floor(Math.random() * rows.length)];
+      w.queue = [{ kind: "walk", to: LX() }, { kind: "climb", to: plankTop(r) }, { kind: "walk", to: Math.max(lo, LX() - rand(8, 60)) }];
+    } else if (k < 0.7) w.queue = [{ kind: "read", dur: rand(2600, 4600) }];
+    else if (k < 0.84) w.queue = [{ kind: "look", eyes: "back", dur: 700 }, { kind: "look", eyes: "up", dur: 600 }, { kind: "look", eyes: "fwd", dur: 300 }];
+    else if (k < 0.92) w.queue = [hop(5, { react: false })];
+    else w.queue = [{ kind: "look", eyes: "shut", shape: "tall", dur: 700 }]; // a big stretch
+    next();
+  }
+
+  // moves the worm along for this frame; returns true when it needs redrawing
+  function updateWorm(dt, ticked) {
+    const w = worm, s = dt / 1000, t = performance.now();
+    if (w.x < 0 || reduce) { w.x = LX(); w.feet = camY + rideFeet(); w.act = { kind: "ride" }; }
+    if (!reduce) {
+      if (camMoving() && w.act.kind !== "ride") {
+        w.pending = w.pending.concat(w.queue.filter((q) => q.react));
+        if (w.act.react && w.act.kind === "hop" && !w.act.landed) w.pending.unshift(Object.assign({}, w.act, { kind: "hop" }));
+        w.queue = []; w.act = { kind: "ride" };
+      }
+      const a = w.act;
+      if (a.kind === "ride") { // dash to the ladder, then ride it down with the camera
+        const dx = LX() - w.x;
+        if (Math.abs(dx) > 0.5) w.face = Math.sign(dx);
+        w.x += Math.sign(dx) * Math.min(Math.abs(dx), 150 * s);
+        w.feet = camY + rideFeet();
+        if (!camMoving() && Math.abs(LX() - w.x) < 0.5) {
+          w.x = LX();
+          const rows = shelfRows();
+          let r = rows.find((q) => plankTop(q) >= w.feet - 0.5);
+          if (r == null) r = rows.length ? rows[rows.length - 1] : Math.max(0, Math.round((w.feet - ROW + PLANK) / ROW));
+          w.act = { kind: "climb", to: plankTop(r) };
+        }
+      } else if (a.kind === "climb") {
+        const d = a.to - w.feet;
+        w.feet += Math.sign(d) * Math.min(Math.abs(d), 24 * s);
+        if (Math.abs(a.to - w.feet) < 0.01) { w.feet = a.to; next(); }
+      } else if (a.kind === "walk") { // inchworm gait: a burst on the stretch, a pause on the squash
+        const d = a.to - w.x;
+        if (Math.abs(d) > 0.01) w.face = Math.sign(d);
+        const v = Math.floor(frame / 3) % 2 ? 18 : 3;
+        w.x += Math.sign(d) * Math.min(Math.abs(d), v * s);
+        if (Math.abs(a.to - w.x) < 0.01) { w.x = a.to; next(); }
+      } else if (a.kind === "hop") {
+        a.t += s;
+        const p = (a.t - a.pre) / a.air;
+        if (p > 0 && p < 1) {
+          a.y = -a.h * 4 * p * (1 - p); w.x = a.x0 + a.dx * p;
+          if (a.flip && !a.flipped && p > 0.5) { w.face *= -1; a.flipped = true; }
+        } else a.y = 0;
+        if (p >= 1 && !a.landed) { a.landed = true; w.x = a.x0 + a.dx; if (a.burst) burst(a.burst); }
+        if (a.t >= a.pre + a.air + a.post) next();
+      } else if (a.kind === "sleep") {
+        if (lastInput > t - 300) { w.queue = [{ kind: "look", eyes: "up", dur: 400 }, hop(4, { react: false })]; next(); }
+      } else if (a.until && t >= a.until) a.kind === "idle" ? think() : next();
+    }
+    if (ticked) for (let i = sparks.length - 1; i >= 0; i--) {
+      const p = sparks[i];
+      p.x += p.vx; p.y += p.vy; p.vy += 0.14;
+      if (--p.life <= 0) sparks.splice(i, 1);
+    }
+    // what it looks like this frame
+    const look = wormLook(t);
+    const key = look.rows.length + "," + look.eyes + look.shape + "," + Math.round(w.x + look.jx) + "," + Math.round(w.feet - camY + look.y) +
+      "," + w.face + "," + look.props + "," + sparks.length;
+    if (key === w.key && !(ticked && sparks.length)) return false;
+    w.key = key;
+    return true;
+  }
+
+  function wormLook(t) {
+    const w = worm, a = w.act;
+    let eyes = "fwd", shape = "", y = 0, jx = 0, props = "";
+    const moving = a.kind === "walk" || a.kind === "climb" || (a.kind === "ride" && (camMoving() || Math.abs(LX() - w.x) > 0.5));
+    if (a.kind === "hop") {
+      const p = (a.t - a.pre) / a.air;
+      shape = p <= 0 || p >= 1 ? "squash" : p > 0.38 && p < 0.62 ? "" : "tall";
+      eyes = "up"; y = a.y || 0;
+    } else if (moving && !reduce) shape = Math.floor(frame / (a.kind === "walk" ? 3 : 2)) % 2 ? "tall" : "low";
+    else if (a.kind === "sleep") { eyes = "shut"; shape = Math.floor(frame / 14) % 2 ? "low" : ""; props = "z" + (Math.floor(frame / 5) % 6); }
+    else {
+      shape = a.shape || (Math.floor(frame / 8) % 2 ? "low" : "");
+      if (a.eyes) eyes = a.eyes;
+      if (a.kind === "read") { props = "b" + (Math.floor(frame / 12) % 2); }
+      if (a.kind === "droop") { eyes = "back"; shape = "low"; }
+    }
+    // the eyes follow your pointer, or the answer box while you type
+    const target = w.lookAt && w.lookAt.until > t ? w.lookAt : pointer && t - pointer.t < 4000 ? pointer : null;
+    if (target && !a.eyes && eyes === "fwd" && a.kind !== "read") {
+      const cx = w.x + 6, ahead = (target.x > cx) === (w.face === 1);
+      const above = target.y < w.feet - camY - 20;
+      eyes = above ? (ahead ? "up" : "upb") : ahead ? "fwd" : "back";
+    }
+    if (eyes !== "shut" && a.kind !== "sleep") { // blink now and then
+      if (t > w.blinkAt + 160) { if (t > w.blinkAt + 2600 && Math.random() < 0.01) w.blinkAt = t; }
+      else eyes = "shut";
+    }
+    if (w.nervous && !moving && a.kind !== "hop") jx = frame % 2;
+    if (t < w.sweatUntil) props += "s" + (Math.floor(frame / 3) % 3);
+    if (t - w.heartAt < 1000) props += "h" + Math.floor((t - w.heartAt) / 70);
+    return { rows: body(eyes, reduce ? "" : shape), eyes, shape, y, jx, props };
+  }
+
+  function burst(n) {
+    const w = worm, cx = w.x + 6, cy = w.feet - camY - 12;
+    for (let i = 0; i < n; i++) {
+      const ang = rand(-Math.PI * 0.95, -Math.PI * 0.05), v = rand(0.7, 1.8);
+      sparks.push({ x: cx, y: cy, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v - 0.4, life: Math.floor(rand(7, 14)), c: ["y", "f", "w", "y"][i % 4] });
+    }
+  }
+
+  function drawWorm() {
+    const w = worm, look = wormLook(performance.now());
+    const rows = look.rows, feet = Math.round(w.feet - camY + look.y), x = Math.round(w.x + look.jx), top = feet - rows.length;
+    drawSprite(fctx, rows, x, top, w.face === -1);
+    const p = look.props;
+    let m;
+    if ((m = /b(\d)/.exec(p))) drawSprite(fctx, MINI_BOOK[+m[1]], w.face === 1 ? x + 7 : x, top + 7, false);
+    if ((m = /s(\d)/.exec(p))) { // a bead of sweat sliding down behind its head
+      const sx = w.face === 1 ? x : x + 10, sy = top + +m[1];
+      fctx.fillStyle = PAL.b; fctx.fillRect(sx, sy + 1, 2, 2); fctx.fillRect(sx, sy, 1, 1);
+      fctx.fillStyle = PAL.w; fctx.fillRect(sx, sy + 1, 1, 1);
+    }
+    if ((m = /z(\d)/.exec(p))) { const k = +m[1]; drawSprite(fctx, ZED, x + 9 + (k >> 1), top - 4 - k * 2, false); }
+    if ((m = /h(\d+)/.exec(p))) drawSprite(fctx, HEART, x + 3, top - 6 - Math.min(8, +m[1]), false);
+    for (const s of sparks) {
+      fctx.fillStyle = PAL[s.c];
+      const sx = Math.round(s.x), sy = Math.round(s.y);
+      fctx.fillRect(sx, sy, 1, 1);
+      if (s.life > 9) { fctx.fillRect(sx - 1, sy, 3, 1); fctx.fillRect(sx, sy - 1, 1, 3); } // a little star while it's fresh
+    }
+  }
+
+  function onPointer(e) {
+    lastInput = performance.now();
+    pointer = { x: e.clientX / PX, y: e.clientY / PX, t: lastInput };
+  }
+  // tapping the worm (where nothing else is in the way) makes it giggle
+  function onTap(e) {
+    onPointer(e);
+    if (reduce || !e.target || (e.target.closest && e.target.closest("button,a,input,textarea,select,label,.box,.hud,.copies,.title,.tag,.meta,.sec,.end-btns,.play-box"))) return;
+    const w = worm, px = e.clientX / PX, py = e.clientY / PX, feet = w.feet - camY;
+    if (px < w.x - 3 || px > w.x + 15 || py < feet - 17 || py > feet + 3) return;
+    w.heartAt = performance.now();
+    if (w.act.kind !== "ride" && w.act.kind !== "hop") { w.queue = [hop(7, { flip: true, burst: 6 })]; next(); }
+  }
+
+  function drawFront() {
     fctx.clearRect(0, 0, W, H);
-    // the bookworm, riding the ladder
-    const wy = Math.max(Math.round(H * 0.15), Math.round(-camY) + 2);
-    const climbing = moving && !reduce;
-    const wf = climbing ? Math.floor(frame / 2) % 2 : Math.floor(frame / 8) % 2;
     // darkness grows with depth (but never hides the old stacks), with a dithered
     // lantern glow around the worm
     const depth = Math.max(0, camY / ROW);
@@ -569,18 +785,18 @@
       dctx.clearRect(0, 0, W, H);
       dctx.fillStyle = "rgba(8,5,18," + a.toFixed(3) + ")"; dctx.fillRect(0, 0, W, H);
       dctx.globalCompositeOperation = "destination-out";
-      dctx.drawImage(lantern, Math.round(W - 12 - lantern.width / 2), Math.round(wy + 6 - lantern.height / 2));
+      dctx.drawImage(lantern, Math.round(worm.x + 6 - lantern.width / 2), Math.round(worm.feet - camY - 7 - lantern.height / 2));
       fctx.drawImage(dark, 0, 0);
     }
-    drawSprite(fctx, WORM[wf], W - 18, wy, false);
+    drawWorm();
     // dust motes
     if (!reduce) for (const m of motes) {
       fctx.fillStyle = "rgba(255,235,190," + m.a + ")"; fctx.fillRect(Math.round(m.x), Math.round(m.y), 1, 1);
     }
   }
 
-  // Runs every display frame so the camera glides, but the sprites only change frame on
-  // each TICK, exactly as before. Nothing is redrawn when nothing has changed.
+  // Runs every display frame so the camera and the worm glide, but the sprites only change
+  // frame on each TICK, exactly as before. Nothing is redrawn when nothing has changed.
   function render(t) {
     if (!canvas) return;
     requestAnimationFrame(render);
@@ -601,13 +817,13 @@
       camY += (target - camY) * (1 - Math.pow(0.84, dt / TICK));
       if (Math.abs(target - camY) < 0.02) camY = target;
     }
-    const moving = Math.abs(target - camY) > 0.5;
-    if (!ticked && camY === before && drawnTop !== null) return;
+    const wormChanged = updateWorm(dt, ticked);
+    if (!ticked && camY === before && drawnTop !== null && !wormChanged) return;
 
     const top = Math.floor(camY), frac = camY - top;
     if (ticked || top !== drawnTop) { drawWorld(top); drawnTop = top; }
     canvas.style.transform = frac ? "translate3d(0," + (-frac * PX).toFixed(2) + "px,0)" : "";
-    drawFront(moving);
+    drawFront();
   }
 
   window.Scene = {
@@ -619,15 +835,42 @@
       reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       resize();
       window.addEventListener("resize", resize);
+      window.addEventListener("pointermove", onPointer, { passive: true });
+      window.addEventListener("pointerdown", onTap, { passive: true });
+      window.addEventListener("keydown", () => { lastInput = performance.now(); }, { passive: true });
+      lastInput = performance.now();
       requestAnimationFrame(render);
     },
     // depth in shelves; -1 shows the ceiling and window
     setDepth(shelves) {
       target = shelves < 0 ? -CEIL : shelves * ROW - Math.round(H * 0.18);
     },
+    // the worm reacts to the game: "hit" (with the tier), "miss", "nervous" (on/off),
+    // "type" and "done"
+    react(kind, arg) {
+      const w = worm, t = performance.now();
+      lastInput = t;
+      if (reduce) return;
+      if (kind === "hit") {
+        const big = arg >= 3, steps = [hop(big ? 9 : 6, { burst: big ? 14 : 6, flip: arg === 4 })];
+        if (big) steps.push(hop(5, { burst: arg === 4 ? 10 : 0 }));
+        burst(big ? 8 : 4);
+        if (w.act.kind === "ride" || camMoving()) w.pending = steps;
+        else { w.queue = steps; next(); }
+      } else if (kind === "miss") {
+        w.sweatUntil = t + 1700;
+        if (w.act.kind !== "ride" && w.act.kind !== "hop") { w.queue = [{ kind: "droop", dur: 900 }]; next(); }
+      } else if (kind === "nervous") w.nervous = !!arg;
+      else if (kind === "type") w.lookAt = { x: W / 2, y: H * 0.45, until: t + 1500 };
+      else if (kind === "done") {
+        const steps = [hop(8, { burst: 10 }), hop(6, { flip: true, burst: 6 }), hop(8, { burst: 12 })];
+        if (w.act.kind === "ride" || camMoving()) w.pending = steps;
+        else { w.queue = steps; next(); }
+      }
+    },
     // inline SVG markup for a tier's book (0-4, or "miss"), the bookworm, or the hourglass
     icon(key, cls) { return spriteSVG(ICONS[key], cls); },
-    worm(cls) { return spriteSVG(WORM[0], cls); },
+    worm(cls, f) { return spriteSVG(WORM[f ? 1 : 0], cls); },
     hourglass(cls) { return spriteSVG(HOURGLASS, cls); },
     // which era of the stacks a depth (in shelves) is in: {name, note, index}
     era(shelves) { const i = eraAt(Math.max(0, shelves)); return { name: ERAS[i].name, note: ERAS[i].note, index: i }; },

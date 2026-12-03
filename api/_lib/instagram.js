@@ -1,24 +1,37 @@
-// Posts the approved Instagram queue to @playdeepshelf through the Instagram API with
+// Posts the Instagram queue to @playdeepshelf through the Instagram API with
 // Unified Login (graph.facebook.com).
 //
-// ig-queue.json lists posts as {id, image, caption, at, until}. Anything in it on main has been
-// approved by Pranav. A post goes up in the first publish run after `at`; if it is still
-// unposted at `until` (null = never), it is skipped instead, so a day's teaser never goes up late.
+// ig-queue.json lists posts as {id, caption, at, until} plus either `image` (a picture post) or
+// `video` + `cover` (a Reel), and for Reels optionally `music` {id, title, artist}: a track from
+// Instagram's music library, attached when the Reel is created. Anything in the queue on main
+// goes up (Pranav lets the weekly task merge its own batches). A post goes up in the first
+// publish run after `at`; if it is still unposted at `until` (null = never), it is skipped
+// instead, so a day's teaser never goes up late.
+//
+// Reels take Instagram a while to process, so a run creates the containers, polls them for up
+// to RUN_BUDGET, publishes the ones that finish, and leaves the rest for the next run (the
+// container id is kept in Redis, so nothing is created twice). If a Reel fails to process with
+// its library track attached, it is tried once more without the track, so a music problem never
+// costs a post.
 //
 // The access token is the IG_ACCESS_TOKEN environment variable: a Business Integration System
 // User token from the Meta app "Deep Shelf Poster", which never expires. With it, /me is the
 // system user, so the Instagram account id comes from /me/assigned_instagram_accounts.
 //
-// Redis keys: ig:user (Instagram account id), ig:done:<id> {state, media?, t},
-// ig:err:<id> {msg, t} for the last failure, ig:lock:<id> while a run is posting it.
+// Redis keys: ig:user (Instagram account id), ig:done:<id> {state, media?, t, music?},
+// ig:err:<id> {msg, t} for the last failure, ig:lock:<id> while a run is posting it,
+// ig:c:<id> {c, music} for a container that is still processing.
 "use strict";
 const store = require("./stats");
 const QUEUE = require("./ig-queue.json");
 
-const SITE = "https://deepshelf-game.vercel.app";
+const SITE = "https://deepshelf-game.vercel.app"; // where Instagram fetches the media; posts themselves show deepshelf.io
 const API = "https://graph.facebook.com/v27.0";
 const HANDLE = "playdeepshelf";
 const MAX_PER_RUN = 4;
+const RUN_BUDGET = 200000; // ms of polling per run; the cron function may run for 300 s
+const MUSIC_VOLUME = 70;   // the library track, 1-100
+const VIDEO_VOLUME = 100;  // the reel's own sound effects, 1-100
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -39,7 +52,7 @@ async function ig(method, path, params) {
   const res = await fetch(url, {
     method,
     body: method === "GET" ? undefined : body,
-    signal: AbortSignal.timeout(15000),
+    signal: AbortSignal.timeout(20000),
   });
   const json = await res.json().catch(() => ({}));
   if (!res.ok || json.error) {
@@ -63,16 +76,15 @@ async function userId(t) {
   return String(acct.id);
 }
 
-async function publishOne(t, uid, p) {
-  const { id: container } = await ig("POST", `/${uid}/media`, { image_url: `${SITE}/${p.image}`, caption: p.caption, access_token: t });
-  for (let i = 0; i < 6; i++) {
-    const { status_code } = await ig("GET", `/${container}`, { fields: "status_code", access_token: t });
-    if (status_code === "FINISHED") break;
-    if (status_code === "ERROR" || status_code === "EXPIRED") throw new Error("instagram could not process the image (" + status_code + ")");
-    await sleep(2500);
+// Creates the media container for a post; returns its id.
+async function createContainer(t, uid, p, withMusic) {
+  if (!p.video) {
+    return (await ig("POST", `/${uid}/media`, { image_url: `${SITE}/${p.image}`, caption: p.caption, access_token: t })).id;
   }
-  const { id } = await ig("POST", `/${uid}/media_publish`, { creation_id: container, access_token: t });
-  return id;
+  const params = { media_type: "REELS", video_url: `${SITE}/${p.video}`, caption: p.caption, share_to_feed: "true", access_token: t };
+  if (p.cover) params.cover_url = `${SITE}/${p.cover}`;
+  if (withMusic) params.audio_configuration = JSON.stringify({ audio_id: String(p.music.id), audio_volume: MUSIC_VOLUME, video_volume: VIDEO_VOLUME });
+  return (await ig("POST", `/${uid}/media`, params)).id;
 }
 
 async function doneSet(queue) {
@@ -81,29 +93,97 @@ async function doneSet(queue) {
   return new Set(queue.filter((p, i) => vals[0] && vals[0][i]).map((p) => p.id));
 }
 
+const parse = (s) => { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } };
+const errText = (e) => String(e && e.message ? e.message : e).slice(0, 300);
+
 // One publish run. Returns a short report for the cron log.
-async function run(now = new Date()) {
+// `queue` and `pollMs` are only overridden by tests.
+async function run(now = new Date(), queue = QUEUE, pollMs = 8000) {
   if (!store.enabled()) return { ok: false, why: "no store" };
   const tok = token();
   if (!tok) return { ok: false, why: "no IG_ACCESS_TOKEN" };
-  const { due, missed } = plan(QUEUE, now, await doneSet(QUEUE));
-  const report = { posted: [], missed: missed.map((p) => p.id), failed: [] };
-  for (const p of missed) await store.run([["SET", "ig:done:" + p.id, JSON.stringify({ state: "missed", t: now.toISOString() })]]);
+  const started = Date.now();
+  const { due, missed } = plan(queue, now, await doneSet(queue));
+  const report = { posted: [], missed: missed.map((p) => p.id), failed: [], waiting: [] };
+  for (const p of missed) await store.run([["SET", "ig:done:" + p.id, JSON.stringify({ state: "missed", t: now.toISOString() })], ["DEL", "ig:c:" + p.id]]);
   if (!due.length) return { ok: true, ...report };
   const uid = await userId(tok);
+
+  const fail = async (w, e) => {
+    w.over = true;
+    await store.run([["SET", "ig:err:" + w.p.id, JSON.stringify({ msg: errText(e), t: new Date().toISOString() }), "EX", String(30 * 86400)],
+      ["DEL", "ig:lock:" + w.p.id], ["DEL", "ig:c:" + w.p.id]]);
+    report.failed.push({ id: w.p.id, error: errText(e) });
+  };
+  const start = async (w, withMusic) => { // create (or re-create) the container and remember it
+    w.c = await createContainer(tok, uid, w.p, withMusic);
+    w.music = withMusic;
+    await store.run([["SET", "ig:c:" + w.p.id, JSON.stringify({ c: w.c, music: withMusic }), "EX", String(23 * 3600)]]);
+  };
+  const posted = async (w, media) => {
+    w.over = true;
+    const rec = { state: "posted", media, t: new Date().toISOString(), ...(w.p.music ? { music: w.music } : {}) };
+    await store.run([["SET", "ig:done:" + w.p.id, JSON.stringify(rec)], ["DEL", "ig:err:" + w.p.id], ["DEL", "ig:c:" + w.p.id]]);
+    report.posted.push(w.p.id);
+  };
+
+  // claim each due post and make sure it has a container
+  const work = [];
   for (const p of due) {
-    const [claimed] = await store.run([["SET", "ig:lock:" + p.id, "1", "NX", "EX", "900"]]);
+    const [claimed] = await store.run([["SET", "ig:lock:" + p.id, "1", "NX", "EX", "600"]]);
     if (claimed !== "OK") continue;
-    try {
-      const media = await publishOne(tok, uid, p);
-      await store.run([["SET", "ig:done:" + p.id, JSON.stringify({ state: "posted", media, t: new Date().toISOString() })], ["DEL", "ig:err:" + p.id]]);
-      report.posted.push(p.id);
-    } catch (e) {
-      await store.run([["SET", "ig:err:" + p.id, JSON.stringify({ msg: String(e.message).slice(0, 300), t: new Date().toISOString() }), "EX", String(30 * 86400)], ["DEL", "ig:lock:" + p.id]]);
-      report.failed.push({ id: p.id, error: String(e.message).slice(0, 300) });
+    const w = { p, over: false };
+    work.push(w);
+    const [saved] = await store.run([["GET", "ig:c:" + p.id]]);
+    const s = parse(saved);
+    if (s && s.c) { w.c = s.c; w.music = !!s.music; continue; }
+    const wantMusic = !!(p.video && p.music && p.music.id);
+    try { await start(w, wantMusic); }
+    catch (e) {
+      if (!wantMusic) { await fail(w, e); continue; }
+      try { await start(w, false); } catch (e2) { await fail(w, e2); }
     }
   }
+
+  // poll until each container is ready, then publish it
+  for (;;) {
+    for (const w of work.filter((x) => !x.over)) {
+      try {
+        const st = await ig("GET", `/${w.c}`, { fields: "status_code,status", access_token: tok });
+        if (st.status_code === "FINISHED") {
+          const { id } = await ig("POST", `/${uid}/media_publish`, { creation_id: w.c, access_token: tok });
+          await posted(w, id);
+        } else if (st.status_code === "PUBLISHED") {
+          await posted(w, null); // published by an earlier run that didn't get to record it
+        } else if (st.status_code === "ERROR" || st.status_code === "EXPIRED") {
+          if (w.music) await start(w, false); // try once more without the library track
+          else await fail(w, `instagram could not process the ${w.p.video ? "video" : "image"} (${st.status_code}${st.status ? ": " + String(st.status).slice(0, 120) : ""})`);
+        }
+      } catch (e) { await fail(w, e); }
+    }
+    if (!work.some((x) => !x.over) || Date.now() - started > RUN_BUDGET) break;
+    await sleep(work.some((x) => !x.over && x.p.video) ? pollMs : Math.min(pollMs, 2500));
+  }
+
+  // anything still processing is picked up by the next run
+  for (const w of work.filter((x) => !x.over)) {
+    await store.run([["DEL", "ig:lock:" + w.p.id]]);
+    report.waiting.push(w.p.id);
+  }
   return { ok: report.failed.length === 0, ...report };
+}
+
+// Searches Instagram's music library (the tracks it lets apps attach to Reels), for /api/ig-music.
+async function searchMusic(q) {
+  const tok = token();
+  if (!tok) throw new Error("no IG_ACCESS_TOKEN");
+  const params = { audio_type: "music", user_id: await userId(tok), access_token: tok };
+  if (q) params.search_query = q;
+  const { audio = [] } = await ig("GET", "/ig_audio", params);
+  return audio.map((a) => ({
+    id: String(a.audio_id), title: a.title, artist: a.display_artist,
+    seconds: Math.round((a.duration_in_ms || 0) / 1000), preview: a.on_platform_audio_preview_link || null,
+  }));
 }
 
 // What's queued, what went up, and what failed, for /api/ig-status. Never includes the token.
@@ -115,16 +195,22 @@ async function status(now = new Date()) {
     const out = await store.run([["MGET", ...near.map((p) => "ig:done:" + p.id)], ["MGET", ...near.map((p) => "ig:err:" + p.id)]]);
     done = out[0] || []; errs = out[1] || [];
   }
-  const parse = (s) => { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } };
   return {
     configured,
     queued: QUEUE.length,
     lastQueued: QUEUE.length ? QUEUE[QUEUE.length - 1].at : null,
     posts: near.map((p, i) => {
       const d = parse(done[i]), e = parse(errs[i]);
-      return { id: p.id, at: p.at, state: d ? d.state : "waiting", ...(d && d.t ? { when: d.t } : {}), ...(e && !d ? { error: e.msg } : {}) };
+      return {
+        id: p.id, at: p.at, type: p.video ? "reel" : "image",
+        ...(p.music ? { music: `${p.music.title} (${p.music.artist})` } : {}),
+        state: d ? d.state : "waiting",
+        ...(d && d.t ? { when: d.t } : {}),
+        ...(d && d.music === false ? { musicDropped: true } : {}),
+        ...(e && !d ? { error: e.msg } : {}),
+      };
     }),
   };
 }
 
-module.exports = { plan, run, status, QUEUE, SITE, MAX_PER_RUN };
+module.exports = { plan, run, status, searchMusic, QUEUE, SITE, MAX_PER_RUN };

@@ -1,21 +1,29 @@
-// Renders Instagram post images and captions for Deep Shelf.
+// Renders Instagram posts and captions for Deep Shelf.
 //
-//   node social/render-posts.js <out-dir> starter [--queue]            profile picture + the 3-post intro grid
-//   node social/render-posts.js <out-dir> week YYYY-MM-DD [--queue]     7 days of posts starting that date
+//   node social/render-posts.js <out-dir> starter [--queue]            profile picture + the 3-post intro grid (pictures)
+//   node social/render-posts.js <out-dir> week YYYY-MM-DD [--queue]     7 days of Reels starting that date
 //
-// Each day gets two posts: a teaser for one of that day's prompts (morning) and the answers to
-// yesterday's teaser prompt (evening). Sundays also get a passage card (midday). Images and a
-// captions.md for reviewing them go to <out-dir>, outside the repo.
+// Each day gets two Reels: a play-along countdown for one of that day's prompts (morning) and
+// the answers to yesterday's prompt, Paperback to First Edition (evening). Sundays also get a
+// "From the stacks" passage (midday). Reels are 1080 x 1920 MP4s with our own sound effects;
+// each gets a track from Instagram's music library (social/music.json), which Instagram adds
+// when the Reel is posted. Videos, covers and a captions.md for reviewing go to <out-dir>,
+// outside the repo.
 //
-// --queue also schedules the posts for auto-posting: it writes each image as a JPEG to
-// public/ig/ (Instagram fetches it from the live site) and adds the post to
-// api/_lib/ig-queue.json. Whatever is in the queue on main is approved and gets posted by
-// api/cron/ig-publish.js, so add posts on a branch and merge it once Pranav approves them.
-// Needs Playwright.
+// --queue also schedules the posts for auto-posting: it copies each video and cover to
+// public/ig/ (Instagram fetches them from the live site) and adds the post to
+// api/_lib/ig-queue.json. Whatever is in the queue on main gets posted by api/cron/ig-publish.js,
+// so add posts on a branch, check them, and merge it (the weekly task does this on its own).
+// Queue entries whose window ended more than 4 days ago are dropped, and media files nothing in the queue uses
+// are deleted.
+// Needs Playwright and ffmpeg.
 "use strict";
 const fs = require("fs");
+const os = require("os");
 const path = require("path");
+const { execFileSync } = require("child_process");
 const { chromium } = require("playwright");
+const sfx = require("./sfx");
 
 const ROOT = path.join(__dirname, "..");
 const PUZZLES = JSON.parse(fs.readFileSync(path.join(ROOT, "api/_lib/puzzles.json"), "utf8"));
@@ -24,11 +32,14 @@ const PASSAGES = (() => {
   const src = fs.readFileSync(path.join(ROOT, "public/passages.js"), "utf8");
   return JSON.parse(src.slice(src.indexOf("["), src.lastIndexOf("]") + 1));
 })();
+const MUSIC = JSON.parse(fs.readFileSync(path.join(__dirname, "music.json"), "utf8"));
 const START = Date.UTC(2026, 11, 1);
 const DAY = 86400000;
-const SITE = "deepshelf-game.vercel.app";
+const FPS = 30;
+const SITE = "deepshelf.io";
 const HANDLE = "@playdeepshelf";
-const TAGS = "#deepshelf #bookstagram #booklover #bookgame #dailygame #trivia #readersofinstagram #booknerd";
+// Instagram now shows at most 5 hashtags per post.
+const TAGS = "#deepshelf #bookstagram #booklover #booktrivia #bookgame";
 
 const numberOf = (iso) => Math.round((Date.parse(iso + "T00:00:00Z") - START) / DAY) + 1;
 const addDays = (iso, n) => new Date(Date.parse(iso + "T00:00:00Z") + n * DAY).toISOString().slice(0, 10);
@@ -36,6 +47,8 @@ const weekday = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-US"
 // The teaser rotates through the five slots so every kind of prompt gets a turn.
 const slotFor = (iso) => (numberOf(iso) * 2) % 5;
 const tidy = (s) => s.replace(/--/g, "—").replace(/\.\.\.\.?/g, "…").replace(/_([^_]+)_/g, "$1");
+const lowerFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+const musicFor = (kind, iso) => { const list = MUSIC[kind] || []; return list.length ? list[numberOf(iso) % list.length] : null; };
 
 function tiersOf(prompt, per = 3) {
   return [0, 1, 2, 3, 4].map((t) => {
@@ -45,6 +58,7 @@ function tiersOf(prompt, per = 3) {
 }
 
 let shots = 0;
+// A still picture post (social/template.html).
 async function shoot(page, data, file, type = "png") {
   const url = "file://" + path.join(__dirname, "template.html") + "?n=" + (++shots) + "#" + encodeURIComponent(JSON.stringify(data));
   await page.goto(url);
@@ -52,6 +66,31 @@ async function shoot(page, data, file, type = "png") {
   await page.waitForTimeout(150);
   const square = data.kind === "avatar";
   await page.screenshot({ path: file, type, ...(type === "jpeg" ? { quality: 90 } : {}), clip: { x: 0, y: 0, width: 1080, height: square ? 1080 : 1350 } });
+}
+
+// A Reel (social/reel.html): every frame screenshotted, the sound effects synthesized, then
+// joined by ffmpeg into an MP4 that meets Instagram's Reels spec (H.264, AAC 48 kHz, moov first).
+async function shootReel(page, data, mp4, coverJpg) {
+  const url = "file://" + path.join(__dirname, "reel.html") + "?n=" + (++shots) + "#" + encodeURIComponent(JSON.stringify(data));
+  await page.goto(url);
+  await page.waitForSelector("body[data-ready]");
+  const { duration, cues } = await page.evaluate(() => ({ duration: REEL.duration, cues: REEL.sfx }));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "reel-"));
+  const frames = Math.ceil(duration * FPS);
+  for (let f = 0; f < frames; f++) {
+    await page.evaluate((t) => REEL.seek(t), f / FPS);
+    await page.screenshot({ path: path.join(tmp, String(f).padStart(4, "0") + ".png"), type: "png" }); // lossless frames encode about 30% smaller
+  }
+  // the cover (the grid shows its middle 3:4) is the last frame, with everything on screen
+  await page.evaluate((t) => REEL.seek(t), duration - 0.02);
+  await page.screenshot({ path: coverJpg, type: "jpeg", quality: 92 });
+  sfx.writeWav(path.join(tmp, "sfx.wav"), cues, frames / FPS);
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-framerate", String(FPS), "-i", path.join(tmp, "%04d.png"), "-i", path.join(tmp, "sfx.wav"),
+    "-c:v", "libx264", "-preset", "medium", "-crf", "23", "-tune", "animation", "-pix_fmt", "yuv420p", "-profile:v", "high",
+    "-g", String(FPS * 2), "-bf", "2", "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
+    "-shortest", "-movflags", "+faststart", "-use_editlist", "0", mp4]);
+  fs.rmSync(tmp, { recursive: true, force: true });
+  return duration;
 }
 
 // When each kind of post goes out (UTC). The publish cron runs at 13, 17 and 22 UTC
@@ -65,6 +104,7 @@ const SLOTS = {
 };
 const QUEUE = path.join(ROOT, "api/_lib/ig-queue.json");
 const IG_DIR = path.join(ROOT, "public/ig");
+const KEEP_DAYS = 4; // media stays on the site this long after its window ends, then the repo drops it
 
 async function main() {
   const args = process.argv.slice(2);
@@ -77,75 +117,98 @@ async function main() {
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1080, height: 1350 }, deviceScaleFactor: 1 });
-  const posts = []; // {id, title, data, caption, at?, until?}
+  const reelPage = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
+  const posts = []; // {id, title, data, caption, reel?, music?, at?, until?}
   const md = [];
 
   if (mode === "starter") {
     const ex = BY_DATE.get("2026-12-03").prompts[3]; // "Name a monster from Greek myth", a day that is already over
     await shoot(page, { kind: "avatar", seed: 3 }, path.join(out, "profile-picture.png"));
     md.push(`# Deep Shelf: starter posts`, ``, `profile-picture.png is the profile picture. The posts go up in the order 3, 2, 1, so the intro ends up first on the grid.`, ``);
-    // Posted in this order, one after another in the next publish run.
-    posts.push({ id: "starter-3-play", title: "3-play (goes up first)", data: { kind: "cta", seed: 13 }, caption: [
+    // Posted in this order, one after another in the next publish run. (They first went up on Dec 3, 2026
+    // as starter-*, then were reposted as welcome-* to show deepshelf.io; Instagram can't edit a posted picture.)
+    posts.push({ id: "welcome-3-play", title: "3-play (goes up first)", data: { kind: "cta", seed: 13 }, caption: [
       `A new shelf of prompts every day. Play in your browser: ${SITE}`, ``, `Share your result and tag ${HANDLE}.`, ``, TAGS] });
-    posts.push({ id: "starter-2-how-it-works", title: "2-how-it-works", data: { kind: "how", seed: 12, q: ex.q, tiers: tiersOf(ex, 2) }, caption: [
+    posts.push({ id: "welcome-2-how-it-works", title: "2-how-it-works", data: { kind: "how", seed: 12, q: ex.q, tiers: tiersOf(ex, 2) }, caption: [
       `Everyone says Medusa. Who says Empusa?`, ``,
       `Every correct answer counts in Deep Shelf, but common answers get you a Paperback and the deep cuts get you a First Edition. Your score is how many shelves deep you sink.`, ``,
       `What is the rarest Greek monster you can name? Comments are open.`, ``, TAGS] });
-    posts.push({ id: "starter-1-intro", title: "1-intro (goes up last)", data: { kind: "intro", seed: 11 }, caption: [
+    posts.push({ id: "welcome-1-intro", title: "1-intro (goes up last)", data: { kind: "intro", seed: 11 }, caption: [
       `Meet Deep Shelf: a daily game for people who read.`, ``,
       `Every day there are 5 prompts, like "Name a monster from Greek myth." You get 20 seconds each. Any right answer counts, but the rarer it is, the better the copy you earn, from Paperback all the way to First Edition.`, ``,
       `Free, no app, no sign-up. Link in bio.`, ``, TAGS] });
   } else {
-    md.push(`# Deep Shelf posts: week of ${weekday(from)}`, ``,
-      `Each day: the **prompt** goes up in the morning (about 8 AM New York time) and the **answers** in the evening (about 5 PM). Sundays add a **passage** around noon.`, ``);
+    md.push(`# Deep Shelf reels: week of ${weekday(from)}`, ``,
+      `Each day: the **prompt** countdown goes up in the morning (about 8 AM New York time) and the **answers** in the evening (about 5 PM). Sundays add a **passage** around noon.`, ``,
+      `Each .mp4 has our own sound effects. The music track listed under it comes from Instagram's library and is added when the reel posts, so it isn't in the file.`, ``);
     for (let i = 0; i < 7; i++) {
       const iso = addDays(from, i), d = BY_DATE.get(iso), y = BY_DATE.get(addDays(iso, -1));
       if (!d) { md.push(`## ${weekday(iso)}`, ``, `No puzzle written for this day yet, so no posts.`, ``); continue; }
       const s = slotFor(iso), p = d.prompts[s], common = p.a.find((e) => e[0] === 0)[1];
-      posts.push({ id: `${iso}-1-prompt`, title: `${weekday(iso)}, morning: prompt`, ...SLOTS.prompt(iso),
+      posts.push({ id: `${iso}-1-prompt`, title: `${weekday(iso)}, morning: prompt countdown`, reel: true, music: musicFor("prompt", iso), ...SLOTS.prompt(iso),
         data: { kind: "prompt", seed: numberOf(iso), number: numberOf(iso), slot: s + 1, q: p.q, common }, caption: [
-        `Today's shelf, prompt ${s + 1}: ${p.q}.`, ``,
-        `20 seconds. Everyone says ${common}. What's your deep cut? Play at ${SITE} (link in bio) and drop your answer in the comments after you've played.`, ``, TAGS] });
+        `${p.q}. You've got 10 seconds. ⏱️`, ``,
+        `Everyone says ${common}. Can you find a First Edition? Drop your deepest cut in the comments, then play today's full shelf free (link in bio).`, ``, TAGS] });
       if (new Date(iso + "T00:00:00Z").getUTCDay() === 0) {
         const ps = PASSAGES[(numberOf(iso) - 1) % PASSAGES.length];
-        posts.push({ id: `${iso}-3-passage`, title: `${weekday(iso)}, midday: passage`, ...SLOTS.passage(iso),
+        posts.push({ id: `${iso}-3-passage`, title: `${weekday(iso)}, midday: passage`, reel: true, music: musicFor("passage", iso), ...SLOTS.passage(iso),
           data: { kind: "passage", seed: numberOf(iso) + 90, text: tidy(ps.text), author: ps.author, book: ps.book, year: ps.year }, caption: [
           `From the stacks: ${ps.author}, ${ps.book} (${ps.year}).`, ``, ps.note, ``,
-          `Every day, finishing the shelf unlocks a passage from a classic book.`, ``, TAGS] });
+          `Finish each day's shelf to unlock a passage like this. Link in bio.`, ``, TAGS] });
       }
       if (y && y.prompts[slotFor(addDays(iso, -1))]) {
-        const yp = y.prompts[slotFor(addDays(iso, -1))];
-        posts.push({ id: `${iso}-2-answers`, title: `${weekday(iso)}, evening: yesterday's answers`, ...SLOTS.answers(iso),
-          data: { kind: "reveal", seed: numberOf(iso) + 50, number: numberOf(iso) - 1, q: yp.q, tiers: tiersOf(yp) }, caption: [
-          `Yesterday's answers: ${yp.q}.`, ``,
-          `From Paperback (everyone said it) to First Edition (almost nobody did). Did you go deep? There are ${yp.a.length} accepted answers in all.`, ``,
-          `New shelf every day: ${SITE}`, ``, TAGS] });
+        const yp = y.prompts[slotFor(addDays(iso, -1))], tiers = tiersOf(yp);
+        const NAMES = ["Paperback", "Library Copy", "Hardcover", "Signed Copy", "First Edition"];
+        posts.push({ id: `${iso}-2-answers`, title: `${weekday(iso)}, evening: yesterday's answers`, reel: true, music: musicFor("answers", iso), ...SLOTS.answers(iso),
+          data: { kind: "reveal", seed: numberOf(iso) + 50, number: numberOf(iso) - 1, q: yp.q, tiers, total: yp.a.length }, caption: [
+          `Yesterday's shelf: ${lowerFirst(yp.q)}. Here's how deep it went.`, ``,
+          ...tiers.map((names, t) => `${NAMES[t]}: ${names.join(", ")}`), ``,
+          `${yp.a.length} right answers in all. Which one did you get? A new shelf every day, link in bio.`, ``, TAGS] });
       }
     }
   }
 
   for (const p of posts) {
     p.caption = p.caption.join("\n");
-    await shoot(page, p.data, path.join(out, p.id + ".png"));
-    md.push(`## ${p.id}.png`, p.title, "```", p.caption, "```", ``);
-    if (queue) {
-      fs.mkdirSync(IG_DIR, { recursive: true });
-      await shoot(page, p.data, path.join(IG_DIR, p.id + ".jpg"), "jpeg");
+    if (p.reel) {
+      const mp4 = path.join(out, p.id + ".mp4"), cover = path.join(out, p.id + "-cover.jpg");
+      const secs = await shootReel(reelPage, p.data, mp4, cover);
+      md.push(`## ${p.id}.mp4`, `${p.title} · ${secs.toFixed(1)} s · music: ${p.music ? `${p.music.title} by ${p.music.artist} ([listen](https://www.instagram.com/reels/audio/${p.music.id}/))` : "none"}`, "```", p.caption, "```", ``);
+      if (queue) {
+        fs.mkdirSync(IG_DIR, { recursive: true });
+        fs.copyFileSync(mp4, path.join(IG_DIR, p.id + ".mp4"));
+        fs.copyFileSync(cover, path.join(IG_DIR, p.id + "-cover.jpg"));
+      }
+      console.log("rendered", p.id, secs.toFixed(1) + "s", Math.round(fs.statSync(mp4).size / 1024) + " KB");
+    } else {
+      await shoot(page, p.data, path.join(out, p.id + ".png"));
+      md.push(`## ${p.id}.png`, p.title, "```", p.caption, "```", ``);
+      if (queue) {
+        fs.mkdirSync(IG_DIR, { recursive: true });
+        await shoot(page, p.data, path.join(IG_DIR, p.id + ".jpg"), "jpeg");
+      }
     }
   }
   fs.writeFileSync(path.join(out, "captions.md"), md.join("\n"));
   await browser.close();
 
   if (queue) {
-    const q = fs.existsSync(QUEUE) ? JSON.parse(fs.readFileSync(QUEUE, "utf8")) : [];
+    let q = fs.existsSync(QUEUE) ? JSON.parse(fs.readFileSync(QUEUE, "utf8")) : [];
     const now = new Date().toISOString();
     for (const p of posts) {
-      const item = { id: p.id, image: `ig/${p.id}.jpg`, caption: p.caption, at: p.at || now, until: p.until || null };
+      const item = p.reel
+        ? { id: p.id, video: `ig/${p.id}.mp4`, cover: `ig/${p.id}-cover.jpg`, music: p.music || null, caption: p.caption, at: p.at || now, until: p.until || null }
+        : { id: p.id, image: `ig/${p.id}.jpg`, caption: p.caption, at: p.at || now, until: p.until || null };
       const i = q.findIndex((e) => e.id === p.id);
       if (i >= 0) q[i] = item; else q.push(item);
     }
+    // drop old entries and any media file nothing in the queue still uses
+    const cutoff = Date.now() - KEEP_DAYS * DAY;
+    q = q.filter((e) => Date.parse(e.until || e.at) > cutoff);
     q.sort((a, b) => a.at.localeCompare(b.at));
     fs.writeFileSync(QUEUE, JSON.stringify(q, null, 1) + "\n");
+    const used = new Set(q.flatMap((e) => [e.image, e.video, e.cover].filter(Boolean).map((f) => path.basename(f))));
+    for (const f of fs.readdirSync(IG_DIR)) if (!used.has(f)) fs.rmSync(path.join(IG_DIR, f));
     console.log("queued", posts.length, "posts; the queue now holds", q.length);
   }
   console.log("wrote", fs.readdirSync(out).length, "files to", out);

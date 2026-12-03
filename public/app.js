@@ -148,6 +148,7 @@
     if (!t.children.length) t.innerHTML = "<i></i>".repeat(SECONDS);
     [...t.children].forEach((c, i) => c.classList.toggle("off", i >= on));
     t.classList.toggle("low", on <= 5);
+    Scene.react("nervous", on > 0 && on <= 5);
   }
 
   function startPrompt() {
@@ -183,8 +184,9 @@
     state.results.push(r); save();
     renderPips(true);
     reveal(r);
-    if (hit) { pop("+" + TIERS[hit.tier].pts); setDepth(shelves(), true); }
-    else shakeScreen();
+    Scene.react("nervous", false);
+    if (hit) { pop("+" + TIERS[hit.tier].pts); setDepth(shelves(), true); Scene.react("hit", hit.tier); }
+    else { shakeScreen(); Scene.react("miss"); }
   }
 
   async function reveal(r) {
@@ -226,11 +228,12 @@
       res.why ? "Not on this shelf: " + res.why : "Not on our shelf. Try another!";
     $("tries").innerHTML = tries.map((t) => `<span>${esc(t)}</span>`).join("");
     replay($("feedback"), "nudge");
+    Scene.react("miss");
     const box = $("play-box"); box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
     $("input").value = ""; $("input").focus();
   });
   // a small press on the input box for every key, like a typewriter
-  $("input").addEventListener("input", () => replay($("input"), "tap"));
+  $("input").addEventListener("input", () => { replay($("input"), "tap"); Scene.react("type"); });
   $("skip").onclick = () => { if (!busy) lockIn(null, "skip"); };
   $("next").onclick = () => startPrompt();
 
@@ -260,6 +263,7 @@
     show("s-done");
     window.scrollTo(0, 0);
     setDepth(shelves(), !instant);
+    Scene.react("done");
     renderHero(instant);
     renderLog();
     renderRanks();

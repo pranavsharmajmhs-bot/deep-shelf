@@ -14,7 +14,7 @@ Your score is shown as *shelves deep* (10 points per shelf), with a shareable em
 
 ## How it's built
 
-- `public/` is the whole front end: plain HTML, CSS and JavaScript with no framework and no image files. The library scene is drawn on a small canvas and scaled up with crisp pixels, and the book icons are pixel sprites turned into inline SVG (`scene.js`). The stacks get older as you sink: today's paperbacks, then 1800s leather, chained 1500s books, a 1100s monastery, scrolls from 200 BC and clay tablets from 650 BC (`ERAS` in `scene.js`). Game flow is in `app.js`.
+- `public/` is the whole front end: plain HTML, CSS and JavaScript with no framework and no image files. The library scene is drawn on a small canvas and scaled up with crisp pixels, and the book icons are pixel sprites turned into inline SVG (`scene.js`). The stacks get older as you sink: today's paperbacks, then 1800s leather, chained 1500s books, a 1100s monastery, scrolls from 200 BC and clay tablets from 650 BC (`ERAS` in `scene.js`). The bookworm mascot lives on those shelves: it inches along the planks, climbs the ladder, reads, naps when nobody's playing, follows your pointer with its eyes and reacts to every answer (`updateWorm` in `scene.js`). Game flow is in `app.js`.
 - `api/` holds small serverless functions on Vercel:
   - `GET /api/today?date=YYYY-MM-DD` returns that day's prompts, without answers.
   - `POST /api/guess` checks one answer and returns its rarity tier.

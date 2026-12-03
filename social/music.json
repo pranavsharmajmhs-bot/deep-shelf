@@ -1,0 +1,28 @@
+{
+  "_about": "Tracks from Instagram's music library for the reels, by kind. render-posts.js rotates through each list by day so a week never repeats a track. Refresh with GET /api/ig-music?q=<mood> (through the Vercel connector) when a track stops working; the publisher posts without music if Instagram rejects one.",
+  "prompt": [
+    { "id": "763322736704251", "title": "Game Time", "artist": "half.cool" },
+    { "id": "3060532450855920", "title": "8 Bit Breakthrough", "artist": "Global Genius" },
+    { "id": "2533371357137328", "title": "Clever", "artist": "LAVLO" },
+    { "id": "585527483942549", "title": "Brilliant", "artist": "Giulio Cercato" },
+    { "id": "158209132866603", "title": "Are You Ready", "artist": "Giulio Cercato" },
+    { "id": "499082436141269", "title": "Be Somebody", "artist": "TrackTribe" },
+    { "id": "2394005690687820", "title": "On Sunshine Street", "artist": "Global Genius" }
+  ],
+  "answers": [
+    { "id": "544713431841568", "title": "Lofi Street", "artist": "bbox" },
+    { "id": "920231970522157", "title": "Open Air", "artist": "Tokay" },
+    { "id": "1834841137494500", "title": "Cool", "artist": "LAVLO" },
+    { "id": "1043691433415099", "title": "Feelings", "artist": "Giulio Cercato" },
+    { "id": "934661001819759", "title": "Cafe Lovers", "artist": "Global Genius" },
+    { "id": "2083572552066081", "title": "Again And Again (Instrumental)", "artist": "half.cool" },
+    { "id": "1041859307965419", "title": "Steady (Instrumental)", "artist": "Jazmine" }
+  ],
+  "passage": [
+    { "id": "2477944699150252", "title": "Peaceful Piano", "artist": "Dr. Pheel" },
+    { "id": "1704551184273568", "title": "Waves (Instrumental)", "artist": "Giulio Cercato" },
+    { "id": "1026828380349972", "title": "Telling The Story", "artist": "Auralux" },
+    { "id": "1183861130553498", "title": "Winter", "artist": "Giulio Cercato" },
+    { "id": "875975011989957", "title": "Tranquility", "artist": "Fellow Travelers" }
+  ]
+}
