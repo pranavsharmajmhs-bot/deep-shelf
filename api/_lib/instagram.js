@@ -25,7 +25,7 @@
 const store = require("./stats");
 const QUEUE = require("./ig-queue.json");
 
-const SITE = "https://deepshelf-game.vercel.app";
+const SITE = "https://deepshelf-game.vercel.app"; // where Instagram fetches the media; posts themselves show deepshelf.io
 const API = "https://graph.facebook.com/v27.0";
 const HANDLE = "playdeepshelf";
 const MAX_PER_RUN = 4;
