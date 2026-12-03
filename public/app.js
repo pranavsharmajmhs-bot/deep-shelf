@@ -111,6 +111,7 @@
       show("s-error");
       return;
     }
+    if (day.practice) setupPractice();
     const st = streakNow();
     $("intro-meta").textContent = `No. ${day.number} · ${new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}` + (st ? ` · ${st} day streak` : "");
     $("start").disabled = false; $("start-label").textContent = "Play today's shelf"; $("start").classList.remove("loading");
@@ -120,6 +121,15 @@
     setDepth(-1, false);
   }
   $("start").onclick = () => { setDepth(0, true); startPrompt(); };
+
+  // Practice copy (a private preview deployment): today's shelf can be played again and
+  // again. The server reads the real numbers there but never adds to them.
+  function setupPractice() {
+    document.title = "Practice · " + NAME;
+    $("practice-tag").hidden = false;
+    $("again").hidden = false;
+    $("again").onclick = () => { try { localStorage.removeItem("ds-" + today); } catch (e) {} location.reload(); };
+  }
   $("retry").onclick = load;
 
   // ---------- play ----------

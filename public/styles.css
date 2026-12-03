@@ -364,3 +364,4 @@ body.on-done main,body.on-done .hud{max-width:620px}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition:none!important}
 }
+.practice-tag{margin:10px 0 0;font-size:18px;color:var(--gold);letter-spacing:.04em}

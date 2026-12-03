@@ -21,8 +21,12 @@ async function upstash(cmds) {
 }
 let exec = URL_ && TOKEN ? upstash : null;
 const enabled = () => !!exec;
-// tests swap in an in-memory store
-const useStore = (fn) => { exec = fn; };
+// Practice copy: a preview deployment (only signed-in team members can open one) reads the
+// real numbers but never adds to them, so replays don't count as players or wrong guesses.
+let practice = process.env.VERCEL_ENV === "preview";
+const isPractice = () => practice;
+// tests swap in an in-memory store (and test the real, counting behaviour)
+const useStore = (fn) => { exec = fn; practice = false; };
 
 const pairs = (arr) => {
   const o = {};
@@ -41,6 +45,7 @@ async function read(date, n) {
 
 // picks: the display name each prompt was answered with, or null for a miss
 async function record(date, pid, shelves, picks) {
+  if (practice) return read(date, picks.length);
   const k = "ds:" + date;
   const [fresh] = await exec([["SET", `${k}:p:${pid}`, "1", "NX", "EX", ONCE]]);
   if (fresh === "OK") {
@@ -57,6 +62,7 @@ async function record(date, pid, shelves, picks) {
 const MISS_KEEP = String(120 * 86400);
 const MISS_CAP = 300;
 async function recordMiss(date, i, text) {
+  if (practice) return;
   const key = `ds:${date}:m${i}`;
   const cmds = [["ZINCRBY", key, "1", text], ["EXPIRE", key, MISS_KEEP]];
   // now and then, drop all but the most common guesses so one prompt can't grow without limit
@@ -77,4 +83,4 @@ async function readMisses(date, n, top = 30, min = 2) {
 // raw commands, for other server code that keeps its own keys (the Instagram poster)
 const run = (cmds) => exec(cmds);
 
-module.exports = { enabled, useStore, run, read, record, recordMiss, readMisses, MAX_SHELVES };
+module.exports = { enabled, isPractice, useStore, run, read, record, recordMiss, readMisses, MAX_SHELVES };

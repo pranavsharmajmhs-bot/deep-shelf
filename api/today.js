@@ -1,6 +1,7 @@
 // GET /api/today?date=YYYY-MM-DD
 // Returns the prompts for that day, never the answers.
 const { dayIndex, puzzleFor, send } = require("./_lib/game");
+const { isPractice } = require("./_lib/stats");
 
 module.exports = (req, res) => {
   if (req.method !== "GET") return send(res, 405, { error: "method" });
@@ -13,5 +14,6 @@ module.exports = (req, res) => {
     date,
     number: idx + 1,
     prompts: p.map((x) => (x.rule ? { q: x.q, src: x.src, rule: x.rule } : { q: x.q, src: x.src })),
+    ...(isPractice() ? { practice: true } : {}),
   }, "public, max-age=60, s-maxage=600");
 };
