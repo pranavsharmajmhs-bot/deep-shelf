@@ -8,8 +8,26 @@
     "api/*.js": {
       "maxDuration": 5,
       "memory": 256
+    },
+    "api/cron/*.js": {
+      "maxDuration": 60,
+      "memory": 256
     }
   },
+  "crons": [
+    {
+      "path": "/api/cron/ig-publish?run=morning",
+      "schedule": "0 13 * * *"
+    },
+    {
+      "path": "/api/cron/ig-publish?run=midday",
+      "schedule": "0 17 * * *"
+    },
+    {
+      "path": "/api/cron/ig-publish?run=evening",
+      "schedule": "0 22 * * *"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
