@@ -79,9 +79,32 @@ if (D.kind === "avatar") document.body.classList.add("square");
   g.fillStyle = grd; g.fillRect(0, 0, W, H);
 })();
 
+// Profile picture: the bookworm on a stack of books inside a gold-ringed lantern circle, drawn on
+// a 54 x 54 pixel grid so it stays readable when Instagram shows it at 40 px in a circle.
+function avatar() {
+  let r = "";
+  const px = (x, y, w, h, c) => { r += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`; };
+  for (let y = 0; y < 54; y++) for (let x = 0; x < 54; x++) {
+    const d = Math.hypot(x + 0.5 - 27, y + 0.5 - 27);
+    const c = d > 24 ? "#120e1f" : d > 22.5 ? "#f2c14e" : d > 21.5 ? "#b5832a"
+      : d > 18 ? "#24143f" : d > 14.5 ? ((x + y) % 2 ? "#3a2363" : "#24143f") : "#3a2363";
+    px(x, y, 1, 1, c);
+  }
+  // three books lying flat: outline, cloth, gold bands
+  const book = (x, y, w, cloth, edge) => {
+    px(x, y, w, 5, "#120e1f"); px(x + 1, y + 1, w - 2, 3, cloth); px(x + 1, y + 3, w - 2, 1, edge);
+    px(x + 3, y + 1, 1, 3, "#f2c14e"); px(x + w - 4, y + 1, 1, 3, "#f2c14e"); px(x + 6, y + 2, w - 12, 1, "#f2c14e");
+  };
+  book(17, 34, 20, "#3f6fb5", "#2b4a80");
+  book(15, 38, 24, "#c8423b", "#8a2a25");
+  book(16, 42, 22, "#3a2363", "#24143f");
+  const worm = Scene.worm("px").replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
+  return `<svg viewBox="0 0 54 54" width="1080" height="1080" shape-rendering="crispEdges" style="position:absolute;inset:0">${r}
+    <g transform="translate(14 8) scale(2)">${worm}</g></svg>`;
+}
 const books = [0, 1, 2, 3, 4].map(icon).join("");
 const T = {
-  avatar: () => `<div style="margin:auto" class="worm"><div class="books" style="gap:30px">${books}</div></div>`,
+  avatar: avatar,
   intro: () => `
     <div class="kicker">A daily book game</div>
     <h1 class="title">Deep<br>Shelf</h1>

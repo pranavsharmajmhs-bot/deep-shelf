@@ -16,6 +16,22 @@ function jpegSize(buf) {
   return null;
 }
 
+// Top-level MP4 boxes, in order (Instagram wants the moov box before the media data).
+function mp4Boxes(buf) {
+  const out = [];
+  for (let i = 0; i + 8 <= buf.length;) {
+    let size = buf.readUInt32BE(i);
+    const type = buf.toString("latin1", i + 4, i + 8);
+    if (size === 1) size = Number(buf.readBigUInt64BE(i + 8));
+    if (size < 8) break;
+    out.push(type);
+    i += size;
+  }
+  return out;
+}
+
+const media = (rel) => path.join(__dirname, "..", "public", rel);
+
 test("every queued Instagram post is valid", () => {
   const ids = new Set();
   for (const p of QUEUE) {
@@ -24,19 +40,42 @@ test("every queued Instagram post is valid", () => {
     ids.add(p.id);
     assert.ok(!Number.isNaN(Date.parse(p.at)), p.id + " at");
     if (p.until !== null) assert.ok(Date.parse(p.until) > Date.parse(p.at), p.id + " until must be after at");
-    assert.ok(/^ig\/[a-z0-9-]+\.jpg$/.test(p.image), p.id + " image path");
-    const file = path.join(__dirname, "..", "public", p.image);
-    assert.ok(fs.existsSync(file), p.id + " image is missing");
-    const buf = fs.readFileSync(file);
-    assert.ok(buf.length < 8 * 1024 * 1024, p.id + " image over 8 MB");
-    const size = jpegSize(buf);
-    assert.ok(size, p.id + " image is not a JPEG");
-    const ratio = size.w / size.h;
-    assert.ok(ratio >= 0.8 - 1e-9 && ratio <= 1.91, p.id + " aspect ratio outside 4:5 to 1.91:1");
-    assert.ok(size.w >= 320 && size.w <= 1440, p.id + " width");
     assert.ok(typeof p.caption === "string" && p.caption.length > 0 && p.caption.length <= 2200, p.id + " caption length");
     assert.ok((p.caption.match(/#\w+/g) || []).length <= 30, p.id + " too many hashtags");
+    assert.ok(!!p.image !== !!p.video, p.id + " needs an image or a video, not both");
+    if (p.image) {
+      assert.ok(/^ig\/[a-z0-9-]+\.jpg$/.test(p.image), p.id + " image path");
+      assert.ok(fs.existsSync(media(p.image)), p.id + " image is missing");
+      const buf = fs.readFileSync(media(p.image));
+      assert.ok(buf.length < 8 * 1024 * 1024, p.id + " image over 8 MB");
+      const size = jpegSize(buf);
+      assert.ok(size, p.id + " image is not a JPEG");
+      const ratio = size.w / size.h;
+      assert.ok(ratio >= 0.8 - 1e-9 && ratio <= 1.91, p.id + " aspect ratio outside 4:5 to 1.91:1");
+      assert.ok(size.w >= 320 && size.w <= 1440, p.id + " width");
+    } else {
+      assert.ok(/^ig\/[a-z0-9-]+\.mp4$/.test(p.video), p.id + " video path");
+      assert.ok(fs.existsSync(media(p.video)), p.id + " video is missing");
+      const buf = fs.readFileSync(media(p.video));
+      assert.ok(buf.length < 50 * 1024 * 1024, p.id + " video over 50 MB");
+      const boxes = mp4Boxes(buf);
+      assert.strictEqual(boxes[0], "ftyp", p.id + " is not an MP4");
+      assert.ok(boxes.indexOf("moov") > 0 && boxes.indexOf("moov") < boxes.indexOf("mdat"), p.id + " moov must come before mdat");
+      assert.ok(/^ig\/[a-z0-9-]+-cover\.jpg$/.test(p.cover), p.id + " cover path");
+      assert.ok(fs.existsSync(media(p.cover)), p.id + " cover is missing");
+      const cbuf = fs.readFileSync(media(p.cover)), size = jpegSize(cbuf);
+      assert.ok(size && cbuf.length < 8 * 1024 * 1024, p.id + " cover must be a JPEG under 8 MB");
+      assert.ok(Math.abs(size.w / size.h - 9 / 16) < 0.01 && size.w <= 1920, p.id + " cover should be 9:16");
+      if (p.music !== null && p.music !== undefined) {
+        assert.ok(/^\d+$/.test(p.music.id) && p.music.title && p.music.artist, p.id + " music needs id, title, artist");
+      }
+    }
   }
+});
+
+test("every file in public/ig is used by the queue", () => {
+  const used = new Set(QUEUE.flatMap((p) => [p.image, p.video, p.cover].filter(Boolean).map((f) => path.basename(f))));
+  for (const f of fs.readdirSync(path.join(__dirname, "..", "public", "ig"))) assert.ok(used.has(f), "unused media file " + f);
 });
 
 test("publish plan: due posts in time order, late ones skipped, posted ones left alone", () => {
@@ -52,4 +91,105 @@ test("publish plan: due posts in time order, late ones skipped, posted ones left
   assert.deepStrictEqual(r.missed.map((p) => p.id), ["a"]);
   const many = Array.from({ length: 9 }, (_, i) => ({ id: "x" + i, at: "2026-12-01T00:00:00Z", until: null }));
   assert.strictEqual(plan(many, new Date("2026-12-02T00:00:00Z"), new Set()).due.length, MAX_PER_RUN);
+});
+
+// ---------- the publish run, against a fake Redis and a fake Instagram ----------
+function harness(script) {
+  const kv = new Map();
+  const statsPath = require.resolve("../api/_lib/stats");
+  const igPath = require.resolve("../api/_lib/instagram");
+  const saved = { stats: require.cache[statsPath], ig: require.cache[igPath], fetch: global.fetch, tok: process.env.IG_ACCESS_TOKEN };
+  require.cache[statsPath] = { id: statsPath, filename: statsPath, loaded: true, exports: {
+    enabled: () => true,
+    run: async (cmds) => cmds.map(([op, ...a]) => {
+      if (op === "GET") return kv.has(a[0]) ? kv.get(a[0]) : null;
+      if (op === "MGET") return a.map((k) => (kv.has(k) ? kv.get(k) : null));
+      if (op === "SET") { if (a.includes("NX") && kv.has(a[0])) return null; kv.set(a[0], a[1]); return "OK"; }
+      if (op === "DEL") { kv.delete(a[0]); return 1; }
+      return null;
+    }),
+  } };
+  delete require.cache[igPath];
+  const calls = [];
+  global.fetch = async (url, opt = {}) => {
+    const u = new URL(url), body = opt.body ? Object.fromEntries(new URLSearchParams(opt.body)) : Object.fromEntries(u.searchParams);
+    const call = { method: opt.method || "GET", path: u.pathname.replace(/^\/v[\d.]+/, ""), body };
+    calls.push(call);
+    const json = script(call, calls);
+    return { ok: !json.error, status: json.error ? 400 : 200, json: async () => json };
+  };
+  process.env.IG_ACCESS_TOKEN = "test-token";
+  const ig = require("../api/_lib/instagram");
+  const restore = () => {
+    if (saved.stats) require.cache[statsPath] = saved.stats; else delete require.cache[statsPath];
+    if (saved.ig) require.cache[igPath] = saved.ig; else delete require.cache[igPath];
+    global.fetch = saved.fetch;
+    if (saved.tok === undefined) delete process.env.IG_ACCESS_TOKEN; else process.env.IG_ACCESS_TOKEN = saved.tok;
+  };
+  return { ig, kv, calls, restore };
+}
+
+const reel = { id: "r1", video: "ig/r1.mp4", cover: "ig/r1-cover.jpg", music: { id: "123", title: "Song", artist: "Band" }, caption: "c", at: "2026-12-04T13:00:00Z", until: "2026-12-04T23:00:00Z" };
+const NOW = new Date("2026-12-04T13:05:00Z");
+
+test("a reel goes up with its library track", async () => {
+  let polls = 0;
+  const h = harness((c) => {
+    if (c.path === "/me/assigned_instagram_accounts") return { data: [{ id: "17", username: "playdeepshelf" }] };
+    if (c.path === "/17/media") return { id: "c1" };
+    if (c.path === "/c1") return { status_code: ++polls < 2 ? "IN_PROGRESS" : "FINISHED" };
+    if (c.path === "/17/media_publish") return { id: "m1" };
+    return { error: { message: "unexpected " + c.path } };
+  });
+  try {
+    const r = await h.ig.run(NOW, [reel], 0);
+    assert.deepStrictEqual(r.posted, ["r1"]);
+    const create = h.calls.find((c) => c.path === "/17/media").body;
+    assert.strictEqual(create.media_type, "REELS");
+    assert.strictEqual(create.video_url, "https://deepshelf-game.vercel.app/ig/r1.mp4");
+    assert.strictEqual(create.cover_url, "https://deepshelf-game.vercel.app/ig/r1-cover.jpg");
+    assert.strictEqual(JSON.parse(create.audio_configuration).audio_id, "123");
+    assert.strictEqual(JSON.parse(h.kv.get("ig:done:r1")).state, "posted");
+    assert.ok(!h.kv.has("ig:c:r1"));
+  } finally { h.restore(); }
+});
+
+test("a reel whose track fails is posted again without it", async () => {
+  const h = harness((c) => {
+    if (c.path === "/me/assigned_instagram_accounts") return { data: [{ id: "17", username: "playdeepshelf" }] };
+    if (c.path === "/17/media") return { id: c.body.audio_configuration ? "withMusic" : "plain" };
+    if (c.path === "/withMusic") return { status_code: "ERROR", status: "Error: audio" };
+    if (c.path === "/plain") return { status_code: "FINISHED" };
+    if (c.path === "/17/media_publish") return { id: "m2" };
+    return { error: { message: "unexpected " + c.path } };
+  });
+  try {
+    const r = await h.ig.run(NOW, [reel], 0);
+    assert.deepStrictEqual(r.posted, ["r1"]);
+    assert.strictEqual(h.calls.filter((c) => c.path === "/17/media").length, 2);
+    assert.strictEqual(JSON.parse(h.kv.get("ig:done:r1")).music, false);
+  } finally { h.restore(); }
+});
+
+test("a reel still processing is left for the next run, which publishes it without re-creating it", async () => {
+  let ready = false;
+  const h = harness((c) => {
+    if (c.path === "/me/assigned_instagram_accounts") return { data: [{ id: "17", username: "playdeepshelf" }] };
+    if (c.path === "/17/media") return { id: "c9" };
+    if (c.path === "/c9") return { status_code: ready ? "FINISHED" : "IN_PROGRESS" };
+    if (c.path === "/17/media_publish") return { id: "m9" };
+    return { error: { message: "unexpected " + c.path } };
+  });
+  try {
+    const realNow = Date.now;
+    let fake = realNow(); Date.now = () => (fake += 60000); // every check costs a minute, so the run's budget runs out
+    let r;
+    try { r = await h.ig.run(NOW, [reel], 0); } finally { Date.now = realNow; }
+    assert.deepStrictEqual(r.waiting, ["r1"]);
+    assert.ok(!h.kv.has("ig:lock:r1"));
+    ready = true;
+    const r2 = await h.ig.run(NOW, [reel], 0);
+    assert.deepStrictEqual(r2.posted, ["r1"]);
+    assert.strictEqual(h.calls.filter((c) => c.path === "/17/media").length, 1);
+  } finally { h.restore(); }
 });
