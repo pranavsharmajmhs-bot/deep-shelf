@@ -114,7 +114,7 @@ A scheduled task runs every day and reviews the day that has just ended everywhe
 1. Fetch `https://deepshelf-game.vercel.app/api/stats?date=D` and `https://deepshelf-game.vercel.app/api/misses?date=D` and save each response body to a JSON file outside the repo. From a cloud session, use the Vercel connector's `web_fetch_vercel_url`, since the network blocks vercel.app. `misses` lists wrong guesses typed by at least two players. Nothing about who typed them is stored.
 2. If no one played and there are no wrong guesses, stop: there's nothing to review.
 3. `npm run review -- D stats.json misses.json > content/reviews/D.md`. It shows our tiers against real picks and lists each wrong guess with a hint (a known near-miss, or the closest accepted answer).
-4. Fill in a verdict, reason, evidence and action for every wrong guess, using the verdicts in "What a model does here". Verify every `correct-missing` before acting on it.
+4. Fill in a verdict, reason, evidence and action for every wrong guess, using the verdicts in "What a model does here". Verify every `correct-missing` before acting on it. The repo is public, so for a `junk` row that is rude or personal, replace the guess text with "(hidden)".
 5. Apply the decisions to day D:
    - `correct-missing`: add the answer with a fair tier and a `from` entry.
    - `other-spelling`: add the spelling to that answer.
