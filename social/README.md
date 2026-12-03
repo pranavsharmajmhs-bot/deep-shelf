@@ -19,6 +19,14 @@ Each day gets:
 
 Write the output somewhere outside the repo; those files are for review.
 
+## Loot drop (posted by hand)
+
+```
+node social/render-posts.js <out-dir> loot 2026-12-04 [--beat]
+```
+
+`loot.html` is an edit-style short for Instagram, TikTok and YouTube: yesterday's most-answered prompt (never the one in that day's answers Reel), with one answer per tier bursting out of a spinning 3D pixel book on each beat, from a Paperback up to a First Edition whose answer stays hidden ("name one."). These aren't queued: Pranav posts them himself and adds a trending sound in each app, so the file is silent. The cuts sit on a 150 BPM grid, hardstyle's tempo, with the drop at 0:04. `--beat` puts our own synthesized hardstyle beat (`sfx.js`) in the file instead, as a preview. Stay away from diving or depth imagery: it reads like Krillion, another rare-answer game.
+
 ## Music
 
 The sound effects are ours and are baked into the video. The music is a track from **Instagram's own music library**, attached when the Reel is posted (`audio_configuration` on the Reel container), so it is licensed by Instagram and never in the file. `music.json` lists the tracks we picked for each kind of Reel; a Reel takes the next one in the list by day number, so the music changes from day to day.

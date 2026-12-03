@@ -68,13 +68,15 @@ async function shoot(page, data, file, type = "png") {
   await page.screenshot({ path: file, type, ...(type === "jpeg" ? { quality: 90 } : {}), clip: { x: 0, y: 0, width: 1080, height: square ? 1080 : 1350 } });
 }
 
-// A Reel (social/reel.html): every frame screenshotted, the sound effects synthesized, then
-// joined by ffmpeg into an MP4 that meets Instagram's Reels spec (H.264, AAC 48 kHz, moov first).
+// A Reel (social/reel.html, or social/loot.html for the edit-style "loot drop"): every frame
+// screenshotted, the sound effects synthesized, then joined by ffmpeg into an MP4 that meets
+// Instagram's Reels spec (H.264, AAC 48 kHz, moov first).
 async function shootReel(page, data, mp4, coverJpg) {
-  const url = "file://" + path.join(__dirname, "reel.html") + "?n=" + (++shots) + "#" + encodeURIComponent(JSON.stringify(data));
+  const url = "file://" + path.join(__dirname, data.kind === "loot" ? "loot.html" : "reel.html") + "?n=" + (++shots) + "#" + encodeURIComponent(JSON.stringify(data));
   await page.goto(url);
   await page.waitForSelector("body[data-ready]");
   const { duration, cues } = await page.evaluate(() => ({ duration: REEL.duration, cues: REEL.sfx }));
+  if (data.silent) cues.length = 0; // a silent track, for a video that gets its sound added by hand in the app
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "reel-"));
   const frames = Math.ceil(duration * FPS);
   for (let f = 0; f < frames; f++) {
@@ -109,9 +111,10 @@ const KEEP_DAYS = 4; // media stays on the site this long after its window ends,
 async function main() {
   const args = process.argv.slice(2);
   const queue = args.includes("--queue");
-  const [out, mode, from] = args.filter((a) => a !== "--queue");
-  if (!out || !["starter", "week"].includes(mode) || (mode === "week" && !/^\d{4}-\d{2}-\d{2}$/.test(from || ""))) {
-    console.error("usage: node social/render-posts.js <out-dir> starter | week YYYY-MM-DD [--queue]");
+  const beat = args.includes("--beat");
+  const [out, mode, from] = args.filter((a) => a !== "--queue" && a !== "--beat");
+  if (!out || !["starter", "week", "loot"].includes(mode) || (mode !== "starter" && !/^\d{4}-\d{2}-\d{2}$/.test(from || "")) || (mode === "loot" && queue)) {
+    console.error("usage: node social/render-posts.js <out-dir> starter | week YYYY-MM-DD [--queue] | loot YYYY-MM-DD [--beat]");
     process.exit(1);
   }
   fs.mkdirSync(out, { recursive: true });
@@ -137,6 +140,24 @@ async function main() {
       `Meet Deep Shelf: a daily game for people who read.`, ``,
       `Every day there are 5 prompts, like "Name a monster from Greek myth." You get 20 seconds each. Any right answer counts, but the rarer it is, the better the copy you earn, from Paperback all the way to First Edition.`, ``,
       `Free, no app, no sign-up. Link in bio.`, ``, TAGS] });
+  } else if (mode === "loot") {
+    // The edit-style "loot drop" (social/loot.html) for one day. Pranav posts these himself on
+    // Instagram, TikTok and YouTube, adding a trending sound in each app, so they're silent unless
+    // --beat asks for our own hardstyle beat. The prompt is yesterday's (so nothing spoils a live
+    // shelf): the most-answered one that isn't in today's answers Reel, with all five tiers filled.
+    const y = addDays(from, -1), d = BY_DATE.get(y);
+    if (!d) throw new Error("no puzzle written for " + y);
+    const skip = slotFor(y), full = (p) => [0, 1, 2, 3, 4].every((t) => p.a.some((e) => e[0] === t));
+    const p = d.prompts.filter((p, i) => i !== skip && full(p)).sort((a, b) => b.a.length - a.a.length)[0];
+    if (!p) throw new Error("no prompt with all five tiers on " + y);
+    const picks = [0, 1, 2, 3].map((t) => p.a.find((e) => e[0] === t)[1]);
+    md.push(`# Deep Shelf loot drop: ${weekday(from)}`, ``, beat ? `Our own hardstyle beat is in the file.`
+      : `Silent, so you can add a trending sound in the app. The cuts are on a 150 BPM grid (hardstyle's tempo): start the sound so its drop hits at 0:04, when the first book bursts out.`, ``,
+      `The hidden First Edition answers (for replying to comments): ${p.a.filter((e) => e[0] === 4).slice(0, 6).map((e) => e[1]).join(", ")}.`, ``);
+    posts.push({ id: `${from}-loot${beat ? "-beat" : ""}`, title: `${weekday(from)}: loot drop`, reel: true,
+      data: { kind: "loot", seed: numberOf(from), q: p.q, picks, silent: !beat }, caption: [
+      `${lowerFirst(p.q)}. the last one's a first edition. name one 👇`, ``,
+      `a new shelf every day at ${SITE}`, ``, `#deepshelf #booktok #bookstagram #booktrivia`] });
   } else {
     md.push(`# Deep Shelf reels: week of ${weekday(from)}`, ``,
       `Each day: the **prompt** countdown goes up in the morning (about 8 AM New York time) and the **answers** in the evening (about 5 PM). Sundays add a **passage** around noon.`, ``,
