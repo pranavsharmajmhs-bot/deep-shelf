@@ -15,4 +15,19 @@ Each day gets:
 
 `template.html` draws one post; the script opens it in headless Chromium (Playwright) with the post's data in the URL and takes a screenshot. It reuses the game's own book and bookworm sprites from `public/scene.js` and the same Google Fonts, so it needs network access to fonts.googleapis.com.
 
-Write the output somewhere outside the repo. The images are not committed.
+Write the output somewhere outside the repo; those PNGs are for review only.
+
+## Auto-posting
+
+Add `--queue` to also schedule the posts: each image is written as a JPEG to `public/ig/` (Instagram fetches it from the live site) and the post is added to `api/_lib/ig-queue.json` with its time window. **Whatever is in the queue on `main` counts as approved**, so new posts go on a branch, and the branch is merged once Pranav approves them.
+
+`api/cron/ig-publish.js` runs from Vercel Cron at 13, 17 and 22 UTC (about 8 AM, noon and 5 PM in New York; Hobby crons fire somewhere within that hour). Each run posts whatever is due, at most 4 posts, through the Instagram API with Instagram Login. A post still unposted at its `until` time is skipped, so a day's teaser never goes up late. Redis remembers what went up, so nothing posts twice.
+
+| Post | Goes up | Skipped if not up by |
+|---|---|---|
+| Prompt teaser for day D | D, morning run | D 23:00 UTC |
+| Passage (Sundays) | D, midday run | D+1 12:00 UTC |
+| Answers to D-1's teaser | D, evening run | D+1 12:00 UTC |
+| Starter posts | first run after merging | never |
+
+Settings (Vercel, Production): `IG_ACCESS_TOKEN` (a long-lived Instagram token for @playdeepshelf; it's refreshed weekly and the fresh one is kept in Redis, and pasting a new one always wins) and `CRON_SECRET` (Vercel sends it with each cron call). `GET /api/ig-status` shows what's waiting, posted, missed or failed.

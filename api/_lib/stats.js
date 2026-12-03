@@ -74,4 +74,7 @@ async function readMisses(date, n, top = 30, min = 2) {
   });
 }
 
-module.exports = { enabled, useStore, read, record, recordMiss, readMisses, MAX_SHELVES };
+// raw commands, for other server code that keeps its own keys (the Instagram poster)
+const run = (cmds) => exec(cmds);
+
+module.exports = { enabled, useStore, run, read, record, recordMiss, readMisses, MAX_SHELVES };

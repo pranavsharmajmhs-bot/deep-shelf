@@ -266,6 +266,8 @@ body.on-done main,body.on-done .hud{max-width:620px}
 .end-btns{margin:0 0 28px}
 .end-btns .row{display:flex;gap:10px}
 .end-btns .btn{font-size:22px}
+.follow{margin:12px 4px 0;font-size:19px;color:var(--paper-2)}
+.follow a{color:var(--gold);text-decoration-thickness:2px;text-underline-offset:3px}
 #copy{flex:1}
 
 .rv.in #copy{animation:breathe 1.6s var(--io) 1.4s infinite}
