@@ -21,6 +21,7 @@ const PASSAGES = (() => {
 const START = Date.UTC(2026, 11, 1);
 const DAY = 86400000;
 const SITE = "deepshelf-game.vercel.app";
+const HANDLE = "@playdeepshelf";
 const TAGS = "#deepshelf #bookstagram #booklover #bookgame #dailygame #trivia #readersofinstagram #booknerd";
 
 const numberOf = (iso) => Math.round((Date.parse(iso + "T00:00:00Z") - START) / DAY) + 1;
@@ -74,7 +75,7 @@ async function main() {
       `Every correct answer counts in Deep Shelf, but common answers get you a Paperback and the deep cuts get you a First Edition. Your score is how many shelves deep you sink.`, ``,
       `What is the rarest Greek monster you can name? Comments are open.`, ``, TAGS, "```", ``,
       `## 3-play.png (post first)`, "```", `A new shelf of prompts every day. Play in your browser: ${SITE}`, ``,
-      `Share your result and tag us.`, ``, TAGS, "```", ``);
+      `Share your result and tag ${HANDLE}.`, ``, TAGS, "```", ``);
   } else {
     md.push(`# Deep Shelf posts: week of ${weekday(from)}`, ``,
       `Each day: post the **prompt** in the morning (feed or story) and the **answers** in the evening. Times are suggestions.`, ``);
