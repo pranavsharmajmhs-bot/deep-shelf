@@ -12,6 +12,7 @@
     r: "#c8423b", b: "#3f6fb5", n: "#3f9a5b", s: "#cfc6b8", S: "#8d8496",
     f: "#ffd36b", F: "#ff8a3d", c: "#efe6d2",
     N: "#2a6b3f", B: "#2b4a80", R: "#8a2a25", q: "#3a2363", Q: "#24143f",
+    a: "#b5643a", A: "#7a3f22", d: "#3a2216",
   };
   const WORM = [
     [
@@ -56,6 +57,13 @@
   const SKULL = [".sss.", "sksks", "sssss", ".sSs.", ".s.s."];
   const PLANT = ["..n.n.", ".nnnn.", "n.nn.n", "..nn..", ".OOOO.", ".OooO.", "..OO.."];
   const CANDLE = ["c", "c", "c", "c", "c", "W"];
+  const TALL_CANDLE = [".c.", ".c.", ".c.", ".cW", ".c.", ".c.", ".c.", ".c.", "YYY"];
+  const MUG = ["rrrr..", "rrrrr.", "rrrr.r", "rrrrr.", "RrrR.."];
+  const GLOBE = ["..bbb..", ".bnnbb.", "bbnbbnb", "bnnbbbb", ".bbbnb.", "..bbb..", "...Y...", ".YYYYY."];
+  const SCROLL_LYING = ["cccccccccccc", "cWWWWWWWWWWc", "cccccccccccc"];
+  const OIL_LAMP = ["...aaa...", ".aaaaaaaa", "aAAAAAAa.", ".AAAAA..."];
+  const AMPHORA = ["..aaa..", "a.aaa.a", "a.aaa.a", ".aaaaa.", "aaaaaaa", "ddddddd", "aaaaaaA", "aaaaaaA", ".aaaaA.", "..aaA..", "...A..."];
+  const JAR = [".aaaa.", "..aa..", ".aaaa.", "aaaaaa", "ddddda", "aaaaaA", ".aaaA.", "..AA.."];
   const FLAME = [[".f.", "fFf", ".F."], [".f.", ".Ff", ".F."], ["..f", "fF.", ".F."]];
 
   function drawSprite(ctx, rows, x, y, flip) {
@@ -171,6 +179,7 @@
     dark.width = W; dark.height = H;
     ctx.imageSmoothingEnabled = false; fctx.imageSmoothingEnabled = false;
     drawnTop = null;
+    rowCache.clear();
     motes.length = 0;
     const r = rng(7);
     for (let i = 0; i < 26; i++) motes.push({ x: r() * W, y: r() * H, v: 0.08 + r() * 0.18, a: 0.2 + r() * 0.5 });
@@ -227,73 +236,298 @@
     ctx.fillStyle = "#24140c"; ctx.fillRect(0, sy + CEIL - 3, W, 3);
   }
 
-  function drawRow(r, sy) {
-    // back wall of the bookcase
-    ctx.fillStyle = "#24140c"; ctx.fillRect(0, sy, W, ROW);
-    ctx.fillStyle = "#2c1910";
-    for (let x = 6; x < W; x += 12) ctx.fillRect(x, sy, 1, ROW - PLANK);
+  // ---------- eras ----------
+  // The deeper you go, the older the stacks. A shelf belongs to the last era that starts
+  // at or above it, so each era is a band of shelves with its own wall, cases and books.
+  const ERAS = [
+    { from: 0, name: "Today", note: "New arrivals" },
+    { from: 5, name: "1800s", note: "Leather and gold" },
+    { from: 12, name: "1500s", note: "Books on chains" },
+    { from: 20, name: "1100s", note: "A monastery library" },
+    { from: 30, name: "200 BC", note: "Scrolls of Alexandria" },
+    { from: 40, name: "650 BC", note: "Clay tablets of Nineveh" },
+  ];
+  function eraAt(r) { let e = 0; while (e + 1 < ERAS.length && r >= ERAS[e + 1].from) e++; return e; }
+
+  const PAPERBACKS = ["#b84a32", "#c98a2c", "#2a8276", "#1f7fa0", "#b8445f", "#c9a446", "#38a07c", "#1a6488", "#c4705a", "#6f4fa8", "#c45a28", "#3463b8", "#9aa3a8", "#2a4653"];
+  const VELLUM = ["#e3d3ac", "#d6c290", "#cbb67f", "#bfa66e"];
+  const CALF = ["#7a5634", "#6b4a2e", "#8a6038", "#5a3c24"];
+  const CODEX = ["#5a1e1a", "#3f2a1c", "#6b3d1f", "#2e3b2a", "#4a2531", "#7a4a22", "#3a2e40"];
+  const CLAY = ["#9a7a54", "#8a6a46", "#a8875c", "#7e6040"];
+
+  // Each era paints the wall behind the books, the books in one bay, the plank and the posts.
+  // Candles and lamps only note where their flame goes; the flame is drawn per frame.
+  const STYLE = [
+    { // today: bright paperbacks on plain wooden shelves
+      wall: "#2a1a10", seam: "#311f13", plank: ["#8a5d3a", "#6b4428", "#2a180c"], post: ["#6b4428", "#8a5d3a", "#2a180c"],
+      books(g, rand, x, x1, top0, inner, r) {
+        while (x < x1 - 3) {
+          if (rand() < 0.07) { x += 2 + Math.floor(rand() * 4); continue; }
+          const w = 2 + Math.floor(rand() * 3);
+          if (x + w > x1 - 1) break;
+          const h = inner - 6 - Math.floor(rand() * 8);
+          const col = PAPERBACKS[Math.floor(rand() * PAPERBACKS.length)];
+          const top = top0 + inner - h;
+          g.fillStyle = col; g.fillRect(x, top, w, h);
+          g.fillStyle = shade(col, -0.3); g.fillRect(x + w - 1, top, 1, h);
+          if (w >= 3 && rand() < 0.6) { g.fillStyle = rand() < 0.4 ? "#d8cfb8" : "#120e1f"; g.fillRect(x, top + 2, w - 1, 1 + Math.floor(rand() * 2)); }
+          g.fillStyle = shade(col, 0.45); g.fillRect(x, top + h - 3, w - 1, 1); // publisher's mark
+          x += w;
+        }
+      },
+      deco(g, rand, x, base, r, flames) {
+        const k = rand();
+        if (k < 0.45) drawSprite(g, PLANT, x + 3, base - PLANT.length);
+        else if (k < 0.7) drawSprite(g, MUG, x + 4, base - MUG.length);
+        else flatStack(g, x, base, PAPERBACKS, r);
+      },
+    },
+    { // the 1800s: matched sets in leather with gold bands
+      wall: "#24140c", seam: "#2c1910", plank: ["#6b4428", "#4e301c", "#1a0e08"], post: ["#4e301c", "#6b4428", "#24140c"],
+      books(g, rand, x, x1, top0, inner) {
+        while (x < x1 - 3) {
+          if (rand() < 0.05) { x += 3 + Math.floor(rand() * 3); continue; }
+          // a run of matching volumes
+          const col = BOOKS[Math.floor(rand() * BOOKS.length)], w = 3 + Math.floor(rand() * 3), h = inner - 2 - Math.floor(rand() * 6);
+          for (let n = 1 + Math.floor(rand() * 5); n > 0 && x + w <= x1 - 1; n--) {
+            const top = top0 + inner - h;
+            g.fillStyle = col; g.fillRect(x, top, w, h);
+            g.fillStyle = shade(col, 0.28); g.fillRect(x, top, 1, h);
+            g.fillStyle = shade(col, -0.35); g.fillRect(x + w - 1, top, 1, h);
+            g.fillStyle = "#c9a24a"; g.fillRect(x + 1, top + 2, w - 2, 1); g.fillRect(x + 1, top + h - 4, w - 2, 1);
+            if (w >= 4) { g.fillStyle = shade(col, -0.5); g.fillRect(x + 1, top + 4, w - 2, 3); g.fillStyle = "#c9a24a"; g.fillRect(x + 2, top + 5, w - 4, 1); }
+            x += w;
+          }
+        }
+      },
+      deco(g, rand, x, base, r, flames, bay) {
+        const k = rand();
+        if (r === 6 && bay === 0) drawSprite(g, CAT, x, base - CAT.length);
+        else if (k < 0.5) candle(g, x + 5, base, flames, CANDLE);
+        else if (k < 0.75) drawSprite(g, GLOBE, x + 3, base - GLOBE.length);
+        else flatStack(g, x, base, BOOKS, r);
+      },
+    },
+    { // the 1500s: vellum and calf, some shelved spine-in, chained to a rod
+      wall: "#1e120a", seam: "#24160c", plank: ["#4e301c", "#3b2414", "#140a05"], post: ["#3b2414", "#55361f", "#140a05"],
+      bay(g, x0, x1) { g.fillStyle = "#5a5560"; g.fillRect(x0, 1, x1 - x0, 1); }, // the chain rod
+      books(g, rand, x, x1, top0, inner) {
+        while (x < x1 - 4) {
+          if (rand() < 0.05) { x += 3 + Math.floor(rand() * 3); continue; }
+          const w = 4 + Math.floor(rand() * 4);
+          if (x + w > x1 - 1) break;
+          const h = inner - 4 - Math.floor(rand() * 7);
+          const top = top0 + inner - h;
+          const k = rand();
+          if (k < 0.3) { // fore-edge out: page edges with the title inked on them
+            g.fillStyle = "#e9dcc0"; g.fillRect(x, top, w, h);
+            g.fillStyle = "#c8b896"; for (let j = top + 1; j < top + h; j += 2) g.fillRect(x, j, w, 1);
+            g.fillStyle = "#3a2a1c"; g.fillRect(x + Math.floor(w / 2), top + 3, 1, Math.min(6, h - 5));
+            g.fillStyle = "#6b4a2e"; g.fillRect(x, top, w, 1); g.fillRect(x, top + h - 1, w, 1);
+          } else if (k < 0.65) { // limp vellum with ties
+            const col = VELLUM[Math.floor(rand() * VELLUM.length)];
+            g.fillStyle = col; g.fillRect(x, top, w, h);
+            g.fillStyle = shade(col, -0.22); g.fillRect(x + w - 1, top, 1, h);
+            g.fillStyle = "#4a3422"; g.fillRect(x + 1, top + 3, w - 3, 1); g.fillRect(x + 1, top + 5, w - 4, 1);
+            g.fillStyle = "#7a3a2a"; g.fillRect(x + w - 1, top + Math.floor(h / 3), 1, 2); g.fillRect(x + w - 1, top + Math.floor(h * 2 / 3), 1, 2);
+          } else { // calf with raised bands
+            const col = CALF[Math.floor(rand() * CALF.length)];
+            g.fillStyle = col; g.fillRect(x, top, w, h);
+            g.fillStyle = shade(col, 0.25); g.fillRect(x, top, 1, h);
+            g.fillStyle = shade(col, -0.4); for (let j = top + 3; j < top + h - 2; j += 4) g.fillRect(x, j, w, 1);
+            g.fillStyle = shade(col, 0.4); for (let j = top + 2; j < top + h - 2; j += 4) g.fillRect(x + 1, j, w - 2, 1);
+          }
+          if (rand() < 0.55) { // its chain, hanging from the rod
+            const cx = x + Math.floor(w / 2);
+            for (let j = top0 + 2; j < top; j++) { g.fillStyle = (j & 1) ? "#8d8496" : "#5a5560"; g.fillRect(cx, j, 1, 1); }
+            g.fillStyle = "#8d8496"; g.fillRect(cx - 1, top, 3, 1);
+          }
+          x += w;
+        }
+      },
+      deco(g, rand, x, base, r, flames) {
+        const k = rand();
+        if (k < 0.4) candle(g, x + 5, base, flames, CANDLE);
+        else if (k < 0.7) drawSprite(g, HOURGLASS, x + 3, base - HOURGLASS.length);
+        else if (k < 0.85) drawSprite(g, SKULL, x + 4, base - SKULL.length);
+        else flatStack(g, x, base, CALF, r);
+      },
+    },
+    { // the 1100s: stone walls, arched niches, great codices with brass bosses
+      wall: "#2b2632", seam: null, plank: ["#5a4a3a", "#3e2a1a", "#120a06"], post: ["#4a4452", "#5d5766", "#2a2530"],
+      wallArt(g, rand, top0) {
+        g.fillStyle = "#211d27";
+        for (let j = 0; j < ROW - PLANK; j += 6) {
+          g.fillRect(0, top0 + j, W, 1);
+          for (let x = ((j / 6) & 1) * 6; x < W; x += 12) g.fillRect(x, top0 + j, 1, 6);
+        }
+        g.fillStyle = "#36303f";
+        for (let n = 0; n < W / 6; n++) g.fillRect(Math.floor(rand() * W), top0 + 1 + Math.floor(rand() * 18), 1, 1);
+      },
+      bay(g, x0, x1) { // each niche has a stepped arch
+        g.fillStyle = "#4a4452";
+        for (let i = 0; i < 5; i++) { g.fillRect(x0, i, 5 - i, 1); g.fillRect(x1 - 5 + i, i, 5 - i, 1); }
+      },
+      books(g, rand, x, x1, top0, inner) {
+        while (x < x1 - 6) {
+          if (rand() < 0.1) { x += 4 + Math.floor(rand() * 4); continue; }
+          const w = 6 + Math.floor(rand() * 4);
+          if (x + w > x1 - 2) break;
+          const col = CODEX[Math.floor(rand() * CODEX.length)];
+          if (rand() < 0.25) { // a great book lying flat
+            const hh = 4, top = top0 + inner - hh;
+            g.fillStyle = col; g.fillRect(x, top, w + 3, hh);
+            g.fillStyle = "#e9dcc0"; g.fillRect(x + 1, top + 1, w + 1, hh - 2);
+            g.fillStyle = "#c9a24a"; g.fillRect(x, top, 1, 1); g.fillRect(x + w + 2, top, 1, 1);
+            x += w + 4; continue;
+          }
+          const h = inner - 1 - Math.floor(rand() * 4), top = top0 + inner - h;
+          g.fillStyle = col; g.fillRect(x, top, w, h);
+          g.fillStyle = shade(col, 0.3); g.fillRect(x, top, 1, h);
+          g.fillStyle = shade(col, -0.45); g.fillRect(x + w - 1, top, 1, h);
+          g.fillStyle = "#c9a24a"; // bosses at the corners and the middle
+          [[1, 1], [w - 2, 1], [1, h - 2], [w - 2, h - 2], [Math.floor(w / 2), Math.floor(h / 2)]].forEach(([dx, dy]) => g.fillRect(x + dx, top + dy, 1, 1));
+          g.fillStyle = "#8d8496"; g.fillRect(x + w - 2, top + Math.floor(h / 2) - 3, 2, 1); g.fillRect(x + w - 2, top + Math.floor(h / 2) + 3, 2, 1); // clasps
+          x += w + (rand() < 0.3 ? 1 : 0);
+        }
+      },
+      deco(g, rand, x, base, r, flames) {
+        const k = rand();
+        if (k < 0.45) candle(g, x + 5, base, flames, TALL_CANDLE);
+        else if (k < 0.75) drawSprite(g, SKULL, x + 4, base - SKULL.length);
+        else drawSprite(g, SCROLL_LYING, x + 1, base - SCROLL_LYING.length);
+      },
+    },
+    { // 200 BC: sandstone pigeonholes full of papyrus rolls
+      wall: "#4a3828", seam: null, plank: ["#9a8462", "#7a6446", "#3a2c1c"], post: ["#8a7454", "#a08a68", "#5e4c34"],
+      wallArt(g, rand, top0) {
+        for (let n = 0; n < W / 3; n++) { g.fillStyle = rand() < 0.5 ? "#55412e" : "#3f2f21"; g.fillRect(Math.floor(rand() * W), top0 + Math.floor(rand() * (ROW - PLANK)), 1, 1); }
+      },
+      books(g, rand, x, x1, top0, inner) {
+        const cw = 11, ch = 10;
+        for (let cy = top0 + 1; cy + ch <= top0 + inner; cy += ch + 1) {
+          for (let cx = x; cx + cw <= x1 - 1; cx += cw + 1) {
+            g.fillStyle = "#6b5236"; g.fillRect(cx - 1, cy - 1, cw + 2, ch + 2);
+            g.fillStyle = "#1f150d"; g.fillRect(cx, cy, cw, ch);
+            if (rand() < 0.12) continue; // an empty cubby
+            // rolled scrolls seen end-on, piled from the bottom of the cubby
+            const n = 1 + Math.floor(rand() * 3);
+            for (let i = 0; i < n; i++) {
+              const sx = cx + [1, 6, 4][i], sy = cy + ch - (i < 2 ? 5 : 9);
+              g.fillStyle = "#c2a878"; g.fillRect(sx + 1, sy, 2, 1); g.fillRect(sx, sy + 1, 4, 2); g.fillRect(sx + 1, sy + 3, 2, 1);
+              g.fillStyle = "#efe0b8"; g.fillRect(sx + 1, sy, 1, 1); g.fillRect(sx, sy + 1, 2, 1); g.fillRect(sx, sy + 2, 1, 1);
+              g.fillStyle = "#6b4f2a"; g.fillRect(sx + 1, sy + 1, 1, 1); g.fillRect(sx + 2, sy + 2, 1, 1);
+              if (rand() < 0.3) { g.fillStyle = rand() < 0.5 ? "#c8423b" : "#e08a2e"; g.fillRect(sx + 3, sy + 3, 1, 2); } // its label tag
+            }
+          }
+        }
+      },
+      deco(g, rand, x, base, r, flames) {
+        const k = rand();
+        if (k < 0.5) { drawSprite(g, OIL_LAMP, x + 2, base - OIL_LAMP.length); flames.push([x + 9, base - OIL_LAMP.length - 2]); }
+        else drawSprite(g, AMPHORA, x + 3, base - AMPHORA.length);
+      },
+    },
+    { // 650 BC: mud brick and clay tablets
+      wall: "#5a3e26", seam: null, plank: ["#8a6a48", "#7a5a3a", "#3a2614"], post: ["#6b4c30", "#7e5c3c", "#3e2a18"],
+      wallArt(g, rand, top0) {
+        g.fillStyle = "#4a321e";
+        for (let j = 0; j < ROW - PLANK; j += 5) {
+          g.fillRect(0, top0 + j, W, 1);
+          for (let x = ((j / 5) & 1) * 5; x < W; x += 10) g.fillRect(x, top0 + j, 1, 5);
+        }
+      },
+      books(g, rand, x, x1, top0, inner) {
+        while (x < x1 - 5) {
+          if (rand() < 0.08) { x += 3 + Math.floor(rand() * 3); continue; }
+          const col = CLAY[Math.floor(rand() * CLAY.length)];
+          if (rand() < 0.3) { // a stack of tablets lying flat
+            const w = 7 + Math.floor(rand() * 3);
+            if (x + w > x1 - 1) break;
+            for (let i = 0; i < 3; i++) { g.fillStyle = CLAY[(i + Math.floor(rand() * 4)) % 4]; g.fillRect(x + (i & 1), top0 + inner - 3 * (i + 1), w - 1, 3); g.fillStyle = "#5e4630"; g.fillRect(x + (i & 1), top0 + inner - 3 * (i + 1) + 2, w - 1, 1); }
+            x += w + 1; continue;
+          }
+          const w = 5 + Math.floor(rand() * 4), h = 8 + Math.floor(rand() * 7);
+          if (x + w > x1 - 1) break;
+          const top = top0 + inner - h;
+          g.fillStyle = col; g.fillRect(x, top + 1, w, h - 1); g.fillRect(x + 1, top, w - 2, 1); // rounded corners
+          g.fillStyle = shade(col, 0.2); g.fillRect(x, top + 1, 1, h - 2);
+          g.fillStyle = "#5e4630"; // rows of wedge marks
+          for (let j = top + 2; j < top + h - 1; j += 2) for (let i = x + 1; i < x + w - 1; i++) if (rand() < 0.55) g.fillRect(i, j, 1, 1);
+          x += w + 1;
+        }
+      },
+      deco(g, rand, x, base, r, flames) {
+        if (rand() < 0.5) drawSprite(g, JAR, x + 4, base - JAR.length);
+        else { drawSprite(g, OIL_LAMP, x + 2, base - OIL_LAMP.length); flames.push([x + 9, base - OIL_LAMP.length - 2]); }
+      },
+    },
+  ];
+
+  function candle(g, x, base, flames, sprite) {
+    drawSprite(g, sprite, x, base - sprite.length);
+    flames.push([x + Math.floor(sprite[0].length / 2) - 1, base - sprite.length - 3]);
+  }
+  function flatStack(g, x, base, pal, r) { // a few books lying flat
+    for (let i = 0; i < 3; i++) {
+      const c = pal[(r + i * 5) % pal.length];
+      g.fillStyle = c; g.fillRect(x + 1 + i, base - 3 * (i + 1), 11 - i * 2, 3);
+      g.fillStyle = "#efe6d2"; g.fillRect(x + 1 + i, base - 3 * (i + 1) + 1, 1, 1);
+    }
+  }
+
+  // Paints one shelf row into its own small canvas. Rows are cached, so the whole wall is
+  // only painted once per screen size; the flames are added on top each frame.
+  const rowCache = new Map();
+  function rowArt(r) {
+    let art = rowCache.get(r);
+    if (art) return art;
+    const c = document.createElement("canvas");
+    c.width = W; c.height = ROW;
+    const g = c.getContext("2d");
+    const flames = [];
+    const st = STYLE[eraAt(r)];
     const rand = rng(r * 131 + 17);
     const inner = ROW - PLANK;
+    g.fillStyle = st.wall; g.fillRect(0, 0, W, ROW);
+    if (st.wallArt) st.wallArt(g, rand, 0);
+    else { g.fillStyle = st.seam; for (let x = 6; x < W; x += 12) g.fillRect(x, 0, 1, inner); }
     for (let bay = 0; bay * BAY < W; bay++) {
       const x0 = bay * BAY + 4, x1 = Math.min(W, (bay + 1) * BAY);
-      let x = x0 + Math.floor(rand() * 2);
-      // occasional decoration in this bay
-      const deco = rand();
-      let decoX = -1;
-      if (deco < 0.16) decoX = x0 + 6 + Math.floor(rand() * (BAY - 24));
-      while (x < x1 - 3) {
-        if (decoX >= 0 && x >= decoX && x < decoX + 14) { x = decoX + 14; continue; }
-        if (rand() < 0.06) { x += 3 + Math.floor(rand() * 4); continue; } // a gap
-        const w = 3 + Math.floor(rand() * 4);
-        if (x + w > x1 - 1) break;
-        const h = inner - 2 - Math.floor(rand() * 8);
-        const col = BOOKS[Math.floor(rand() * BOOKS.length)];
-        const top = sy + inner - h;
-        const lean = rand() < 0.07 && x + w + 3 < x1;
-        if (lean) {
-          for (let i = 0; i < h; i++) { ctx.fillStyle = i === 0 ? shade(col, 0.25) : col; ctx.fillRect(x + Math.floor((h - i) / 6), top + i, w, 1); }
-          x += w + 3; continue;
-        }
-        ctx.fillStyle = col; ctx.fillRect(x, top, w, h);
-        ctx.fillStyle = shade(col, 0.28); ctx.fillRect(x, top, 1, h);          // lit edge
-        ctx.fillStyle = shade(col, -0.35); ctx.fillRect(x + w - 1, top, 1, h); // shadow edge
-        if (rand() < 0.55) { ctx.fillStyle = "#c9a24a"; ctx.fillRect(x + 1, top + 2, w - 2, 1); ctx.fillRect(x + 1, top + h - 4, w - 2, 1); }
-        if (w >= 5 && rand() < 0.4) { ctx.fillStyle = shade(col, 0.5); ctx.fillRect(x + 2, top + Math.floor(h / 2) - 1, 1, 3); }
-        x += w;
-      }
+      const decoX = rand() < 0.18 ? x0 + 6 + Math.floor(rand() * (BAY - 24)) : -1;
+      const x = x0 + 1 + Math.floor(rand() * 2);
+      if (st.bay) st.bay(g, x0, x1);
       if (decoX >= 0) {
-        const kind = rand();
-        const baseY = sy + inner;
-        if (r === 6 && bay === 0) drawSprite(ctx, CAT, decoX, baseY - CAT.length);
-        else if (r > 24 && kind < 0.35) drawSprite(ctx, SKULL, decoX + 3, baseY - SKULL.length);
-        else if (kind < 0.55) { drawSprite(ctx, CANDLE, decoX + 5, baseY - CANDLE.length); drawSprite(ctx, FLAME[Math.floor(frame / 3 + r) % 3], decoX + 4, baseY - CANDLE.length - 3); }
-        else if (kind < 0.8) drawSprite(ctx, PLANT, decoX + 3, baseY - PLANT.length);
-        else { // a small stack of books lying flat
-          for (let i = 0; i < 3; i++) { const c = BOOKS[(r + i * 5) % BOOKS.length]; ctx.fillStyle = c; ctx.fillRect(decoX + 1 + i, baseY - 3 * (i + 1), 11 - i * 2, 3); ctx.fillStyle = "#efe6d2"; ctx.fillRect(decoX + 1 + i, baseY - 3 * (i + 1) + 1, 1, 1); }
-        }
-      }
-      // cobwebs in the deep stacks
-      if (r > 16 && rand() < 0.35) {
-        ctx.fillStyle = "rgba(220,215,230,0.35)";
-        for (let i = 0; i < 6; i++) { ctx.fillRect(x0 + i, sy + i, 1, 1); ctx.fillRect(x0, sy + i, 1, 1); ctx.fillRect(x0 + i, sy, 1, 1); }
+        st.books(g, rand, x, decoX, 0, inner, r);
+        st.books(g, rand, decoX + 14, x1, 0, inner, r);
+        st.deco(g, rand, decoX, inner, r, flames, bay);
+      } else st.books(g, rand, x, x1, 0, inner, r);
+      // cobwebs in the old stacks
+      if (r > 14 && r < 30 && rand() < 0.35) {
+        g.fillStyle = "rgba(220,215,230,0.35)";
+        for (let i = 0; i < 6; i++) { g.fillRect(x0 + i, i, 1, 1); g.fillRect(x0, i, 1, 1); g.fillRect(x0 + i, 0, 1, 1); }
       }
     }
     // shelf plank
-    ctx.fillStyle = "#6b4428"; ctx.fillRect(0, sy + inner, W, 1);
-    ctx.fillStyle = "#4e301c"; ctx.fillRect(0, sy + inner + 1, W, PLANK - 2);
-    ctx.fillStyle = "#1a0e08"; ctx.fillRect(0, sy + inner + PLANK - 1, W, 1);
-    // bookcase posts
+    g.fillStyle = st.plank[0]; g.fillRect(0, inner, W, 1);
+    g.fillStyle = st.plank[1]; g.fillRect(0, inner + 1, W, PLANK - 2);
+    g.fillStyle = st.plank[2]; g.fillRect(0, inner + PLANK - 1, W, 1);
+    // posts
     for (let bay = 0; bay * BAY < W; bay++) {
       const px = bay * BAY;
-      ctx.fillStyle = "#4e301c"; ctx.fillRect(px, sy, 4, ROW);
-      ctx.fillStyle = "#6b4428"; ctx.fillRect(px, sy, 1, ROW);
-      ctx.fillStyle = "#24140c"; ctx.fillRect(px + 3, sy, 1, ROW);
+      g.fillStyle = st.post[0]; g.fillRect(px, 0, 4, ROW);
+      g.fillStyle = st.post[1]; g.fillRect(px, 0, 1, ROW);
+      g.fillStyle = st.post[2]; g.fillRect(px + 3, 0, 1, ROW);
     }
-    // little brass shelf number every 5 shelves
+    // a little brass shelf number every 5 shelves
     if (r > 0 && r % 5 === 0) {
-      ctx.fillStyle = "#c9a24a"; ctx.fillRect(6, sy + inner + 1, 9, 2);
-      ctx.fillStyle = "#7a5a1a"; ctx.fillRect(7, sy + inner + 1, 7, 1);
+      g.fillStyle = "#c9a24a"; g.fillRect(6, inner + 1, 9, 2);
+      g.fillStyle = "#7a5a1a"; g.fillRect(7, inner + 1, 7, 1);
     }
+    art = { c, flames };
+    rowCache.set(r, art);
+    if (rowCache.size > 90) rowCache.delete(rowCache.keys().next().value);
+    return art;
   }
 
   function drawLadder(top) {
@@ -312,7 +546,11 @@
     ctx.fillStyle = "#120e1f"; ctx.fillRect(0, 0, W, WH);
     if (top < 0) drawCeiling(-CEIL - top);
     const r0 = Math.max(0, Math.floor(top / ROW)), r1 = Math.floor((top + WH) / ROW);
-    for (let r = r0; r <= r1; r++) drawRow(r, r * ROW - top);
+    for (let r = r0; r <= r1; r++) {
+      const art = rowArt(r), sy = r * ROW - top;
+      ctx.drawImage(art.c, 0, sy);
+      for (const [x, y] of art.flames) drawSprite(ctx, FLAME[Math.floor(frame / 3 + r + x) % 3], x, sy + y);
+    }
     drawLadder(top);
   }
 
@@ -322,9 +560,10 @@
     const wy = Math.max(Math.round(H * 0.15), Math.round(-camY) + 2);
     const climbing = moving && !reduce;
     const wf = climbing ? Math.floor(frame / 2) % 2 : Math.floor(frame / 8) % 2;
-    // darkness grows with depth, with a dithered lantern glow around the worm
+    // darkness grows with depth (but never hides the old stacks), with a dithered
+    // lantern glow around the worm
     const depth = Math.max(0, camY / ROW);
-    const a = Math.min(0.82, depth / 50 * 0.82);
+    const a = Math.min(0.6, depth / 50 * 0.6);
     if (a > 0.02) {
       dctx.globalCompositeOperation = "source-over";
       dctx.clearRect(0, 0, W, H);
@@ -390,5 +629,7 @@
     icon(key, cls) { return spriteSVG(ICONS[key], cls); },
     worm(cls) { return spriteSVG(WORM[0], cls); },
     hourglass(cls) { return spriteSVG(HOURGLASS, cls); },
+    // which era of the stacks a depth (in shelves) is in: {name, note, index}
+    era(shelves) { const i = eraAt(Math.max(0, shelves)); return { name: ERAS[i].name, note: ERAS[i].note, index: i }; },
   };
 })();

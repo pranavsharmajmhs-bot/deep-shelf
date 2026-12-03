@@ -23,7 +23,7 @@ Each day has exactly 5 prompts. Each prompt is:
 - `src` is the author or source shown above the prompt.
 - `rule` (required) is one line, up to 120 characters, shown under the prompt while people play. It states the category conditions: what counts and the nearest thing that doesn't ("Gods and goddesses of Norse myth. Giants, monsters and heroes don't count."). Players and the answer list must never disagree about what fits, so anything you'd have to explain afterwards goes here.
 - `people: true` only for prompts whose answers are people or characters. It lets a unique first or last name count (for example "Clerval" for Henry Clerval). If a surname is shared, typing it alone asks the player to be more specific, so add it as an extra spelling to the answer most people would mean (for example `"montag"` on Guy Montag).
-- Each answer is `[tier, "Display name", "extra spelling", ...]`. The display name is the canonical entity: one real character, book or person, named the way most readers know it. Extra spellings are the other accepted names for that same entity. Matching already ignores case, accents, punctuation, a leading "the/a/an", leading titles like "Professor" and small typos, so only add spellings that differ in words: nicknames, alternate titles, translations, common misspellings of whole words, numbers written as digits.
+- Each answer is `[tier, "Display name", "extra spelling", ...]`. The display name is the canonical entity: one real character, book or person, named the way most readers know it. Extra spellings are the other accepted names for that same entity. Matching already ignores case, accents, punctuation, a leading "the/a/an" and leading titles like "Professor", and it forgives typos in proportion to length (swapped, missing or doubled letters, a wrong vowel, a key next to the right one in long words, spelling by sound, missing spaces). It also accepts part of a title ("Chocolate Factory") and a fuller name ("Hermione Jean Granger"). So only add spellings that differ in words: nicknames, alternate titles, translations, numbers written as digits.
 - `from` (optional) is the supporting reference: where each answer comes from, shown next to it on the results page. Use it whenever the prompt is a themed list (dogs, villains, dragons, places) so a player who didn't know an answer can see why it counts. Keys must be display names.
 - `no` (optional) lists near-misses: answers players are likely to try that fail one of the conditions, as `["Name", "short reason", "other spelling", ...]`. A player who types one sees "Not on this shelf: <reason>" instead of a bare miss. Write reasons kindly and in a few words. The tests check that no near-miss matches a real answer.
 
@@ -34,7 +34,7 @@ Books in general, not just classics: children's books, YA, bestsellers, fantasy 
 The fun is a choice made in 20 seconds: an answer comes to mind at once, and then you hunt for a rarer one that still fits. A good prompt makes that choice possible:
 
 - **Anyone can answer it.** Every prompt needs several answers a casual reader knows (tier 0 and 1), so nobody is ever stuck. If you have to have read one particular book, it's too hard.
-- **It has a long tail.** Aim for 25 to 80 answers, with plenty at tiers 3 and 4, so well-read players have somewhere to dig.
+- **It has a long tail.** Go deep, so a reader who names something niche is rewarded instead of told it isn't on the shelf. A closed set (one book's characters, one author's books, the twelve Olympians) should be complete, minor characters and lesser-known books included. An open prompt should list 100 to 300 answers, most of them at tiers 3 and 4.
 - **Its boundaries are clear.** Say what counts in the prompt itself, for example "from a book" or "in the title". A player and the answer list should never disagree about whether an answer fits.
 - **It's creative.** Mix these kinds of prompts:
   - franchise prompts: *Name a Harry Potter character*, *Name a character in Narnia*
@@ -42,7 +42,7 @@ The fun is a choice made in 20 seconds: an answer comes to mind at once, and the
   - themed prompts: *Name a fictional dog from a book*, *Name a famous fictional detective*, *Name a book villain*
   - wordplay prompts: *Name a book with a number in its title*, *Name a book with a color in its title*
 
-Open categories (like a color in the title) have the most possible answers, and a correct answer we don't list feels unfair. Only use one when you can list 50 or more answers you're sure of, and use at most one a day.
+Open categories (like a color in the title) have the most possible answers, and a correct answer we don't list feels unfair. Only use one when you can list 150 or more answers you're sure of, and use at most one a day.
 
 ## Does an answer qualify?
 
@@ -98,6 +98,17 @@ A defensible list can still make a frustrating game. Before adding a day, read e
 - Mix each day: about 2 easy prompts, 2 medium and 1 creative or open one. Don't use the same franchise or author twice in one day.
 - Keep prompts suitable for school, and skip books whose main character names are slurs.
 
+## Adding answers to days already written
+
+`node scripts/add-answers.js more.json` adds rows to existing prompts without touching what's there. `more.json` maps a date to prompts (by their exact question) to rows: `{"2026-12-03": {"Name a Harry Potter character": [[4, "Dirk Cresswell"]]}}`.
+
+- A row the matcher already accepts is skipped and printed, since it's usually a duplicate. Read each skip: if it's a different answer that happens to look alike ("Lady Deathstrike" next to "Deathstroke"), add it again with a `+` before the name and both will match exactly.
+- `[0, "=Existing name", "spelling", ...]` adds spellings to an answer that's already there.
+- Themed prompts need a `from` entry for every new answer, too.
+- Run `npm test` afterwards.
+
+Because matching is forgiving, a near-miss in `no` also blocks guesses that are a typo away from it, so a wrong answer can't sneak in as a misspelling of a right one.
+
 ## Steps
 
 1. Read `content/LESSONS.md`, then run `npm run puzzles` to see the last written date and recent prompts.
@@ -116,8 +127,8 @@ A scheduled task runs every day and reviews the day that has just ended everywhe
 3. `npm run review -- D stats.json misses.json > content/reviews/D.md`. It shows our tiers against real picks and lists each wrong guess with a hint (a known near-miss, or the closest accepted answer).
 4. Fill in a verdict, reason, evidence and action for every wrong guess, using the verdicts in "What a model does here". Verify every `correct-missing` before acting on it. The repo is public, so for a `junk` row that is rude or personal, replace the guess text with "(hidden)".
 5. Apply the decisions to day D:
-   - `correct-missing`: add the answer with a fair tier and a `from` entry.
-   - `other-spelling`: add the spelling to that answer.
+   - `correct-missing`: add the answer with a fair tier and a `from` entry (`scripts/add-answers.js`).
+   - `other-spelling`: add the spelling to that answer (an `=` row in `scripts/add-answers.js`).
    - `outside-rule` typed by 3 or more players: add it to `no` with a short, kind reason.
    - `wrong` and `junk`: leave them.
    - `unsure`: leave it, and list it under "Needs Pranav".

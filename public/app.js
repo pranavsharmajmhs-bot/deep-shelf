@@ -53,15 +53,32 @@
   const points = () => state.results.reduce((s, r) => s + tierOf(r).pts, 0);
   const shelves = () => Math.round(points() / 10);
 
-  let shown = 0;
+  // The deeper the shelf, the older the stacks (see ERAS in scene.js). The HUD names the
+  // era, and crossing into an older one during play puts up a banner.
+  let shown = 0, shownEra = 0, bannerT;
+  function showEra(n, announce) {
+    const e = Scene.era(n);
+    $("era").textContent = e.name;
+    if (announce && e.index > shownEra) {
+      replay($("era"), "new");
+      const b = $("era-banner");
+      b.replaceChildren(...[["small", "Deeper and older"], ["b", e.name], ["span", e.note]].map(([tag, text]) => {
+        const x = document.createElement(tag); x.textContent = text; return x;
+      }));
+      clearTimeout(bannerT);
+      if (reduceMotion) { b.classList.add("still"); bannerT = setTimeout(() => b.classList.remove("still"), 2600); }
+      else replay(b, "go");
+    }
+    shownEra = e.index;
+  }
   function setDepth(n, animate) {
     Scene.setDepth(n);
     const el = $("depth-n"), box = $("depth");
     const to = Math.max(0, n);
-    if (!animate) { shown = to; el.textContent = to; return; }
+    if (!animate) { shown = to; el.textContent = to; showEra(to, false); return; }
     box.classList.add("sinking");
     const step = () => {
-      if (shown < to) { shown++; el.textContent = shown; replay(el, "bump"); setTimeout(step, 70); }
+      if (shown < to) { shown++; el.textContent = shown; replay(el, "bump"); showEra(shown, true); setTimeout(step, 70); }
       else box.classList.remove("sinking");
     };
     step();
@@ -87,7 +104,7 @@
 
   async function load() {
     show("s-intro");
-    $("start").disabled = true; $("start").textContent = "Opening the library"; $("start").classList.add("loading");
+    $("start").disabled = true; $("start-label").textContent = "Opening the library"; $("start").classList.add("loading");
     try {
       day = await api("/api/today?date=" + today);
     } catch (e) {
@@ -96,7 +113,7 @@
     }
     const st = streakNow();
     $("intro-meta").textContent = `No. ${day.number} · ${new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}` + (st ? ` · ${st} day streak` : "");
-    $("start").disabled = false; $("start").textContent = "Start today's shelf"; $("start").classList.remove("loading");
+    $("start").disabled = false; $("start-label").textContent = "Play today's shelf"; $("start").classList.remove("loading");
     $("intro-meta").classList.add("in");
     if (state.done || state.results.length >= day.prompts.length) return finish(true);
     if (state.results.length > 0) { setDepth(shelves(), false); return startPrompt(); }
@@ -260,6 +277,8 @@
     $("end-no").textContent = `No. ${day.number} complete`;
     $("end-date").textContent = new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" });
     $("end-pts").textContent = `${points()} of ${day.prompts.length * 100} points`;
+    const era = Scene.era(shelves());
+    $("end-era").textContent = era.index ? (/BC$/.test(era.name) ? "back in " : "back in the ") + era.name : "";
     const big = $("total-shelves");
     if (instant) big.textContent = shelves(); else { big.textContent = "0"; setTimeout(() => countUp(big, shelves(), 1100), 250); }
   }

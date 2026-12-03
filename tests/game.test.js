@@ -142,6 +142,31 @@ test("matching on the new days", () => {
   assert.strictEqual(puzzleFor(7), DAYS[7].prompts);
 });
 
+test("strong typo matching forgives real slips but not different answers", () => {
+  const find = (q) => { for (const d of PUZZLES) for (const p of d) if (p.q === q) return p; throw new Error(q); };
+  const name = (p, g) => { const i = match(p, g); return i >= 0 ? p.a[i][1] : i; };
+  const hp = find("Name a Harry Potter character");
+  const ok = [
+    [hp, "Dumbldore", "Albus Dumbledore"], [hp, "Voldermort", "Lord Voldemort"], [hp, "Mcgonagal", "Minerva McGonagall"],
+    [hp, "Hagird", "Rubeus Hagrid"], [hp, "Draco Malfroy", "Draco Malfoy"], [hp, "Gilderoy Lockheart", "Gilderoy Lockhart"],
+    [hp, "Hermione Jean Granger", "Hermione Granger"], [hp, "Dobbie", "Dobby"], [hp, "Umbrige", "Dolores Umbridge"],
+  ];
+  const dog = find("Name a fictional dog from a book or comic");
+  ok.push([dog, "Snoopie", "Snoopy"], [dog, "Cliford", "Clifford"], [dog, "Scoby", "Scooby-Doo"], [dog, "Old Yellar", "Old Yeller"], [dog, "Totto", "Toto"]);
+  const dahl = find("Name a book by Roald Dahl");
+  ok.push([dahl, "Charlie and the chocolate", "Charlie and the Chocolate Factory"], [dahl, "Chocolate Factory", "Charlie and the Chocolate Factory"],
+    [dahl, "Giant Peach", "James and the Giant Peach"], [dahl, "Georges Marvelous Medicine", "George's Marvellous Medicine"], [dahl, "Matilada", "Matilda"]);
+  const greek = find("Name a monster from Greek myth");
+  ok.push([greek, "Kerberos", "Cerberus"], [greek, "Medussa", "Medusa"], [greek, "Minotuar", "The Minotaur"], [greek, "Carybdis", "Charybdis"]);
+  const num = find("Name a book with a number in its title");
+  ok.push([num, "Farenheit 451", "Fahrenheit 451"], [num, "Musketeers", "The Three Musketeers"], [num, "Twenty Thousand Leagues", "Twenty Thousand Leagues Under the Sea"]);
+  for (const [p, g, want] of ok) assert.strictEqual(name(p, g), want, g);
+  // wrong answers that look a bit like right ones stay wrong
+  const no = [[hp, "Gandalf"], [hp, "Harry Styles"], [hp, "Percy Jackson"], [dahl, "James"], [dahl, "The Hobbit"], [greek, "Zeus"],
+    [greek, "Medea"], [num, "The Hunger Games"], [num, "Number the Stars"], [find("Name a Norse god or goddess"), "Fenrr"], [find("Name a hero from Greek myth"), "Midas"]];
+  for (const [p, g] of no) assert.ok(match(p, g) < 0, g + " should not match");
+});
+
 test("answers endpoint sends names and tiers only, rarest first", () => {
   const handler = require("../api/answers");
   const call = (method, url) => {

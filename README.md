@@ -14,7 +14,7 @@ Your score is shown as *shelves deep* (10 points per shelf), with a shareable em
 
 ## How it's built
 
-- `public/` is the whole front end: plain HTML, CSS and JavaScript with no framework and no image files. The library scene is drawn on a small canvas and scaled up with crisp pixels, and the book icons are pixel sprites turned into inline SVG (`scene.js`). Game flow is in `app.js`.
+- `public/` is the whole front end: plain HTML, CSS and JavaScript with no framework and no image files. The library scene is drawn on a small canvas and scaled up with crisp pixels, and the book icons are pixel sprites turned into inline SVG (`scene.js`). The stacks get older as you sink: today's paperbacks, then 1800s leather, chained 1500s books, a 1100s monastery, scrolls from 200 BC and clay tablets from 650 BC (`ERAS` in `scene.js`). Game flow is in `app.js`.
 - `api/` holds small serverless functions on Vercel:
   - `GET /api/today?date=YYYY-MM-DD` returns that day's prompts, without answers.
   - `POST /api/guess` checks one answer and returns its rarity tier.
@@ -52,7 +52,8 @@ Puzzles are written ahead, one day per date, in `api/_lib/puzzles.json`. A sched
 
 1. `npm run puzzles` to see the last written date and the recent prompts.
 2. Write the new days in a scratch JSON file and run `node scripts/add-days.js that-file.json`. It dates them and formats the file.
-3. `npm test`, then push to `main`.
+3. To add answers to days already written, run `node scripts/add-answers.js more.json` (the guide explains the format).
+4. `npm test`, then push to `main`.
 
 Vercel runs `npm test` as the build step, so a broken puzzle file can't go live: the deploy fails and yesterday's version keeps serving. If the written puzzles ever run out, the game reuses an older day rather than going dark.
 

@@ -19,7 +19,7 @@
 <div class="shake-wrap" id="wrap">
   <header class="hud">
     <div class="logo">Deep Shelf</div>
-    <div class="depth" id="depth" aria-live="polite"><span class="arrow">&#9660;</span> Shelf <b id="depth-n">0</b></div>
+    <div class="depth" id="depth" aria-live="polite"><span class="arrow">&#9660;</span> Shelf <b id="depth-n">0</b><small class="era" id="era">Today</small></div>
   </header>
 
   <main>
@@ -35,7 +35,7 @@
           <div class="books" id="books"></div>
           <div class="names"><span class="t0c">Paperback</span><span class="t1c">Library Copy</span><span class="t2c">Hardcover</span><span class="t3c">Signed Copy</span><span class="t4c">First Edition</span></div>
         </div>
-        <button class="btn gold big" id="start" disabled>Opening the library</button>
+        <button class="btn gold play" id="start" disabled><svg class="tri" viewBox="0 0 4 7" width="4" height="7" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><rect x="0" y="0" width="1" height="7"/><rect x="1" y="1" width="1" height="5"/><rect x="2" y="2" width="1" height="3"/><rect x="3" y="3" width="1" height="1"/></svg><span id="start-label">Opening the library</span></button>
         <p class="meta" id="intro-meta"></p>
       </div>
     </section>
@@ -71,8 +71,8 @@
       <header class="hero rv">
         <div class="hero-top"><span id="end-no"></span><span class="dim" id="end-date"></span></div>
         <div class="hero-main">
-          <b class="big" id="total-shelves">0</b>
-          <div class="hero-side"><span class="unit">shelves deep</span><span class="pts" id="end-pts"></span></div>
+          <b class="score-num" id="total-shelves">0</b>
+          <div class="hero-side"><span class="unit">shelves deep</span><span class="pts" id="end-pts"></span><span class="era-end" id="end-era"></span></div>
         </div>
         <p class="hero-rank" id="end-rank" hidden></p>
       </header>
@@ -127,6 +127,7 @@
   <footer class="foot">A new shelf every midnight &middot; <a href="https://www.instagram.com/playdeepshelf/" target="_blank" rel="noopener">@playdeepshelf</a> &middot; passages from <a href="https://www.gutenberg.org" target="_blank" rel="noopener">Project Gutenberg</a></footer>
 </div>
 <div class="pop" id="pop" aria-hidden="true"></div>
+<div class="era-banner" id="era-banner" role="status"></div>
 <div class="toast" id="toast" role="status"></div>
 <script src="passages.js"></script>
 <script src="scene.js"></script>

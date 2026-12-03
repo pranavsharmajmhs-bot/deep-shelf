@@ -58,6 +58,17 @@ body.playing .logo{font-family:"Pixelify Sans",ui-monospace,monospace;font-weigh
 body.playing .hud{animation:fadedown .4s var(--out) both}
 @keyframes fadedown{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
 .depth .arrow{color:var(--gold);display:inline-block}
+.depth .era{display:block;font-size:16px;line-height:1;margin-top:2px;text-align:right;color:#c4b6d6;letter-spacing:.04em}
+.depth .era.new{animation:eraflash 1.2s var(--out)}
+@keyframes eraflash{0%,40%{color:var(--gold);transform:scale(1.25)}100%{color:#c4b6d6;transform:none}}
+.era-banner{position:fixed;left:50%;top:calc(84px + env(safe-area-inset-top,0px));z-index:5;transform:translate(-50%,-12px);opacity:0;pointer-events:none;
+  background:var(--ink);box-shadow:0 0 0 4px var(--gold-dk),8px 10px 0 4px rgba(0,0,0,.4);padding:8px 18px 10px;text-align:center;white-space:nowrap}
+.era-banner small{display:block;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:#c4b6d6}
+.era-banner b{display:block;font-weight:400;font-size:38px;line-height:1;color:var(--gold);text-shadow:0 3px 0 var(--gold-dk)}
+.era-banner span{display:block;font-size:19px;color:var(--white)}
+.era-banner.go{animation:erain 2.8s var(--out) forwards}
+.era-banner.still{opacity:1;transform:translate(-50%,0);animation:none!important}
+@keyframes erain{0%{opacity:0;transform:translate(-50%,-12px)}10%{opacity:1;transform:translate(-50%,0)}82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-6px)}}
 .depth.sinking .arrow{animation:bob .4s var(--io) infinite}
 @keyframes bob{50%{transform:translateY(4px)}}
 
@@ -100,9 +111,16 @@ body.on-intro .hud,body:not(.on-done) .foot{display:none}
 @keyframes name{0%{opacity:0;transform:translateY(6px)}3%,17%{opacity:1;transform:none}20%,100%{opacity:0;transform:translateY(-6px)}}
 .copies .t0c{color:#f3a24a}.copies .t1c{color:#5cc47a}.copies .t2c{color:#6f9be0}.copies .t3c{color:#ee6b62}.copies .t4c{color:var(--gold)}
 
-.btn.big{font-size:28px;padding:16px 30px;overflow:hidden;animation:fadeup .5s var(--out) 1.15s both}
-.btn.big:not(:disabled){animation:fadeup .5s var(--out) 1.15s both,breathe 1.6s var(--io) 1.7s infinite}
-.btn.big:not(:disabled)::after{content:"";position:absolute;top:0;bottom:0;left:-30%;width:18%;background:rgba(255,255,255,.45);transform:skewX(-20deg);animation:sweep 3s var(--io) 2s infinite}
+.btn.play{display:inline-flex;align-items:center;justify-content:center;gap:14px;min-width:min(300px,calc(100vw - 48px));font-size:30px;line-height:1;padding:17px 30px 19px;color:var(--ink);overflow:hidden;animation:fadeup .5s var(--out) 1.15s both}
+.btn.play .tri{width:12px;height:21px;fill:var(--ink);flex:none}
+.btn.play.loading{font-size:24px}
+.btn.play.loading .tri{display:none}
+.btn.play:not(:disabled){animation:fadeup .5s var(--out) 1.15s both,breathe 1.6s var(--io) 1.7s infinite}
+.btn.play:not(:disabled):hover{animation:none}
+.btn.play:not(:disabled):hover .tri{animation:nudge .5s var(--io) infinite alternate}
+.btn.play:not(:disabled):active{animation:none}
+.btn.play:not(:disabled)::after{content:"";position:absolute;top:0;bottom:0;left:-30%;width:18%;background:rgba(255,255,255,.45);transform:skewX(-20deg);animation:sweep 3s var(--io) 2s infinite;pointer-events:none}
+@keyframes nudge{to{transform:translateX(4px)}}
 @keyframes breathe{50%{transform:translateY(-3px)}}
 @keyframes sweep{0%{left:-30%}40%,100%{left:130%}}
 .btn.loading::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:dots 1.2s steps(4) infinite}
@@ -194,11 +212,13 @@ body.on-done main,body.on-done .hud{max-width:620px}
 .hero-top,.hero-side{text-shadow:2px 0 0 var(--ink),-2px 0 0 var(--ink),0 2px 0 var(--ink),0 -2px 0 var(--ink),3px 4px 0 rgba(0,0,0,.6)}
 .hero-top .dim{color:#d4c8e2}
 .hero-main{display:flex;align-items:flex-end;gap:16px;margin-top:6px}
-.big{font-size:clamp(104px,30vw,150px);line-height:.78;color:var(--gold);min-width:1.1ch;
+.score-num{font-size:clamp(104px,30vw,150px);line-height:.78;color:var(--gold);min-width:1.1ch;
   text-shadow:0 4px 0 var(--gold-dk),0 8px 0 var(--ink),4px 8px 0 var(--ink),-4px 8px 0 var(--ink),6px 14px 0 rgba(0,0,0,.45)}
 .hero-side{display:flex;flex-direction:column;gap:2px;padding-bottom:10px}
 .hero-side .unit{font-size:28px;color:var(--white)}
 .hero-side .pts{font-size:20px;color:var(--gold-lt)}
+.hero-side .era-end{font-size:18px;color:#d4c8e2}
+.hero-side .era-end:empty{display:none}
 
 .ledger{background:rgba(18,14,31,.9);margin:var(--px);padding:18px 16px 4px;
   box-shadow:0 0 0 4px var(--ink),0 0 0 8px var(--gold-dk),10px 14px 0 4px rgba(0,0,0,.4)}
