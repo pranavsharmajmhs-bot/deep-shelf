@@ -388,7 +388,7 @@
     },
     // inline SVG markup for a tier's book (0-4, or "miss"), the bookworm, or the hourglass
     icon(key, cls) { return spriteSVG(ICONS[key], cls); },
-    worm(cls) { return spriteSVG(WORM[0], cls); },
+    worm(cls, f) { return spriteSVG(WORM[f ? 1 : 0], cls); },
     hourglass(cls) { return spriteSVG(HOURGLASS, cls); },
   };
 })();

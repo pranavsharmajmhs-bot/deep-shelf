@@ -10,7 +10,7 @@
       "memory": 256
     },
     "api/cron/*.js": {
-      "maxDuration": 60,
+      "maxDuration": 300,
       "memory": 256
     }
   },
