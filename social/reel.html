@@ -72,7 +72,7 @@
 // kind "reveal": number, q, tiers[5][], total        (yesterday's answers, Paperback to First Edition)
 // kind "passage": text, author, book, year           (a "From the stacks" quote, typed out)
 const D = JSON.parse(decodeURIComponent(location.hash.slice(1)));
-const SITE = "deepshelf-game.vercel.app";
+const SITE = "deepshelf.io";
 const NAMES = ["Paperback", "Library Copy", "Hardcover", "Signed Copy", "First Edition"];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const icon = (k) => Scene.icon(k, "px");

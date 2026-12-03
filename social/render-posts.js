@@ -36,7 +36,7 @@ const MUSIC = JSON.parse(fs.readFileSync(path.join(__dirname, "music.json"), "ut
 const START = Date.UTC(2026, 11, 1);
 const DAY = 86400000;
 const FPS = 30;
-const SITE = "deepshelf-game.vercel.app";
+const SITE = "deepshelf.io";
 const HANDLE = "@playdeepshelf";
 // Instagram now shows at most 5 hashtags per post.
 const TAGS = "#deepshelf #bookstagram #booklover #booktrivia #bookgame";
@@ -125,14 +125,15 @@ async function main() {
     const ex = BY_DATE.get("2026-12-03").prompts[3]; // "Name a monster from Greek myth", a day that is already over
     await shoot(page, { kind: "avatar", seed: 3 }, path.join(out, "profile-picture.png"));
     md.push(`# Deep Shelf: starter posts`, ``, `profile-picture.png is the profile picture. The posts go up in the order 3, 2, 1, so the intro ends up first on the grid.`, ``);
-    // Posted in this order, one after another in the next publish run.
-    posts.push({ id: "starter-3-play", title: "3-play (goes up first)", data: { kind: "cta", seed: 13 }, caption: [
+    // Posted in this order, one after another in the next publish run. (They first went up on Dec 3, 2026
+    // as starter-*, then were reposted as welcome-* to show deepshelf.io; Instagram can't edit a posted picture.)
+    posts.push({ id: "welcome-3-play", title: "3-play (goes up first)", data: { kind: "cta", seed: 13 }, caption: [
       `A new shelf of prompts every day. Play in your browser: ${SITE}`, ``, `Share your result and tag ${HANDLE}.`, ``, TAGS] });
-    posts.push({ id: "starter-2-how-it-works", title: "2-how-it-works", data: { kind: "how", seed: 12, q: ex.q, tiers: tiersOf(ex, 2) }, caption: [
+    posts.push({ id: "welcome-2-how-it-works", title: "2-how-it-works", data: { kind: "how", seed: 12, q: ex.q, tiers: tiersOf(ex, 2) }, caption: [
       `Everyone says Medusa. Who says Empusa?`, ``,
       `Every correct answer counts in Deep Shelf, but common answers get you a Paperback and the deep cuts get you a First Edition. Your score is how many shelves deep you sink.`, ``,
       `What is the rarest Greek monster you can name? Comments are open.`, ``, TAGS] });
-    posts.push({ id: "starter-1-intro", title: "1-intro (goes up last)", data: { kind: "intro", seed: 11 }, caption: [
+    posts.push({ id: "welcome-1-intro", title: "1-intro (goes up last)", data: { kind: "intro", seed: 11 }, caption: [
       `Meet Deep Shelf: a daily game for people who read.`, ``,
       `Every day there are 5 prompts, like "Name a monster from Greek myth." You get 20 seconds each. Any right answer counts, but the rarer it is, the better the copy you earn, from Paperback all the way to First Edition.`, ``,
       `Free, no app, no sign-up. Link in bio.`, ``, TAGS] });
