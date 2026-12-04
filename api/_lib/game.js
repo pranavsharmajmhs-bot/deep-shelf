@@ -275,7 +275,8 @@ function byWordsAll(idx, g, soft = false) {
     const covered = new Set();
     for (let n = 0; n < gt.length && ok; n++) {
       const t = gt[n];
-      let a = toks.indexOf(t);
+      let a = toks.findIndex((w, j) => w === t && !covered.has(j)); // "Llama Llama" covers both llamas
+      if (a < 0) a = toks.indexOf(t);
       if (a < 0 && n === last && gt.length > 1 && t.length >= 4) a = toks.findIndex((w) => w.startsWith(t));
       if (a >= 0) { solid++; covered.add(a); continue; }
       if (gt.length > 1 && t.length >= 5) {
@@ -379,7 +380,7 @@ function digits(k) {
   return out.join(" ");
 }
 const FILLER = new Set(["the", "a", "an", "of", "and", "part"]);
-const SHORT = { mister: "mr", missus: "mrs", missis: "mrs", doctor: "dr", saint: "st", junior: "jr", senior: "sr", versus: "vs" };
+const SHORT = { mister: "mr", missus: "mrs", missis: "mrs", miss: "ms", doctor: "dr", saint: "st", junior: "jr", senior: "sr", versus: "vs", captain: "capt", sergeant: "sgt", lieutenant: "lt", professor: "prof", mount: "mt" };
 const squash = (k) => k.replace(/ /g, "");
 const canon = (k) => squash(digits(k).split(" ").filter((t) => !FILLER.has(t)).map((t) => SHORT[t] || t).join(" "));
 const sorted = (k) => k.split(" ").filter((t) => !FILLER.has(t)).sort().join(" ");
