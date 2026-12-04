@@ -357,6 +357,8 @@ body.on-done main,body.on-done .hud{max-width:620px}
 .alist .mine .nm{color:var(--gold)}
 .alist .pt{font-size:18px}
 .afoot{margin:8px 0 0;font-size:16px;color:#6f6384}
+.fchip.more{display:block;margin:8px auto 0;color:var(--gold)}
+.fchip.more[hidden]{display:none}
 
 /* logbook */
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}

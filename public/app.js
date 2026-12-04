@@ -369,7 +369,7 @@
   function renderCatch() {
     $("catch").innerHTML = state.results.map((r, i) => {
       const t = tierOf(r), k = r.tier != null ? "k" + r.tier : "";
-      filters[i] = { tier: "all", q: "" };
+      filters[i] = { tier: "all", q: "", limit: PAGE };
       return `<li class="ct${r.tier == null ? " miss" : ""}" id="ct-${i}">
         <button class="ct-row" type="button" aria-expanded="false" aria-controls="ct-panel-${i}">
           <span class="n">${i + 1}</span><span class="ic">${icon(iconKey(r))}</span>
@@ -403,21 +403,30 @@
     pad.innerHTML = `<div class="fchips">${chip("all", "All", list.length, "")}${[4, 3, 2, 1, 0].filter((t) => count(t)).map((t) => chip(String(t), TIERS[t].name, count(t), "k" + t)).join("")}</div>
       <label class="sr" for="find-${i}">Search every answer</label>
       <input class="find" id="find-${i}" type="search" placeholder="Search every answer" autocomplete="off" spellcheck="false" maxlength="40" value="${esc(f.q)}">
-      <ul class="alist"></ul><p class="afoot"></p>`;
-    pad.querySelectorAll(".fchip").forEach((c) => { c.onclick = () => { f.tier = c.dataset.t; pad.querySelectorAll(".fchip").forEach((x) => x.setAttribute("aria-pressed", x === c)); renderList(i); }; });
-    pad.querySelector(".find").oninput = (e) => { f.q = e.target.value; renderList(i); };
+      <ul class="alist"></ul><p class="afoot"></p><button class="fchip more" type="button" hidden></button>`;
+    pad.querySelectorAll(".fchip").forEach((c) => { c.onclick = () => { f.tier = c.dataset.t; f.limit = PAGE; pad.querySelectorAll(".fchip").forEach((x) => x.setAttribute("aria-pressed", x === c)); renderList(i); }; });
+    pad.querySelector(".find").oninput = (e) => { f.q = e.target.value; f.limit = PAGE; renderList(i); };
+    pad.querySelector(".more").onclick = () => { f.limit += PAGE; renderList(i); };
     renderList(i);
   }
 
+  const PAGE = 150;
   const fold = (s) => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   function renderList(i) {
     const pad = $("ct-" + i).querySelector(".ct-pad"), list = answers[i] || [], f = filters[i];
     const mine = state.results[i] && state.results[i].answer, q = fold(f.q.trim());
     const rows = list.filter((e) => (f.tier === "all" || String(e[0]) === f.tier) && (!q || fold(e[1]).includes(q)));
-    pad.querySelector(".alist").innerHTML = rows.map((e, k) =>
+    // Deep shelves hold close to a thousand answers: draw them a page at a time.
+    const shown = rows.slice(0, f.limit), at = rows.findIndex((e) => e[1] === mine);
+    if (at >= f.limit) shown.unshift(rows[at]);
+    pad.querySelector(".alist").innerHTML = shown.map((e, k) =>
       `<li class="${e[1] === mine ? "mine" : ""}"><span class="ic">${icon(e[0])}</span><span class="nm">${esc(e[1])}${e[2] ? `<span class="from">${esc(e[2])}</span>` : ""}${e[1] === mine ? ' <em class="you">yours</em>' : ""}${readersFor(i, e[1])}</span><span class="pt k${e[0]}">+${TIERS[e[0]].pts}</span></li>`).join("");
     pad.querySelectorAll(".alist li").forEach((li, k) => li.style.setProperty("--k", Math.min(k, 12)));
-    pad.querySelector(".afoot").textContent = rows.length ? `${rows.length} of ${list.length} answers` : "Nothing on this shelf matches.";
+    pad.querySelector(".afoot").textContent = !rows.length ? "Nothing on this shelf matches."
+      : rows.length > f.limit ? `Showing ${fmt(f.limit)} of ${fmt(rows.length)} answers` : `${fmt(rows.length)} of ${fmt(list.length)} answers`;
+    const more = pad.querySelector(".more"), left = rows.length - f.limit;
+    more.hidden = left <= 0;
+    more.textContent = left > 0 ? `Show ${fmt(Math.min(PAGE, left))} more` : "";
   }
 
   async function loadAnswers() {
