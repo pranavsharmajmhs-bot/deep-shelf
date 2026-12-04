@@ -1,0 +1,14 @@
+{
+  "_about": "How often each Reel format gets picked. render-posts.js rotates formats so none follows itself and the least recently used goes next; a weight above 1 brings a format back sooner, below 1 later, and 0 retires it. The weekly task sets these from /api/ig/insights (views, reach, shares, saves per format) and notes why in history.",
+  "weights": {
+    "countdown": 1,
+    "bold-today": 1,
+    "ladder": 1,
+    "loot": 1,
+    "tierlist": 1,
+    "bold": 1
+  },
+  "history": [
+    "2026-12-03: all formats start at 1. countdown and ladder ran Dec 3-4; loot's first post is Dec 4."
+  ]
+}
