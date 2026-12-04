@@ -193,3 +193,13 @@ test("a reel still processing is left for the next run, which publishes it witho
     assert.strictEqual(h.calls.filter((c) => c.path === "/17/media").length, 1);
   } finally { h.restore(); }
 });
+
+test("formatOf names each post's video format", () => {
+  const { formatOf } = require("../api/_lib/instagram");
+  assert.equal(formatOf({ id: "2026-12-05-1-prompt" }), "countdown");
+  assert.equal(formatOf({ id: "2026-12-05-2-answers" }), "ladder");
+  assert.equal(formatOf({ id: "2026-12-06-3-passage" }), "passage");
+  assert.equal(formatOf({ id: "2026-12-04-loot" }), "loot");
+  assert.equal(formatOf({ id: "welcome-1-intro" }), "picture");
+  assert.equal(formatOf({ id: "2026-12-11-2-tierlist", format: "tierlist" }), "tierlist");
+});

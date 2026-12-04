@@ -186,6 +186,52 @@ async function searchMusic(q) {
   }));
 }
 
+// Which video format a queue entry is, for comparing how formats do. Newer entries say so in
+// `format`; older ids end in the kind of Reel they were. Pure, for tests.
+function formatOf(p) {
+  if (p.format) return p.format;
+  const id = String(p.id);
+  if (/^(starter|welcome)-/.test(id)) return "picture";
+  const m = id.match(/-(prompt|answers|passage|loot)$/);
+  return m ? { prompt: "countdown", answers: "ladder", passage: "passage", loot: "loot" }[m[1]] : id.split("-").pop();
+}
+
+// The numbers Instagram gives for each post that went up (views, reach, likes, comments, shares,
+// saves, average watch time), with its format, for /api/ig/insights. The weekly task reads these
+// to give formats that do well more slots. Cached for an hour so the endpoint can't eat the
+// account's API rate limit.
+const METRICS = ["views", "reach", "likes", "comments", "shares", "saved", "total_interactions"];
+async function insights(now = new Date(), queue = QUEUE) {
+  const tok = token();
+  if (!tok || !store.enabled()) return { ok: false, why: !tok ? "no IG_ACCESS_TOKEN" : "no store" };
+  const [cached] = await store.run([["GET", "ig:insights"]]);
+  const c = parse(cached);
+  if (c) return { ...c, cached: true };
+  const posted = queue.length ? (await store.run([["MGET", ...queue.map((p) => "ig:done:" + p.id)]]))[0] || [] : [];
+  const items = queue.map((p, i) => ({ p, d: parse(posted[i]) })).filter((x) => x.d && x.d.state === "posted" && x.d.media);
+  const one = async ({ p, d }) => {
+    const row = { id: p.id, format: formatOf(p), type: p.video ? "reel" : "image", posted: d.t, media: d.media };
+    try {
+      const m = await ig("GET", `/${d.media}`, { fields: "permalink,like_count,comments_count", access_token: tok });
+      row.link = m.permalink; row.likes = m.like_count; row.comments = m.comments_count;
+    } catch (e) { row.error = errText(e); }
+    const read = async (list) => {
+      const { data = [] } = await ig("GET", `/${d.media}/insights`, { metric: list.join(","), access_token: tok });
+      for (const x of data) row[x.name] = x.values && x.values[0] ? x.values[0].value : x.total_value ? x.total_value.value : null;
+    };
+    try {
+      await read(p.video ? [...METRICS, "ig_reels_avg_watch_time"] : METRICS);
+    } catch (e) { // an older API version or an image may not know every metric; fall back to the basics
+      try { await read(["reach", "likes", "comments", "shares", "saved"]); } catch (e2) { row.insightsError = errText(e2); }
+    }
+    return row;
+  };
+  const rows = await Promise.all(items.map(one));
+  const out = { ok: true, at: now.toISOString(), posts: rows };
+  if (!rows.some((r) => r.insightsError)) await store.run([["SET", "ig:insights", JSON.stringify(out), "EX", "3600"]]);
+  return out;
+}
+
 // What's queued, what went up, and what failed, for /api/ig-status. Never includes the token.
 async function status(now = new Date()) {
   const configured = !!(process.env.IG_ACCESS_TOKEN || "").trim();
@@ -213,4 +259,4 @@ async function status(now = new Date()) {
   };
 }
 
-module.exports = { plan, run, status, searchMusic, QUEUE, SITE, MAX_PER_RUN };
+module.exports = { plan, run, status, insights, formatOf, searchMusic, QUEUE, SITE, MAX_PER_RUN };
