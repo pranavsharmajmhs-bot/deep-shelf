@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
+<style>
+  /* "Chat": a morning Reel (1080 x 1920) in the look of a live stream's chat. Today's prompt goes
+     to chat, and chat answers with the same obvious (Paperback) answer over and over, faster and
+     faster until the drop floods it. Then everything freezes on one line ("chat. please.") and
+     an empty message box waits for the viewer's rarer answer. Only Paperback answers are shown,
+     since the day's shelf is still live. Drop at 4.0 s on a 150 BPM grid. Words sit between
+     y 240 and 1520. */
+  :root{--ink:#120e1f;--gold:#f2c14e;--white:#fbf6e9;--paper:#f3e7c9}
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{width:1080px;height:1920px;overflow:hidden;background:var(--ink);color:var(--white);font:400 48px/1.2 "Jersey 10",monospace;-webkit-font-smoothing:none;font-variant-ligatures:none;position:relative}
+  #head{position:absolute;left:60px;right:60px;top:250px}
+  .live{display:inline-block;background:#e0523f;color:#fff;font-size:50px;line-height:1;padding:6px 18px 10px;box-shadow:0 0 0 6px var(--ink)}
+  .asking{font-size:54px;color:var(--paper);margin-left:22px;text-shadow:4px 4px 0 var(--ink)}
+  #q{font-family:"Pixelify Sans",monospace;font-weight:700;line-height:1.0;margin-top:22px;text-shadow:6px 6px 0 var(--ink),12px 12px 0 rgba(0,0,0,.45)}
+  #panel{position:absolute;left:50px;right:50px;top:560px;height:880px;overflow:hidden;box-shadow:0 0 0 8px var(--ink),14px 18px 0 rgba(0,0,0,.55)}
+  #panel .bar{position:absolute;left:0;right:0;top:0;height:70px;display:flex;align-items:center;padding:0 26px;font-size:46px;color:var(--paper);z-index:2}
+  #list{position:absolute;left:0;right:0;bottom:116px;padding:0 30px}
+  .m{font-size:58px;line-height:1.05;padding:7px 0;overflow-wrap:break-word}
+  .m b{font-weight:400}
+  #box{position:absolute;left:20px;right:20px;bottom:18px;height:82px;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 4px rgba(255,255,255,.18);display:flex;align-items:center;padding:0 22px;font-size:54px;color:#9a93a8;z-index:2}
+  #box .caret{display:inline-block;width:22px;height:52px;background:var(--gold);margin-left:6px}
+  #freeze{position:absolute;inset:0;background:#000;opacity:0;z-index:1}
+  #flash{position:absolute;inset:0;background:#fff6dc;opacity:0}
+  .t{position:absolute;left:40px;right:40px;text-align:center;font-family:"Pixelify Sans",monospace;font-weight:700;line-height:1.0;opacity:0;z-index:3;
+    text-shadow:8px 8px 0 var(--ink),16px 16px 0 rgba(0,0,0,.5)}
+</style>
+</head>
+<body>
+<div id="head" style="opacity:0"><span class="live">live</span><span class="asking" id="asking"></span><div id="q"></div></div>
+<div id="panel"><div class="bar" id="bar">stream chat</div><div id="list"></div><div id="freeze"></div>
+  <div id="box"><span id="typed"></span><span class="caret" id="caret"></span></div></div>
+<div id="flash"></div>
+<div id="stage"></div>
+<script src="kit.js"></script>
+<script>
+// Data arrives as JSON in the URL hash:
+//   { kind: "chat", q, common: [paperback answers...], look, seed }
+const D = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+const { clamp, outCubic, esc, slam, pick } = Kit;
+const $ = (id) => document.getElementById(id);
+const h3 = Kit.makeHash(D.seed);
+const LOOK = D.look ?? D.seed ?? 0, OUTRO = Kit.outro(LOOK);
+
+// ---------- the beat ----------
+const DROP = 10, FREEZE = 14, END = 20, LAST = OUTRO === "card" ? 26 : 22;
+const g = Kit.grid(DROP, LAST, [FREEZE]);
+const at = g.at, DURATION = at(LAST) + (OUTRO === "card" ? 1.0 : 0.6);
+
+// ---------- this Reel's look ----------
+const PAL = pick(Kit.PALETTES, LOOK, 2);
+document.body.style.background = PAL.ink;
+$("panel").style.background = PAL.field;
+$("bar").style.background = $("box").style.background = PAL.ink; // solid, so messages slide under them
+const ASKING = pick(["asking chat:", "chat, quick:", "question for chat:"], LOOK);
+const REACT = pick([["chat.", "please."], ["chat.", "we get it."], ["chat is on", "autopilot."], ["not one", "original thought."]], LOOK, 1);
+const TYPE = pick(["say something else.", "type a rarer one.", "be the one who doesn't."], LOOK, 2);
+$("asking").textContent = ASKING;
+const q = D.q.replace(/\.$/, "").toLowerCase();
+$("q").textContent = q;
+$("q").style.fontSize = (q.length < 24 ? 84 : q.length < 36 ? 72 : 62) + "px";
+
+// ---------- what chat says: the obvious answer, over and over ----------
+const common = D.common.map((s) => s.toLowerCase());
+const typo = (s) => { const i = 1 + Math.floor(h3(s.length, 4, 4) * Math.max(1, s.length - 2)); return s.slice(0, i) + s.slice(i + 1); };
+const stretch = (s) => /[aeiouy]$/.test(s) ? s + s.slice(-1).repeat(3) : s + "!!!";
+const SAYS = [(c) => c, (c) => c.toUpperCase(), (c) => c + " obviously", (c) => "it's " + c, (c) => c + "!!", (c) => c + " ez", (c) => "easy. " + c,
+  (c) => c + " duh", typo, stretch, (c) => c + " 💀", (c) => "chat it's " + c, (c) => c + " no contest", (c) => c + " fr", (c) => "has to be " + c,
+  (c) => c.toUpperCase() + "!!!", (c) => "ok " + c, (c) => c + " lol", (c) => c + "?", (c) => "first thing i thought: " + c];
+const USERS = ["shelfgremlin", "tiny_owl", "readsalot", "frogprince07", "inkblot", "night_reader", "cozykit", "dustjacket", "spinecrack", "marginnotes",
+  "bookmarkd", "overdue", "latereturns", "pagefault", "quillz", "mothlight", "biscuit", "lantern_kid", "papercut", "nookworm", "plotholes", "chapter_0",
+  "mintleaf", "foxglove", "beanbag", "owlnight", "rainyday", "softcover", "sir_reads", "catalogue"];
+const COLORS = ["#ff7aa2", "#7fb0ff", "#a6e06a", "#ffa24a", "#5fe0c8", "#f2c14e", "#d4a6ff", "#ff6b5b"];
+// when each message lands, in beats: slow at first, quicker through the build, then a flood on the drop
+const WHEN = [0.8, 2.2, 3.2, 4.2, 5, 5.75, 6.5, 7, 7.5, 8, 8.5, 9, 9.25, 9.5, 9.75];
+for (let b = DROP; b < FREEZE; b += 0.25) WHEN.push(b);
+const MSGS = WHEN.map((b, i) => {
+  const say = SAYS[Math.floor(h3(i, 1, 1) * SAYS.length)], c = common.length > 1 && h3(i, 2, 2) < 0.2 ? common[1 + Math.floor(h3(i, 3, 3) * (common.length - 1))] : common[0];
+  return { b, user: USERS[(i * 7 + (LOOK | 0)) % USERS.length], color: COLORS[(i * 3 + (LOOK | 0)) % COLORS.length], text: i === 0 ? c : say(c) };
+});
+$("list").innerHTML = MSGS.map((m, i) => `<div class="m" id="m${i}"><b style="color:${m.color}">${esc(m.user)}</b>: ${esc(m.text)}</div>`).join("");
+
+$("stage").innerHTML = `
+  <div class="t" id="r0" style="top:760px;font-size:${REACT[0].length > 8 ? 120 : 200}px">${esc(REACT[0])}</div>
+  <div class="t" id="r1" style="top:${REACT[0].length > 8 ? 900 : 980}px;font-size:${REACT[1].length > 10 ? 110 : 170}px;color:var(--gold)">${esc(REACT[1])}</div>
+  ${OUTRO === "card" ? `<div class="t" id="end" style="top:620px">${Kit.card("a new prompt every day")}</div>` : Kit.handle(PAL.ink)}`;
+
+// ---------- on the beat ----------
+let heights = null;
+function seekAll(t) {
+  if (!heights) heights = MSGS.map((m, i) => $("m" + i).offsetHeight);
+  const end = t >= at(END);
+  $("head").style.opacity = 1;
+  $("head").style.transform = `translateY(${(-(1 - outCubic(clamp(t / 0.3))) * 40).toFixed(0)}px)`;
+  // chat: the messages that have landed stack up from the bottom, each new one pushing the rest up
+  const frozen = t >= at(FREEZE);
+  let shown = 0; MSGS.forEach((m, i) => { const on = t >= at(m.b); $("m" + i).style.display = on ? "" : "none"; if (on) shown = i; });
+  const last = MSGS[shown], since = t - at(last.b), slide = t >= at(MSGS[0].b) && !frozen ? (1 - outCubic(clamp(since / 0.07))) * heights[shown] : 0;
+  $("list").style.transform = `translateY(${slide.toFixed(0)}px)`;
+  // the panel jolts on each kick after the drop
+  const p = g.punch(t);
+  $("panel").style.transform = g.inDrop(t) && !frozen ? `translate(${Math.round((h3(Math.floor(t * 30), 5, 5) - 0.5) * 16 * p)}px,${Math.round(p * 6)}px)` : "none";
+  $("freeze").style.opacity = frozen ? 0.6 : 0;
+  // after the freeze, someone (you) starts typing
+  const typing = t >= at(FREEZE + 2);
+  const n = typing ? Math.min(TYPE.length, Math.floor((t - at(FREEZE + 2)) / 0.05)) : 0;
+  $("typed").textContent = typing ? TYPE.slice(0, n) : "send a message";
+  $("typed").style.color = typing ? "#fbf6e9" : "#9a93a8";
+  $("caret").style.opacity = typing && Math.floor(t * 3) % 2 === 0 ? 1 : 0;
+  $("panel").style.opacity = end && OUTRO === "card" ? 0.25 : 1;
+  slam($("r0"), t, g, FREEZE, OUTRO === "card" ? END : LAST + 4, 2.2);
+  slam($("r1"), t, g, FREEZE + 1, OUTRO === "card" ? END : LAST + 4, 2.4);
+  if (OUTRO === "card") slam($("end"), t, g, END, LAST + 4, 1.4);
+  const hits = [FREEZE, FREEZE + 1, LAST];
+  const since2 = Math.min(...hits.map((b) => (t >= at(b) ? t - at(b) : 9)));
+  $("flash").style.opacity = since2 < 0.3 ? (0.55 * Math.exp(-since2 * 12)).toFixed(3) : 0;
+}
+
+window.REEL = {
+  duration: DURATION,
+  cover: at(FREEZE + 2.5), // chat flooded with the obvious answer, frozen, with the punchline over it
+  sfx: g.sfx,
+  peak: 0.5,
+  seek(t) { seekAll(t); return true; },
+};
+document.fonts.ready.then(() => setTimeout(() => { REEL.seek(0); document.body.dataset.ready = "1"; }, 0));
+</script>
+</body>
+</html>

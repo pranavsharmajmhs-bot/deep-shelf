@@ -1,14 +1,18 @@
 {
-  "_about": "How often each Reel format gets picked. render-posts.js rotates formats so none follows itself and the least recently used goes next; a weight above 1 brings a format back sooner, below 1 later, and 0 retires it. The weekly task sets these from /api/ig/insights (views, reach, shares, saves per format) and notes why in history.",
+  "_about": "How often each Reel format gets picked. render-posts.js lets the formats used in the last few picks sit out, then draws among the rest, weighted by these numbers and by how long each has waited; a weight above 1 brings a format back more often, below 1 less, and 0 retires it. The weekly task sets these from /api/ig/insights (views, reach, shares, saves per format; likes and comments while the token lacks the insights permission) and notes why in history.",
   "weights": {
     "countdown": 1,
     "bold-today": 1,
     "ladder": 1,
     "loot": 1,
     "tierlist": 1,
-    "bold": 1
+    "bold": 1,
+    "chat": 1.2,
+    "boss": 1.2,
+    "rarer": 1.2
   },
   "history": [
-    "2026-12-03: all formats start at 1. countdown and ladder ran Dec 3-4; loot's first post is Dec 4."
+    "2026-12-03: all formats start at 1. countdown and ladder ran Dec 3-4; loot's first post is Dec 4.",
+    "2026-12-04: added chat (morning), boss and rarer (reveal) at 1.2 so they get tried soon. Pranav asked that no two Reels look the same or feel copy-pasted and that more be entertainment than ads, so every Reel now also gets a look (colours, backdrop, wording, ending) and two in three end on their punchline instead of the Deep Shelf card. No numbers yet to reweight on."
   ]
 }

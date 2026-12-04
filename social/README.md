@@ -16,20 +16,25 @@ Each day gets three Reels, and Sundays a fourth:
 
 ### Formats rotate
 
-Pranav asked (Dec 3, 2026) for every Reel to be a new idea rather than the same thing over and over, and for more of a style when it does well. So each slot draws a **format** from a pool (`FORMATS` in `render-posts.js`):
+Pranav asked (Dec 3, 2026) for every Reel to be a new idea rather than the same thing over and over, and for more of a style when it does well. Later that evening he added: no two Reels should look the same or feel copy-pasted, and more of them should be entertainment rather than ads. So each slot draws a **format** from a pool (`FORMATS` in `render-posts.js`), and every Reel gets its own **look** within its format:
 
 | format | slot | page | what it is |
 | --- | --- | --- | --- |
 | `countdown` | morning | `reel.html` | 10-second play-along countdown, then "Everyone says X" |
 | `bold-today` | morning | `bold.html` | kinetic type: "everyone says X. boring." then the five editions to beat it |
+| `chat` | morning | `chat.html` | a live stream's chat spams the obvious (Paperback) answer until it floods, then "chat. please." |
 | `ladder` | noon/evening | `reel.html` | the tier ladder, Paperback to First Edition |
 | `loot` | noon/evening | `loot.html` | answers burst out of spinning 3D pixel books, First Edition hidden |
 | `tierlist` | noon/evening | `tierlist.html` | rarity tier list on a tilted pixel board, S tier hidden |
 | `bold` | noon/evening | `bold.html` | kinetic type: "everyone said X ... almost nobody said Y" |
+| `boss` | noon/evening | `boss.html` | boss fight: a pixel book monster with an HP bar; a Paperback does 1 damage, and either it's left on 1 HP ("finish it.") or a First Edition crits it |
+| `rarer` | noon/evening | `rarer.html` | "which is rarer?": three rounds of two answers on a split screen, then the stamp; viewers keep score |
 
-A format never follows itself, and otherwise the one used least recently goes next, scaled by its weight in `formats.json` (above 1 comes back sooner, below 1 later, 0 retires it). The weekly task reads each post's numbers from `/api/ig/insights` (views, reach, likes, comments, shares, saves, by format), raises the weights of formats that do well, lowers flops, and adds a new format each week. Countdown, ladder and passage Reels get a track from Instagram's library; the edit-style ones (`loot`, `tierlist`, `bold`, `bold-today`) carry our own 150 BPM hardstyle beat in the file (shared pieces in `kit.js`). Keep every format teen-friendly and not corny, and stay away from diving or depth imagery: it reads like Krillion, another rare-answer game.
+The formats used in the last few picks of a slot sit out (half the slot's pool, and never twice in a day), then a repeatable weighted draw picks among the rest, leaning toward the ones that have waited longest and scaled by each format's weight in `formats.json` (above 1 comes back more often, below 1 less, 0 retires it). The draw keeps the week from falling into a fixed pattern.
 
-To add a format: a page in `social/` that exposes `REEL = {duration, sfx, seek(t), cover?, peak?}`, its kind in `PAGES`, an entry in `FORMATS` (slot, which prompts it can use, data and caption), and a weight in `formats.json`.
+**Looks.** Each Reel's look number is one more than the last Reel of its format (it's stored in the queue entry). Pages pick their colours, backdrop, wording and ending with `Kit.pick(list, look, salt)`, and the caption picks its wording the same way, so the next Reel of a format differs from the last in every choice. Two in three edit-style Reels end on their punchline with only `@playdeepshelf` under it, like a clip; every third ends on the Deep Shelf card (`Kit.outro`). A new format should give every visible choice at least three options. The weekly task reads each post's numbers from `/api/ig/insights` (views, reach, likes, comments, shares, saves, by format), raises the weights of formats that do well, lowers flops, and adds a new format each week. Countdown, ladder and passage Reels get a track from Instagram's library; the edit-style ones (`loot`, `tierlist`, `bold`, `bold-today`, `chat`, `boss`, `rarer`) carry our own 150 BPM hardstyle beat in the file (shared pieces in `kit.js`). Keep every format teen-friendly and not corny, and stay away from diving or depth imagery: it reads like Krillion, another rare-answer game.
+
+To add a format: a page in `social/` that exposes `REEL = {duration, sfx, seek(t), cover?, peak?}` and reads `D.look` for its looks, its kind in `PAGES`, an entry in `FORMATS` (slot, which prompts it can use, data and caption, each taking the look), and a weight in `formats.json`. Check it with `node social/render-posts.js <out> sample <format> <date> --look=N` for a few values of N.
 
 ## How a Reel is made
 

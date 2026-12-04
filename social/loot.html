@@ -34,9 +34,15 @@
 <div id="flash"></div>
 <div id="stage"></div>
 <script src="../public/scene.js"></script>
+<script src="kit.js"></script>
 <script>
-// Data arrives as JSON in the URL hash: { kind: "loot", q, picks: [paperback, library, hardcover, signed], seed }.
+// Data arrives as JSON in the URL hash: { kind: "loot", q, picks: [paperback, library, hardcover, signed], look, seed }.
 const D = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+// this Reel's look (see Kit.pick): backdrop colour, the rays, the wording, and how it ends
+const LOOK = D.look ?? D.seed ?? 0, OUTRO = Kit.outro(LOOK), PAL = Kit.pick(Kit.PALETTES, LOOK);
+const SPOKES = Kit.pick([10, 6, 14, 8], LOOK, 1), TURN = Kit.pick([1, -1], LOOK, 1);
+const SUB = Kit.pick(["rarest answer wins", "five drops. one's rare.", "open it.", "what's inside?", "loot incoming"], LOOK, 2);
+const ASK = Kit.pick(["name one.", "your turn.", "what's in it?", "i'll wait.", "go on then."], LOOK, 3);
 const SITE = "deepshelf.io";
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const $ = (id) => document.getElementById(id);
@@ -50,8 +56,9 @@ const BPM = 150, B = 60 / BPM;              // one beat = 0.4 s
 const at = (beat) => beat * B;
 const DROP = 10;                            // the drop: 4.0 s
 const REVEAL = [10, 12, 14, 16, 18];        // Paperback ... First Edition
-const NAME1 = 20, END = 24, LAST = 30;      // "name one.", the end card, the final hit
-const DURATION = at(LAST) + 1.0;
+const NAME1 = 20, END = 24;                 // "name one.", then the end card (or, for most looks, it just holds)
+const LAST = OUTRO === "card" ? 30 : 24;    // the final hit
+const DURATION = at(LAST) + (OUTRO === "card" ? 1.0 : 0.6);
 
 // Our own beat, used only with --beat (the posted videos are silent; a trending sound goes on in the app).
 const SFX = [];
@@ -72,7 +79,7 @@ const TIERS = [
   { name: "SIGNED COPY", glow: "#ee6b62", spine: "#8a2a25", cover: "#c8423b", t: 1.7 },
   { name: "FIRST EDITION", glow: "#f2c14e", spine: "#24143f", cover: "#3a2363", t: 2.0 },
 ];
-const MYSTERY = { glow: "#b98cff", spine: "#24143f", cover: "#3a2363", t: 2.0 };
+const MYSTERY = { glow: PAL.hi, spine: "#24143f", cover: "#3a2363", t: 2.0 };
 // a tier icon's SVG (12 x 14, cover in the top-left 10 x 12) read back into a grid of colours
 function coverOf(svg) {
   const g = Array.from({ length: 12 }, () => Array(10).fill(null));
@@ -90,7 +97,7 @@ TIERS.forEach((tr, k) => { tr.grid = coverOf(Scene.icon(k)); });
     "kQqqyyqqqk", "kQqqqqqqqk", "kQqqyyqqqk", "kQqqqqqqqk", "kkkkkkkkkk"].map((r) => [...r].map((ch) => P[ch]));
 }
 [...TIERS, MYSTERY].forEach((b) => { b.glowC = hex(b.glow); b.spineC = hex(b.spine); b.coverC = hex(b.cover); });
-const INK = hex("#120e1f"), PAGE = hex("#efe6d2"), PAGE2 = hex("#d8cfb8"), GOLD = hex("#f2c14e");
+const INK = hex("#120e1f"), BACK = hex(PAL.ink), PAGE = hex("#efe6d2"), PAGE2 = hex("#d8cfb8"), GOLD = hex("#f2c14e");
 
 // ---------- the scene: rays behind, one book raycast per pixel, an ink outline, then sparks ----------
 const CW = 228, CH = 396, ctx = $("v").getContext("2d"), img = ctx.createImageData(CW, CH), px = img.data;
@@ -182,10 +189,10 @@ const L = [0, 0, 0], O = [0, 0, 0];
 function draw(t) {
   const P = pose(t), book = P.book, M = rot(P.yaw, P.pitch, P.roll);
   const hw = 5, hh = 6, ht = book.t;
-  const end = t >= at(END);
+  const end = OUTRO === "card" && t >= at(END);
   // the rays: tier-coloured spokes turning behind the book, flaring on each reveal
   const flare = P.k < 0 ? 0.15 + 0.55 * clamp(t / at(DROP)) ** 2 : Math.max(0.55, 1.6 * Math.exp(-P.since * 3)) + (P.k === 4 ? 0.35 : 0);
-  const spin = t * (P.k === 4 ? 0.9 : 0.5), spokes = P.k === 4 ? 14 : 10, gc = book.glowC;
+  const spin = TURN * t * (P.k === 4 ? 0.9 : 0.5), spokes = P.k === 4 ? SPOKES + 4 : SPOKES, gc = book.glowC;
   // the camera's origin in the book's local space (R^T times -c) does not change per pixel
   const c = [P.sx, P.sy, P.z];
   for (let i = 0; i < 3; i++) O[i] = -(M[i] * c[0] + M[3 + i] * c[1] + M[6 + i] * c[2]);
@@ -219,9 +226,9 @@ function draw(t) {
       const core = Math.exp(-r / 34) * flare * 0.8;
       const g = clamp(ray * 0.75 + core) * (end ? 0.5 : 1);
       const base = 0.07 + 0.05 * Math.exp(-r / 160);
-      px[i] = clamp(INK[0] + gc[0] * g + 40 * base, 0, 255);
-      px[i + 1] = clamp(INK[1] + gc[1] * g + 30 * base, 0, 255);
-      px[i + 2] = clamp(INK[2] + gc[2] * g + 60 * base, 0, 255);
+      px[i] = clamp(BACK[0] + gc[0] * g + 40 * base, 0, 255);
+      px[i + 1] = clamp(BACK[1] + gc[1] * g + 30 * base, 0, 255);
+      px[i + 2] = clamp(BACK[2] + gc[2] * g + 60 * base, 0, 255);
       px[i + 3] = 255;
     }
   }
@@ -248,7 +255,7 @@ function draw(t) {
   const hit = REVEAL.some((b) => t >= at(b) && t < at(b) + 0.35) || (t >= at(LAST) && t < at(LAST) + 0.35);
   const sinceHit = Math.min(...[...REVEAL, LAST].map((b) => (t >= at(b) ? t - at(b) : 9)));
   $("flash").style.opacity = hit ? (0.85 * Math.exp(-sinceHit * 9)).toFixed(3) : 0; // no flash on frame 0, which apps use as the thumbnail
-  $("v").style.filter = end ? `brightness(${(1 - 0.5 * clamp((t - at(END)) / 0.25)).toFixed(2)})` : "none";
+  $("v").style.filter = end && OUTRO === "card" ? `brightness(${(1 - 0.5 * clamp((t - at(END)) / 0.25)).toFixed(2)})` : "none";
 }
 
 // ---------- the words ----------
@@ -259,18 +266,13 @@ const picks = [...D.picks, "???"];
 $("stage").innerHTML = `
   <div class="t" id="q" style="top:250px;font-size:${qSize}px">${esc(q)}</div>
   <div id="slots">${[0, 1, 2, 3, 4].map((k) => `<span id="slot${k}">${Scene.icon("miss")}</span>`).join("")}</div>
-  <div class="t lo" id="sub" style="top:1230px">rarest answer wins</div>
+  <div class="t lo" id="sub" style="top:1230px">${esc(SUB)}</div>
   ${[3, 2, 1].map((n) => `<div class="t num" id="cd${n}" style="top:735px">${n}</div>`).join("")}
   ${picks.map((p, k) => `
     <div class="t" id="tag${k}" style="top:1200px"><span class="tag" style="background:${TIERS[k].glow}">${TIERS[k].name}</span></div>
     <div class="t" id="ans${k}" style="top:1300px;font-size:${fit(p)}px;${k === 4 ? "color:var(--gold)" : ""}">${esc(p)}</div>`).join("")}
-  <div class="t lo" id="name1" style="top:1450px;font-size:92px;color:var(--white)">name one.</div>
-  <div class="t" id="end" style="top:600px">
-    <div style="font-size:150px;color:var(--gold);text-shadow:8px 8px 0 var(--ink),16px 16px 0 rgba(0,0,0,.5)">Deep Shelf</div>
-    <div class="lo" style="margin:40px 0 60px">a new shelf of prompts every day</div>
-    <div class="box" style="font-size:96px">${SITE}</div>
-    <div class="lo" style="margin-top:56px">free. no app. no sign-up.</div>
-  </div>`;
+  <div class="t lo" id="name1" style="top:1450px;font-size:92px;color:var(--white)">${esc(ASK)}</div>
+  ${OUTRO === "card" ? `<div class="t" id="end" style="top:600px">${Kit.card("a new shelf of prompts every day")}</div>` : ""}`; // no handle: the answers fill the bottom
 function slam(el, t, from, until, big = 2) {
   const a = at(from), b = at(until);
   if (t < a || t >= b) { el.style.opacity = 0; return; }
@@ -282,19 +284,20 @@ function slam(el, t, from, until, big = 2) {
   el.style.filter = sp ? `drop-shadow(${sp}px 0 0 rgba(224,82,63,.8)) drop-shadow(${-sp}px 0 0 rgba(79,214,224,.8))` : "none";
 }
 function seekWords(t) {
-  slam($("q"), t, -0.4, END, 1.8); // already landed on frame 0, which apps use as the thumbnail
+  const hold = OUTRO === "card" ? END : LAST + 4; // without the card, everything stays up to the last frame
+  slam($("q"), t, -0.4, hold, 1.8); // already landed on frame 0, which apps use as the thumbnail
   slam($("sub"), t, 1, 7, 1.4);
   [3, 2, 1].forEach((n, i) => slam($("cd" + n), t, 7 + i, 8 + i, 2.2));
   picks.forEach((p, k) => {
-    const until = k === 4 ? END : REVEAL[k + 1];
+    const until = k === 4 ? hold : REVEAL[k + 1];
     slam($("tag" + k), t, REVEAL[k], until, 1.6);
     slam($("ans" + k), t, REVEAL[k] + 0.25, until, 2.0);
   });
-  slam($("name1"), t, NAME1, END, 1.5);
-  slam($("end"), t, END, LAST + 4, 1.4);
+  slam($("name1"), t, NAME1, hold, 1.5);
+  if (OUTRO === "card") slam($("end"), t, END, LAST + 4, 1.4);
   // the row of five slots fills in as the books come out, like a finished shelf in the game
   const slots = $("slots");
-  slots.style.opacity = t >= at(1) ? 1 : 0;
+  slots.style.opacity = t >= at(1) && t < at(hold) ? 1 : 0;
   for (let k = 0; k < 5; k++) {
     const el = $("slot" + k), got = t >= at(REVEAL[k]);
     if ((el.dataset.got === "1") !== got) { el.innerHTML = Scene.icon(got ? k : "miss"); el.dataset.got = got ? "1" : "0"; }

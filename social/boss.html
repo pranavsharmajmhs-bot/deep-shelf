@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
+<style>
+  /* "Boss fight": an edit-style Reel (1080 x 1920). A pixel book monster with an HP bar; each of
+     yesterday's answers is an attack, and the rarer the answer the harder it hits (a Paperback
+     does 1 damage). Either the boss is left on 1 HP and the viewer is told to finish it with a
+     First Edition, or the First Edition lands a critical hit and the boss blows apart into pages.
+     Drop at 4.0 s on a 150 BPM grid. Words sit between y 240 and 1520. */
+  :root{--ink:#120e1f;--gold:#f2c14e;--white:#fbf6e9;--paper:#f3e7c9;--paper-3:#c9b383}
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{width:1080px;height:1920px;overflow:hidden;background:var(--ink);color:var(--white);font:400 48px/1.2 "Jersey 10",monospace;-webkit-font-smoothing:none;font-variant-ligatures:none;position:relative}
+  canvas{position:absolute;left:0;top:0;width:1080px;height:1920px;image-rendering:pixelated}
+  #flash{position:absolute;inset:0;background:#fff6dc;opacity:0}
+  .t{position:absolute;left:40px;right:40px;text-align:center;font-family:"Pixelify Sans",monospace;font-weight:700;line-height:1.02;opacity:0;
+    text-shadow:6px 6px 0 var(--ink),12px 12px 0 rgba(0,0,0,.45)}
+  .lo{font-family:"Jersey 10",monospace;font-weight:400}
+  #hp{position:absolute;left:70px;right:70px;top:430px;opacity:0}
+  #hp .row{display:flex;justify-content:space-between;align-items:flex-end;font-family:"Jersey 10",monospace;font-size:58px;line-height:1;text-shadow:4px 4px 0 var(--ink);margin-bottom:12px}
+  #hp .bar{position:relative;height:46px;background:#2a2238;box-shadow:0 0 0 6px var(--ink),10px 12px 0 rgba(0,0,0,.5)}
+  #hp .bar div{position:absolute;left:0;top:0;bottom:0}
+  #ghost{background:#fbf6e9}
+  #fill{background:#e0523f;box-shadow:inset 0 -8px 0 rgba(0,0,0,.25),inset 0 6px 0 rgba(255,255,255,.25)}
+  #dlg{position:absolute;left:60px;right:60px;top:1250px;height:210px;background:var(--paper);color:var(--ink);padding:26px 40px;font-family:"Jersey 10",monospace;font-size:68px;line-height:1.0;opacity:0;
+    box-shadow:0 0 0 8px var(--ink),inset 0 -8px 0 var(--paper-3),inset 8px 8px 0 #fff8e2,14px 18px 0 0 rgba(0,0,0,.55)}
+  #dlg .arrow{position:absolute;right:34px;bottom:22px;width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:20px solid var(--ink)}
+  .dmg{position:absolute;left:0;right:0;text-align:center;font-family:"Pixelify Sans",monospace;font-weight:700;opacity:0;line-height:1}
+  .tag{display:inline-block;font-family:"Jersey 10",monospace;font-weight:400;font-size:54px;color:var(--ink);padding:4px 24px 8px;text-shadow:none;box-shadow:0 0 0 6px var(--ink),8px 10px 0 0 rgba(0,0,0,.5)}
+</style>
+</head>
+<body>
+<canvas id="bg" width="216" height="384"></canvas>
+<canvas id="fx" width="90" height="160"></canvas>
+<div id="flash"></div>
+<div id="stage"></div>
+<script src="kit.js"></script>
+<script>
+// Data arrives as JSON in the URL hash:
+//   { kind: "boss", q, picks: [paperback, library, hardcover, signed, firstEdition], look, seed }
+const D = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+const { clamp, outCubic, outBack, esc, slam, pick } = Kit;
+const $ = (id) => document.getElementById(id);
+const h3 = Kit.makeHash(D.seed);
+const LOOK = D.look ?? D.seed ?? 0, OUTRO = Kit.outro(LOOK);
+const FINISH = LOOK % 2 === 1;             // odd looks: the First Edition lands; even: the boss is left on 1 HP for the comments
+
+// ---------- the beat ----------
+const DROP = 10, ATK = [10, 12, 14, 16], FIN = 18, BIG = FINISH ? 20 : 19, END = 22, LAST = OUTRO === "card" ? 28 : 24;
+const g = Kit.grid(DROP, LAST, [FIN]);
+const at = g.at, DURATION = at(LAST) + (OUTRO === "card" ? 1.0 : 0.6);
+
+// ---------- this Reel's look ----------
+const PAL = pick(Kit.PALETTES, LOOK, 3);
+const BOSSES = [{ c: "#c8423b", hue: "cherry" }, { c: "#3f6fb5", hue: "cobalt" }, { c: "#3f9a5b", hue: "moss" }, { c: "#e08a2e", hue: "ember" }, { c: "#8a5cc8", hue: "grape" }];
+let bi = (LOOK | 0) % BOSSES.length; if (BOSSES[bi].hue === PAL.name) bi = (bi + 2) % BOSSES.length; // never the backdrop's own colour
+const BOSS = BOSSES[bi];
+const NAME = pick(["the overdue fine", "book mimic", "the spoiler", "shelf goblin", "the final chapter", "the group project"], LOOK);
+const INTRO = pick(["boss fight.", "a boss blocks the shelf.", "final boss. no pressure."], LOOK, 1);
+const RULE = pick(["only rare answers hurt it.", "common answers barely tickle.", "go rare or go home."], LOOK, 2);
+const ASK = FINISH ? pick(["gg.", "too easy.", "clean."], LOOK, 1) : pick(["finish it.", "1 hp. your move.", "end it."], LOOK, 1);
+
+// ---------- the fight ----------
+const TIERS = [
+  { name: "paperback", c: "#e08a2e", dmg: 1 },
+  { name: "library copy", c: "#3f9a5b", dmg: 98 },
+  { name: "hardcover", c: "#3f6fb5", dmg: 900 },
+  { name: "signed copy", c: "#c8423b", dmg: 8999 },
+  { name: "first edition", c: "#f2c14e", dmg: 9999 },
+];
+const MAXHP = 9999;
+const hpAt = (t) => { let hp = MAXHP; ATK.forEach((b, k) => { if (t >= at(b + 0.5)) hp -= TIERS[k].dmg; }); if (FINISH && t >= at(FIN + 0.5)) hp = 0; return hp; };
+const hitTimes = [...ATK, ...(FINISH ? [FIN] : [])].map((b) => at(b + 0.5));
+const sinceHit = (t) => Math.min(...hitTimes.map((h) => (t >= h ? t - h : 9)));
+
+// ---------- the words ----------
+const q = D.q.replace(/\.$/, "").toLowerCase();
+const qSize = q.length < 24 ? 80 : q.length < 36 ? 68 : 58;
+const LINES = [ // [from beat, text] in the dialogue box
+  [-1.5, INTRO], [4, RULE], [8, "ready?"],
+  ...ATK.map((b, k) => [b, `you used ${D.picks[k]}.`]),
+  ...(FINISH ? [[FIN, `you used ${D.picks[4]}!`], [FIN + 1, "critical hit."], [BIG, `${NAME} is done.`]]
+             : [[FIN, `${NAME} has 1 hp left.`]]),
+];
+$("stage").innerHTML = `
+  <div class="t" id="q" style="top:250px;font-size:${qSize}px">${esc(q)}</div>
+  <div id="hp"><div class="row"><span>${esc(NAME)}</span><span id="hpn"></span></div><div class="bar"><div id="ghost"></div><div id="fill"></div></div></div>
+  <div id="dlg"><div id="dt"></div><div class="arrow" id="arrow"></div></div>
+  ${TIERS.map((tr, k) => `<div class="dmg" id="dmg${k}" style="top:600px">
+    <div style="font-size:${k === 4 ? 190 : 150}px;color:${k === 4 ? "var(--gold)" : "var(--white)"};text-shadow:8px 8px 0 var(--ink),16px 16px 0 rgba(0,0,0,.5)">${k === 4 ? "crit" : "-" + tr.dmg.toLocaleString("en-US")}</div>
+    <div style="margin-top:18px"><span class="tag" style="background:${tr.c}">${tr.name}${k === 0 ? ". lol." : ""}</span></div></div>`).join("")}
+  <div class="t" id="fight" style="top:760px;font-size:200px;color:var(--gold)">fight.</div>
+  ${FINISH ? `<div class="t" id="big" style="top:740px;font-size:${ASK.length > 10 ? 130 : 190}px;color:var(--gold)">${esc(ASK)}</div>`
+    : `<div class="t" id="big" style="top:1236px;font-size:${ASK.length > 10 ? 120 : 160}px">${esc(ASK)}</div>
+       <div class="t lo" id="sub" style="top:1392px;font-size:66px;color:var(--gold)">name a first edition.</div>`}
+  ${OUTRO === "card" ? `<div class="t" id="end" style="top:620px">${Kit.card("a new boss every day")}</div>` : Kit.handle()}`;
+
+// ---------- the backdrop: a night sky over a stone floor (still, so it costs almost nothing to encode) ----------
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const bctx = $("bg").getContext("2d");
+(function drawBackdrop() {
+  const W = 216, H = 384, img = bctx.createImageData(W, H), px = img.data, ink = hex(PAL.ink), field = hex(PAL.field), hi = hex(PAL.hi);
+  const FLOOR = 236; // the boss stands at y 1176 on screen
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4; let c;
+    if (y < FLOOR) { // four flat bands of sky, lighter toward the horizon
+      const band = Math.min(3, Math.floor((y / FLOOR) ** 1.6 * 4)), k = [0, 0.18, 0.36, 0.55][band];
+      c = ink.map((v, j) => v + (field[j] - v) * k);
+      if (h3(x, y, 1) > 0.993 && y < FLOOR - 40) c = hi.map((v) => v * 0.8); // stars
+    } else { // stone tiles: rows that get taller toward us
+      const d = (y - FLOOR) / (H - FLOOR), row = Math.floor(Math.sqrt(d) * 9), off = row % 2 ? 9 : 0;
+      const yEdge = Math.abs(Math.sqrt(d) * 9 - Math.round(Math.sqrt(d) * 9)) < 0.06, xEdge = (x + off) % 18 === 0;
+      c = field.map((v, j) => v * 0.5 + ink[j] * 0.5);
+      if (yEdge || xEdge) c = ink;
+    }
+    px[i] = c[0]; px[i + 1] = c[1]; px[i + 2] = c[2]; px[i + 3] = 255;
+  }
+  bctx.putImageData(img, 0, 0);
+})();
+
+// ---------- the boss: a book with teeth, drawn on a 90 x 160 canvas (12 screen pixels each) ----------
+const fx = $("fx").getContext("2d"), FW = 90, FH = 160, CX = 45, BASE = 98;
+const COVER = hex(BOSS.c), DARK = COVER.map((v) => v * 0.55), LIGHT = COVER.map((v) => Math.min(255, v * 1.3 + 20));
+const INK = hex("#120e1f"), PAGE = hex("#efe6d2"), PAGE2 = hex("#d8cfb8"), GOLD = hex("#f2c14e"), MOUTH = hex("#3a0b14"), TOOTH = hex("#fbf6e9"), RIB = hex("#e0523f"), EYE = hex("#ffe66b");
+const buf = new Uint8ClampedArray(FW * FH * 4), mask = new Uint8Array(FW * FH);
+function put(x, y, c) { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= FW || y >= FH) return; const i = (y * FW + x) * 4; buf[i] = c[0]; buf[i + 1] = c[1]; buf[i + 2] = c[2]; buf[i + 3] = 255; mask[y * FW + x] = 1; }
+function rect(x0, y0, w, h, c) { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) put(x, y, c); }
+function drawBoss(t, cx, base, gap, look) {
+  // lower jaw: pages over the back cover
+  rect(cx - 24, base - 12, 48, 7, PAGE); for (let y = base - 11; y < base - 5; y += 2) rect(cx - 24, y, 48, 1, PAGE2);
+  rect(cx - 25, base - 5, 50, 5, COVER); rect(cx - 25, base - 1, 50, 1, DARK); rect(cx - 26, base - 12, 3, 12, DARK);
+  // the mouth, with teeth on both jaws
+  const top = base - 12 - gap;
+  if (gap > 0) {
+    rect(cx - 22, top, 44, gap, MOUTH);
+    for (let x = cx - 21; x < cx + 20; x += 6) { rect(x, top, 3, 1, TOOTH); if (gap > 2) put(x + 1, top + 1, TOOTH); }
+    for (let x = cx - 18; x < cx + 20; x += 6) { rect(x, base - 13, 3, 1, TOOTH); if (gap > 2) put(x + 1, base - 14, TOOTH); }
+  }
+  // the tongue: the book's ribbon, wagging out over the lower jaw
+  const wag = Math.round(Math.sin(t * 7) * 1.5);
+  if (gap > 1) { rect(cx + 7 + wag, top + 1, 4, gap + 9, RIB); put(cx + 7 + wag, top + gap + 10, RIB); put(cx + 10 + wag, top + gap + 10, RIB); }
+  // upper jaw: pages under the front cover
+  rect(cx - 24, top - 6, 48, 6, PAGE); for (let y = top - 5; y < top; y += 2) rect(cx - 24, y, 48, 1, PAGE2);
+  const ct = top - 20;
+  rect(cx - 26, ct, 52, 14, COVER); rect(cx - 26, ct, 52, 1, LIGHT); rect(cx - 26, ct + 13, 52, 1, DARK); rect(cx - 26, ct, 3, 14, DARK);
+  [[cx - 26, ct], [cx + 23, ct]].forEach(([x, y]) => { rect(x, y, 3, 3, GOLD); }); // gilt corners
+  // eyes, glaring, with brows that slant in
+  const blink = (Math.floor(t / 0.4) % 9 === 4 && (t % 0.4) < 0.12);
+  [[cx - 14, 1], [cx + 6, -1]].forEach(([ex, s]) => {
+    if (blink) { rect(ex, ct + 7, 8, 1, INK); return; }
+    rect(ex, ct + 5, 8, 5, EYE); rect(ex + (s > 0 ? 4 : 2), ct + 6, 2, 3, INK);
+    for (let i = 0; i < 6; i++) put(ex + (s > 0 ? i + 1 : 6 - i), ct + 2 + Math.floor(i / 2), INK);
+  });
+}
+const parts = (() => { // when it breaks: pages and bits of cover thrown out
+  const a = [];
+  for (let i = 0; i < 90; i++) {
+    const ang = -Math.PI * h3(i, 1, 1), sp = 30 + h3(i, 2, 2) * 70;
+    a.push({ vx: Math.cos(ang) * sp * (h3(i, 5, 5) < 0.5 ? 1 : -1), vy: Math.sin(ang) * sp - 10, x: (h3(i, 3, 3) - 0.5) * 48, y: -h3(i, 4, 4) * 36, c: i % 3 ? PAGE : COVER, s: h3(i, 6, 6) < 0.3 ? 2 : 1 });
+  }
+  return a;
+})();
+function drawFx(t) {
+  buf.fill(0); mask.fill(0);
+  const hit = sinceHit(t), dead = FINISH && t >= at(FIN + 0.5) + 0.3;
+  // pre-drop it breathes with the kick; after, it bobs a pixel on each beat and recoils when hit
+  const bob = Math.floor(t / 0.4) % 2, recoil = hit < 0.25 ? Math.round((1 - hit / 0.25) * 3) : 0;
+  const shake = hit < 0.3 ? Math.round((h3(Math.floor(t * 30), 7, 7) - 0.5) * 4) : 0;
+  let gap = g.inDrop(t) ? 3 + Math.round(4 * Math.exp(-g.kickPhase(t) * 8)) : 2 + Math.round(3 * Math.abs(Math.sin(t * Math.PI / 0.8)));
+  if (hit < 0.3) gap = 0; // it clamps shut when hit
+  if (!FINISH && t >= at(FIN)) gap = Math.floor(t * 10) % 2 ? 9 : 3; // left on 1 HP, it laughs
+  if (!dead) drawBoss(t, CX + shake, BASE + bob - recoil, gap, LOOK);
+  // flash white when hit
+  if (hit < 0.08 || (FINISH && t >= at(FIN + 0.5) && !dead && Math.floor(t * 20) % 2 === 0)) for (let i = 0; i < FW * FH; i++) if (mask[i]) { buf[i * 4] = 255; buf[i * 4 + 1] = 246; buf[i * 4 + 2] = 220; }
+  // an ink outline, like the game's sprites
+  for (let y = 1; y < FH - 1; y++) for (let x = 1; x < FW - 1; x++) {
+    const m = y * FW + x; if (mask[m]) continue;
+    if (mask[m - 1] || mask[m + 1] || mask[m - FW] || mask[m + FW]) { const i = m * 4; buf[i] = INK[0]; buf[i + 1] = INK[1]; buf[i + 2] = INK[2]; buf[i + 3] = 255; }
+  }
+  if (dead) { const u = t - (at(FIN + 0.5) + 0.3); for (const p of parts) { const x = CX + p.x + p.vx * u, y = BASE - 18 + p.y + p.vy * u + 60 * u * u; for (let a = 0; a < p.s; a++) for (let b = 0; b < p.s; b++) { const X = Math.round(x) + a, Y = Math.round(y) + b; if (X < 0 || Y < 0 || X >= FW || Y >= FH) continue; const i = (Y * FW + X) * 4; buf[i] = p.c[0]; buf[i + 1] = p.c[1]; buf[i + 2] = p.c[2]; buf[i + 3] = 255; } } }
+  // its shadow on the floor
+  if (!dead) for (let x = -20; x <= 20; x++) { const y = BASE + 2, i = (y * FW + CX + x) * 4; if (!buf[i + 3]) { buf[i] = 0; buf[i + 1] = 0; buf[i + 2] = 0; buf[i + 3] = 90; } }
+  fx.putImageData(new ImageData(buf, FW, FH), 0, 0);
+  // the whole scene shakes on a hit, by whole pixels
+  const s = hit < 0.25 ? 12 * Math.round((h3(Math.floor(t * 30), 8, 8) - 0.5) * 3) : 0;
+  $("bg").style.transform = $("fx").style.transform = `translate(${s}px,${-s}px)`;
+}
+
+// ---------- the words, on the beat ----------
+function seekWords(t) {
+  const end = t >= at(END);
+  slam($("q"), t, g, -0.4, END, 1.6);
+  // the HP bar: fills during the build, then drops on each hit with a white trail
+  const hpEl = $("hp"); hpEl.style.opacity = t >= at(1) && !end ? 1 : 0;
+  const fillUp = clamp((t - at(2)) / at(4)), hp = hpAt(t);
+  const shown = t < at(DROP) ? Math.round(MAXHP * fillUp) : hp;
+  const ghostHp = (() => { const lag = hitTimes.filter((h) => t >= h && t < h + 0.45); return lag.length ? hpAt(lag[0] - 0.01) : shown; })();
+  $("fill").style.width = (100 * shown / MAXHP).toFixed(2) + "%";
+  $("ghost").style.width = (100 * Math.max(shown, ghostHp) / MAXHP).toFixed(2) + "%";
+  $("hpn").textContent = `hp ${shown.toLocaleString("en-US")}`;
+  // the dialogue box types each line out
+  const dlg = $("dlg"); dlg.style.opacity = !end && (FINISH || t < at(BIG)) ? 1 : 0; // on 1 HP, the punchline takes the box's place
+  const line = [...LINES].reverse().find(([b]) => t >= at(b));
+  if (line) { const n = Math.ceil(line[1].length * clamp((t - at(line[0])) / 0.22)); $("dt").textContent = line[1].slice(0, n); }
+  $("arrow").style.opacity = Math.floor(t * 2.5) % 2 ? 1 : 0;
+  // damage numbers rise off the boss
+  TIERS.forEach((tr, k) => {
+    const el = $("dmg" + k), b = k < 4 ? ATK[k] + 0.5 : FIN + 0.5, a = at(b), until = k < 4 ? at(b + 1.4) : at(BIG);
+    if (!(k < 4 || FINISH) || t < a || t >= until) { el.style.opacity = 0; return; }
+    const x = clamp((t - a) / 0.18);
+    el.style.opacity = 1 - clamp((t - (until - 0.08)) / 0.08);
+    el.style.transform = `translateY(${(-(t - a) * 60).toFixed(0)}px) scale(${(2.1 - 1.1 * outBack(x)).toFixed(3)})`;
+  });
+  slam($("fight"), t, g, 9, DROP, 2.2);
+  slam($("big"), t, g, BIG, OUTRO === "card" ? END : LAST + 4, 2.4);
+  if (!FINISH) slam($("sub"), t, g, BIG + 1, OUTRO === "card" ? END : LAST + 4, 1.5);
+  if (OUTRO === "card") slam($("end"), t, g, END, LAST + 4, 1.4);
+  const hits = [...hitTimes, at(BIG), at(LAST)];
+  const since = Math.min(...hits.map((h) => (t >= h ? t - h : 9)));
+  $("flash").style.opacity = since < 0.3 ? (0.55 * Math.exp(-since * 12)).toFixed(3) : 0;
+  $("bg").style.filter = end && OUTRO === "card" ? "brightness(.5)" : "none";
+  $("fx").style.opacity = end && OUTRO === "card" ? 0 : 1; // the boss leaves the card to itself
+}
+
+window.REEL = {
+  duration: DURATION,
+  cover: FINISH ? at(FIN + 1) + 0.3 : at(BIG) + 0.6, // the boss in pieces with "critical hit." typed out, or on 1 HP with "finish it."
+  sfx: g.sfx,
+  peak: 0.5,
+  seek(t) { drawFx(t); seekWords(t); return true; },
+};
+document.fonts.ready.then(() => { REEL.seek(0); document.body.dataset.ready = "1"; });
+</script>
+</body>
+</html>

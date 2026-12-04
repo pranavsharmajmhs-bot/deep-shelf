@@ -1,5 +1,6 @@
-// Shared pieces for the edit-style Reels (tierlist.html, bold.html): the 150 BPM beat grid, our
-// own hardstyle beat as sound cues, and the "slam" that brings words in on a beat.
+// Shared pieces for the edit-style Reels (loot, tierlist, bold, boss, rarer, chat): the 150 BPM beat
+// grid, our own hardstyle beat as sound cues, the "slam" that brings words in on a beat, and the
+// looks that keep two Reels of one format from matching.
 // Like every Reel page, nothing moves on its own: render-posts.js calls REEL.seek(t) per frame.
 (function () {
   const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
@@ -46,5 +47,32 @@
     return true;
   }
 
-  window.Kit = { clamp, outCubic, outBack, esc, B, makeHash, grid, slam };
+  // ---------- looks ----------
+  // Pranav (Dec 3): no two Reels should look the same or feel copy-pasted. render-posts.js gives
+  // every Reel a look number that goes up by one each time its format is used, and a page picks
+  // each of its choices (colours, backdrop, wording, ending) with pick(). Lists of different
+  // lengths make the combinations run a long time before one comes back, and the next Reel of a
+  // format always differs from the last in every choice.
+  const pick = (list, look, salt = 0) => list[((((look | 0) + salt) % list.length) + list.length) % list.length];
+  const PALETTES = [
+    { name: "grape", ink: "#120e1f", field: "#3a2363", hi: "#b98cff" },
+    { name: "teal", ink: "#061a1a", field: "#0f5a54", hi: "#5fe0c8" },
+    { name: "cherry", ink: "#1c0710", field: "#77203a", hi: "#ff7aa2" },
+    { name: "cobalt", ink: "#0a1230", field: "#21408f", hi: "#7fb0ff" },
+    { name: "moss", ink: "#0e180a", field: "#2f5d22", hi: "#a6e06a" },
+    { name: "ember", ink: "#1d0e05", field: "#8a3b12", hi: "#ffa24a" },
+    { name: "graphite", ink: "#111216", field: "#3b3f48", hi: "#d7dbe3" },
+  ];
+  // How a Reel ends: most end on their punchline with just the handle, so they play like a clip
+  // rather than an ad; every third one ends on the Deep Shelf card.
+  const outro = (look) => ((look | 0) % 3 === 0 ? "card" : "punch");
+  // The Deep Shelf card (the "card" ending) and the handle (the "punch" ending), as HTML.
+  const card = (line, ink = "#120e1f") => `
+    <div style="font-size:150px;color:#f2c14e;text-shadow:8px 8px 0 ${ink},16px 16px 0 rgba(0,0,0,.5)">Deep Shelf</div>
+    <div style="font-family:'Jersey 10',monospace;font-weight:400;font-size:66px;color:#f3e7c9;margin:40px 0 60px;text-shadow:4px 4px 0 ${ink}">${line}</div>
+    <div style="display:inline-block;background:#f3e7c9;color:${ink};padding:22px 40px;font-size:96px;text-shadow:none;box-shadow:0 0 0 8px ${ink},14px 18px 0 0 rgba(0,0,0,.55)">deepshelf.io</div>
+    <div style="font-family:'Jersey 10',monospace;font-weight:400;font-size:66px;color:#f3e7c9;margin-top:56px;text-shadow:4px 4px 0 ${ink}">free. no app. no sign-up.</div>`;
+  const handle = (ink = "#120e1f") => `<div style="position:absolute;left:0;right:0;top:1470px;text-align:center;font-family:'Jersey 10',monospace;font-size:52px;color:#fbf6e9;opacity:.85;text-shadow:4px 4px 0 ${ink}">@playdeepshelf</div>`;
+
+  window.Kit = { clamp, outCubic, outBack, esc, B, makeHash, grid, slam, pick, PALETTES, outro, card, handle };
 })();
