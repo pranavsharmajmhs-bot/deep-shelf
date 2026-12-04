@@ -142,7 +142,7 @@ const VOICES = {
   },
 };
 
-function synth(cues, seconds) {
+function synth(cues, seconds, top = 0.708) {
   const n = Math.ceil(RATE * seconds) + RATE * 2; // room for the last bell to ring out, trimmed below
   const buf = new Float32Array(n);
   for (const c of cues) {
@@ -151,17 +151,17 @@ function synth(cues, seconds) {
     else if (VOICES[c.kind]) VOICES[c.kind](buf, at, c.n);
   }
   const out = buf.subarray(0, Math.ceil(RATE * seconds));
-  // gentle limiter, then peak at -3 dBFS, then a short fade at the very end
+  // gentle limiter, then peak at `top` (-3 dBFS unless a page asks for less), then a short fade at the very end
   let peak = 0;
   for (let i = 0; i < out.length; i++) { out[i] = Math.tanh(out[i] * 1.2); peak = Math.max(peak, Math.abs(out[i])); }
-  const g = peak ? 0.708 / peak : 1, fade = Math.floor(RATE * 0.25);
+  const g = peak ? top / peak : 1, fade = Math.floor(RATE * 0.25);
   for (let i = 0; i < out.length; i++) out[i] *= g * Math.min(1, (out.length - i) / fade);
   return out;
 }
 
 // 16-bit stereo WAV (the same signal on both channels; the music is stereo anyway).
-function writeWav(file, cues, seconds) {
-  const s = synth(cues, seconds), frames = s.length;
+function writeWav(file, cues, seconds, top) {
+  const s = synth(cues, seconds, top), frames = s.length;
   const b = Buffer.alloc(44 + frames * 4);
   b.write("RIFF", 0); b.writeUInt32LE(36 + frames * 4, 4); b.write("WAVE", 8);
   b.write("fmt ", 12); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(2, 22);

@@ -305,7 +305,9 @@ function seekWords(t) {
 
 window.REEL = {
   duration: DURATION,
+  cover: at(NAME1) + 0.9, // the gold First Edition, "???" and "name one." all on screen
   sfx: SFX,
+  peak: 0.5, // the distorted beat overshoots after AAC encoding, so it peaks at -6 dBFS before it
   seek(t) { draw(t); seekWords(t); return true; },
 };
 document.fonts.ready.then(() => { REEL.seek(0); document.body.dataset.ready = "1"; });

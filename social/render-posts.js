@@ -75,7 +75,7 @@ async function shootReel(page, data, mp4, coverJpg) {
   const url = "file://" + path.join(__dirname, data.kind === "loot" ? "loot.html" : "reel.html") + "?n=" + (++shots) + "#" + encodeURIComponent(JSON.stringify(data));
   await page.goto(url);
   await page.waitForSelector("body[data-ready]");
-  const { duration, cues } = await page.evaluate(() => ({ duration: REEL.duration, cues: REEL.sfx }));
+  const { duration, cues, coverAt, top } = await page.evaluate(() => ({ duration: REEL.duration, cues: REEL.sfx, coverAt: REEL.cover, top: REEL.peak }));
   if (data.silent) cues.length = 0; // a silent track, for a video that gets its sound added by hand in the app
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "reel-"));
   const frames = Math.ceil(duration * FPS);
@@ -83,10 +83,10 @@ async function shootReel(page, data, mp4, coverJpg) {
     await page.evaluate((t) => REEL.seek(t), f / FPS);
     await page.screenshot({ path: path.join(tmp, String(f).padStart(4, "0") + ".png"), type: "png" }); // lossless frames encode about 30% smaller
   }
-  // the cover (the grid shows its middle 3:4) is the last frame, with everything on screen
-  await page.evaluate((t) => REEL.seek(t), duration - 0.02);
+  // the cover (the grid shows its middle 3:4): the last frame, with everything on screen, unless the page names a better moment
+  await page.evaluate((t) => REEL.seek(t), coverAt ?? duration - 0.02);
   await page.screenshot({ path: coverJpg, type: "jpeg", quality: 92 });
-  sfx.writeWav(path.join(tmp, "sfx.wav"), cues, frames / FPS);
+  sfx.writeWav(path.join(tmp, "sfx.wav"), cues, frames / FPS, top);
   execFileSync("ffmpeg", ["-v", "error", "-y", "-framerate", String(FPS), "-i", path.join(tmp, "%04d.png"), "-i", path.join(tmp, "sfx.wav"),
     "-c:v", "libx264", "-preset", "medium", "-crf", "23", "-tune", "animation", "-pix_fmt", "yuv420p", "-profile:v", "high",
     "-g", String(FPS * 2), "-bf", "2", "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
@@ -103,6 +103,7 @@ const SLOTS = {
   prompt: (iso) => ({ at: at(iso, 13), until: at(iso, 23) }),
   passage: (iso) => ({ at: at(iso, 17), until: at(addDays(iso, 1), 12) }),
   answers: (iso) => ({ at: at(iso, 22), until: at(addDays(iso, 1), 12) }),
+  loot: (iso) => ({ at: at(iso, 17), until: at(iso, 23) }),
 };
 const QUEUE = path.join(ROOT, "api/_lib/ig-queue.json");
 const IG_DIR = path.join(ROOT, "public/ig");
@@ -113,8 +114,8 @@ async function main() {
   const queue = args.includes("--queue");
   const beat = args.includes("--beat");
   const [out, mode, from] = args.filter((a) => a !== "--queue" && a !== "--beat");
-  if (!out || !["starter", "week", "loot"].includes(mode) || (mode !== "starter" && !/^\d{4}-\d{2}-\d{2}$/.test(from || "")) || (mode === "loot" && queue)) {
-    console.error("usage: node social/render-posts.js <out-dir> starter | week YYYY-MM-DD [--queue] | loot YYYY-MM-DD [--beat]");
+  if (!out || !["starter", "week", "loot"].includes(mode) || (mode !== "starter" && !/^\d{4}-\d{2}-\d{2}$/.test(from || ""))) {
+    console.error("usage: node social/render-posts.js <out-dir> starter | week YYYY-MM-DD [--queue] | loot YYYY-MM-DD [--beat | --queue]");
     process.exit(1);
   }
   fs.mkdirSync(out, { recursive: true });
@@ -141,9 +142,9 @@ async function main() {
       `Every day there are 5 prompts, like "Name a monster from Greek myth." You get 20 seconds each. Any right answer counts, but the rarer it is, the better the copy you earn, from Paperback all the way to First Edition.`, ``,
       `Free, no app, no sign-up. Link in bio.`, ``, TAGS] });
   } else if (mode === "loot") {
-    // The edit-style "loot drop" (social/loot.html) for one day. Pranav posts these himself on
-    // Instagram, TikTok and YouTube, adding a trending sound in each app, so they're silent unless
-    // --beat asks for our own hardstyle beat. The prompt is yesterday's (so nothing spoils a live
+    // The edit-style "loot drop" (social/loot.html) for one day. The copies Pranav posts by hand
+    // (adding a trending sound in each app) are silent; --beat puts our own hardstyle beat in the
+    // file, and --queue (which implies --beat) also queues it for Instagram at noon New York time. The prompt is yesterday's (so nothing spoils a live
     // shelf): the most-answered one that isn't in today's answers Reel, with all five tiers filled.
     const y = addDays(from, -1), d = BY_DATE.get(y);
     if (!d) throw new Error("no puzzle written for " + y);
@@ -151,11 +152,12 @@ async function main() {
     const p = d.prompts.filter((p, i) => i !== skip && full(p)).sort((a, b) => b.a.length - a.a.length)[0];
     if (!p) throw new Error("no prompt with all five tiers on " + y);
     const picks = [0, 1, 2, 3].map((t) => p.a.find((e) => e[0] === t)[1]);
-    md.push(`# Deep Shelf loot drop: ${weekday(from)}`, ``, beat ? `Our own hardstyle beat is in the file.`
+    const withBeat = beat || queue;
+    md.push(`# Deep Shelf loot drop: ${weekday(from)}`, ``, withBeat ? `Our own hardstyle beat is in the file.`
       : `Silent, so you can add a trending sound in the app. The cuts are on a 150 BPM grid (hardstyle's tempo): start the sound so its drop hits at 0:04, when the first book bursts out.`, ``,
       `The hidden First Edition answers (for replying to comments): ${p.a.filter((e) => e[0] === 4).slice(0, 6).map((e) => e[1]).join(", ")}.`, ``);
-    posts.push({ id: `${from}-loot${beat ? "-beat" : ""}`, title: `${weekday(from)}: loot drop`, reel: true,
-      data: { kind: "loot", seed: numberOf(from), q: p.q, picks, silent: !beat }, caption: [
+    posts.push({ id: `${from}-loot`, title: `${weekday(from)}: loot drop`, reel: true, ...SLOTS.loot(from),
+      data: { kind: "loot", seed: numberOf(from), q: p.q, picks, silent: !withBeat }, caption: [
       `${lowerFirst(p.q)}. the last one's a first edition. name one 👇`, ``,
       `a new shelf every day at ${SITE}`, ``, `#deepshelf #booktok #bookstagram #booktrivia`] });
   } else {

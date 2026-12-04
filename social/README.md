@@ -22,10 +22,10 @@ Write the output somewhere outside the repo; those files are for review.
 ## Loot drop (posted by hand)
 
 ```
-node social/render-posts.js <out-dir> loot 2026-12-04 [--beat]
+node social/render-posts.js <out-dir> loot 2026-12-04 [--beat | --queue]
 ```
 
-`loot.html` is an edit-style short for Instagram, TikTok and YouTube: yesterday's most-answered prompt (never the one in that day's answers Reel), with one answer per tier bursting out of a spinning 3D pixel book on each beat, from a Paperback up to a First Edition whose answer stays hidden ("name one."). These aren't queued: Pranav posts them himself and adds a trending sound in each app, so the file is silent. The cuts sit on a 150 BPM grid, hardstyle's tempo, with the drop at 0:04. `--beat` puts our own synthesized hardstyle beat (`sfx.js`) in the file instead, as a preview. Stay away from diving or depth imagery: it reads like Krillion, another rare-answer game.
+`loot.html` is an edit-style short for Instagram, TikTok and YouTube: yesterday's most-answered prompt (never the one in that day's answers Reel), with one answer per tier bursting out of a spinning 3D pixel book on each beat, from a Paperback up to a First Edition whose answer stays hidden ("name one."). The copies Pranav posts by hand get a trending sound in each app, so they're silent. `--queue` renders one with our own beat and queues it for Instagram at 17 UTC (noon in New York); the first went up Dec 4. The cuts sit on a 150 BPM grid, hardstyle's tempo, with the drop at 0:04. `--beat` puts our own synthesized hardstyle beat (`sfx.js`) in the file without queueing it. Stay away from diving or depth imagery: it reads like Krillion, another rare-answer game.
 
 ## Music
 
