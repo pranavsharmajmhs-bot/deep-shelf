@@ -52,7 +52,7 @@ Puzzles are written ahead, one day per date, in `api/_lib/puzzles.json`. A sched
 
 1. `npm run puzzles` to see the last written date and the recent prompts.
 2. Write the new days in a scratch JSON file and run `node scripts/add-days.js that-file.json`. It dates them and formats the file.
-3. To add answers to days already written, run `node scripts/add-answers.js more.json` (the guide explains the format).
+3. To add answers to days already written, run `node scripts/add-answers.js more.json` (the guide explains the format). Every prompt should have as many verified answers as its category allows (about 1,000 for open categories), including foreign and original-language names typed in English letters.
 4. `npm test`, then push to `main`.
 
 Vercel runs `npm test` as the build step, so a broken puzzle file can't go live: the deploy fails and yesterday's version keeps serving. If the written puzzles ever run out, the game reuses an older day rather than going dark.

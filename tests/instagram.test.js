@@ -73,6 +73,30 @@ test("every queued Instagram post is valid", () => {
   }
 });
 
+test("queued Reel captions keep to 5 hashtags and stay off depth wording", () => {
+  for (const p of QUEUE.filter((p) => p.video)) { // the picture posts from Dec 3 are already up
+    assert.ok((p.caption.match(/#\w+/g) || []).length <= 5, p.id + " has more than 5 hashtags (Instagram shows 5)");
+    // "how deep", diving and the like read like Krillion, another rare-answer game
+    assert.ok(!/\b(deep|deeper|deepest|depths?|dive|diving)\b/i.test(p.caption.replace(/deep ?shelf/gi, "")), p.id + " caption uses depth wording");
+  }
+});
+
+test("no two queued Reels look alike", () => {
+  // Pranav (Dec 3): no two Reels the same. Every Reel of a format has its own look, and a format
+  // never runs twice in a day.
+  const reels = QUEUE.filter((p) => p.video && p.format && p.format !== "passage");
+  const seen = new Set(), days = new Set();
+  for (const p of reels) {
+    if (Number.isInteger(p.look)) {
+      assert.ok(!seen.has(p.format + "/" + p.look), p.id + " repeats the look of an earlier " + p.format);
+      seen.add(p.format + "/" + p.look);
+    }
+    const day = p.id.slice(0, 10) + "/" + p.format;
+    assert.ok(!days.has(day), p.id + ": " + p.format + " twice in one day");
+    days.add(day);
+  }
+});
+
 test("every file in public/ig is used by the queue", () => {
   const used = new Set(QUEUE.flatMap((p) => [p.image, p.video, p.cover].filter(Boolean).map((f) => path.basename(f))));
   for (const f of fs.readdirSync(path.join(__dirname, "..", "public", "ig"))) assert.ok(used.has(f), "unused media file " + f);
@@ -192,4 +216,14 @@ test("a reel still processing is left for the next run, which publishes it witho
     assert.deepStrictEqual(r2.posted, ["r1"]);
     assert.strictEqual(h.calls.filter((c) => c.path === "/17/media").length, 1);
   } finally { h.restore(); }
+});
+
+test("formatOf names each post's video format", () => {
+  const { formatOf } = require("../api/_lib/instagram");
+  assert.equal(formatOf({ id: "2026-12-05-1-prompt" }), "countdown");
+  assert.equal(formatOf({ id: "2026-12-05-2-answers" }), "ladder");
+  assert.equal(formatOf({ id: "2026-12-06-3-passage" }), "passage");
+  assert.equal(formatOf({ id: "2026-12-04-loot" }), "loot");
+  assert.equal(formatOf({ id: "welcome-1-intro" }), "picture");
+  assert.equal(formatOf({ id: "2026-12-11-2-tierlist", format: "tierlist" }), "tierlist");
 });

@@ -50,8 +50,20 @@ const STOP = new Set(["the","a","an","of","and","in","mr","mrs","miss","ms","dr"
   "madame","monsieur","mademoiselle","duke","duchess","earl","baron","countess","princess","inspector","bishop","abbe","doctor","admiral","nurse"]);
 const HON = /^(mr|mrs|miss|ms|dr|sir) /;
 
+// Letters that accents can't explain, and the Greek and Russian alphabets, spelled the way
+// English writes them, so "Óðinn", "Þórr", "Mjølnir", "Ζεύς" and "Раскольников" all match.
+const LETTERS = { "ð": "d", "þ": "th", "æ": "ae", "ø": "o", "œ": "oe", "ß": "ss", "ł": "l", "đ": "d", "ħ": "h", "ı": "i", "ŋ": "ng",
+  "α": "a", "β": "b", "γ": "g", "δ": "d", "ε": "e", "ζ": "z", "η": "e", "θ": "th", "ι": "i", "κ": "k", "λ": "l", "μ": "m", "ν": "n",
+  "ξ": "x", "ο": "o", "π": "p", "ρ": "r", "σ": "s", "ς": "s", "τ": "t", "υ": "y", "φ": "ph", "χ": "ch", "ψ": "ps", "ω": "o",
+  "а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "е": "e", "ё": "e", "ж": "zh", "з": "z", "и": "i", "й": "y", "к": "k", "л": "l",
+  "м": "m", "н": "n", "о": "o", "п": "p", "р": "r", "с": "s", "т": "t", "у": "u", "ф": "f", "х": "kh", "ц": "ts", "ч": "ch", "ш": "sh",
+  "щ": "shch", "ъ": "", "ы": "y", "ь": "", "э": "e", "ю": "yu", "я": "ya", "і": "i", "ї": "yi", "є": "ye" };
+const SPELL = new RegExp("[" + Object.keys(LETTERS).join("") + "]", "g");
 function norm(s) {
-  return String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
+  return String(s).toLowerCase().normalize("NFC").replace(/й/g, "y").normalize("NFD")
+    .replace(/([αεηιουωρ])\u0314/g, (m, c) => (c === "ρ" ? "ρh" : "h" + c)) // a rough breathing is an "h": Ἡρακλῆς
+    .replace(/[̀-ͯ]/g, "").normalize("NFC")
+    .replace(/([αεοη])υ/g, "$1u").replace(SPELL, (c) => LETTERS[c])
     .replace(/&/g, " and ").replace(/['’`]/g, "").replace(/[^a-z0-9 ]+/g, " ")
     .replace(/\s+/g, " ").trim()
     .replace(/^(the|a|an) /, "");
@@ -263,7 +275,8 @@ function byWordsAll(idx, g, soft = false) {
     const covered = new Set();
     for (let n = 0; n < gt.length && ok; n++) {
       const t = gt[n];
-      let a = toks.indexOf(t);
+      let a = toks.findIndex((w, j) => w === t && !covered.has(j)); // "Llama Llama" covers both llamas
+      if (a < 0) a = toks.indexOf(t);
       if (a < 0 && n === last && gt.length > 1 && t.length >= 4) a = toks.findIndex((w) => w.startsWith(t));
       if (a >= 0) { solid++; covered.add(a); continue; }
       if (gt.length > 1 && t.length >= 5) {
@@ -367,7 +380,7 @@ function digits(k) {
   return out.join(" ");
 }
 const FILLER = new Set(["the", "a", "an", "of", "and", "part"]);
-const SHORT = { mister: "mr", missus: "mrs", missis: "mrs", doctor: "dr", saint: "st", junior: "jr", senior: "sr", versus: "vs" };
+const SHORT = { mister: "mr", missus: "mrs", missis: "mrs", miss: "ms", doctor: "dr", saint: "st", junior: "jr", senior: "sr", versus: "vs", captain: "capt", sergeant: "sgt", lieutenant: "lt", professor: "prof", mount: "mt" };
 const squash = (k) => k.replace(/ /g, "");
 const canon = (k) => squash(digits(k).split(" ").filter((t) => !FILLER.has(t)).map((t) => SHORT[t] || t).join(" "));
 const sorted = (k) => k.split(" ").filter((t) => !FILLER.has(t)).sort().join(" ");

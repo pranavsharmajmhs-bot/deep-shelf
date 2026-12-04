@@ -12,6 +12,10 @@
     "api/cron/*.js": {
       "maxDuration": 300,
       "memory": 256
+    },
+    "api/ig/*.js": {
+      "maxDuration": 60,
+      "memory": 256
     }
   },
   "crons": [

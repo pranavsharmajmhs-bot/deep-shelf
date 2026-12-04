@@ -1,5 +1,6 @@
-// Sound effects for the Instagram Reels: ticks for the countdown, chimes for the answer ladder, and
-// a few whooshes and pops. Everything is synthesized here, so the reel's own sound is original.
+// Sound effects for the Instagram Reels: ticks for the countdown, chimes for the answer ladder, a
+// few whooshes and pops, and a hardstyle kit (kick, reverse bass, clap, hat, snare roll, riser,
+// impact) for the edit-style Dive reels. Everything is synthesized here, so the sound is original.
 // The music comes from Instagram's library and is attached when the reel is posted
 // (see api/_lib/instagram.js), so it is never baked into the video file.
 //
@@ -61,6 +62,74 @@ const VOICES = {
     const len = Math.floor(RATE * 0.09);
     for (let i = 0; i < len; i++) { const x = i / RATE, f = 600 + 900 * (x / 0.09); buf[at + i] += Math.sin(TAU * f * x) * Math.exp(-x * 40) * 0.45; }
   },
+  // ---- the hardstyle kit for the edit-style "Dive" reels (social/dive.html) ----
+  // A hardstyle kick: a click, a fast pitch drop, then a distorted tail tuned to A1.
+  // n = 1 muffles it (the build before the drop).
+  kick(buf, at, n) {
+    const len = Math.floor(RATE * 0.36), rnd = noise(at + 3);
+    let ph = 0, lp = 0;
+    for (let i = 0; i < len; i++) {
+      const x = i / RATE, f = 55 + 520 * Math.exp(-x * 38);
+      ph += TAU * f / RATE;
+      const tail = Math.tanh(Math.sin(ph) * (2.5 + 5 * Math.min(1, x * 30)));
+      const env = Math.min(1, x * 2000) * (x < 0.3 ? 1 : Math.max(0, 1 - (x - 0.3) / 0.06)) * (0.75 + 0.25 * Math.exp(-x * 9));
+      let v = tail * env * 0.8 + rnd() * Math.exp(-x * 350) * 0.6;
+      if (n) { lp += (v - lp) * 0.06; v = lp * 0.55; }
+      buf[at + i] += v;
+    }
+  },
+  // the reverse bass between kicks: the kick's tail swelling up, then cut
+  rbass(buf, at) {
+    const len = Math.floor(RATE * 0.17);
+    let ph = 0;
+    for (let i = 0; i < len; i++) {
+      const x = i / RATE; ph += TAU * 55 / RATE;
+      buf[at + i] += Math.tanh(Math.sin(ph) * 5) * Math.pow(x / 0.17, 2) * 0.45;
+    }
+  },
+  // a layered clap: three quick noise bursts, then a short room tail
+  clap(buf, at) {
+    const len = Math.floor(RATE * 0.16), rnd = noise(at + 11);
+    let lp = 0;
+    for (let i = 0; i < len; i++) {
+      const x = i / RATE, burst = x < 0.03 ? Math.exp(-((x % 0.01) * 400)) : Math.exp(-(x - 0.03) * 28);
+      const w = rnd(); lp += (w - lp) * 0.25;
+      buf[at + i] += (w - lp) * burst * 0.8;
+    }
+  },
+  hat(buf, at) {
+    const len = Math.floor(RATE * 0.04), rnd = noise(at + 5);
+    let lp = 0;
+    for (let i = 0; i < len; i++) { const w = rnd(); lp += (w - lp) * 0.5; buf[at + i] += (w - lp) * Math.exp(-i / RATE * 110) * 0.35; }
+  },
+  // one hit of the snare roll that climbs into the drop
+  snare(buf, at, n) {
+    const len = Math.floor(RATE * 0.09), rnd = noise(at + 17);
+    for (let i = 0; i < len; i++) {
+      const x = i / RATE;
+      buf[at + i] += (rnd() * 0.7 + Math.sin(TAU * 190 * x) * 0.3) * Math.exp(-x * 40) * (0.18 + 0.3 * (n || 0));
+    }
+  },
+  // a riser over n seconds: noise opening up plus a tone sweeping up
+  riser(buf, at, n) {
+    const secs = n || 2, len = Math.floor(RATE * secs), rnd = noise(at + 23);
+    let lp = 0, ph = 0;
+    for (let i = 0; i < len; i++) {
+      const x = i / len, cut = 0.01 + 0.5 * x * x;
+      lp += (rnd() - lp) * cut; ph += TAU * (220 * Math.pow(8, x)) / RATE;
+      buf[at + i] += (lp * 0.8 + Math.sin(ph) * 0.12) * x * x * 0.7;
+    }
+  },
+  // a huge low boom for the hook and the end
+  impact(buf, at) {
+    const len = Math.floor(RATE * 1.6), rnd = noise(at + 29);
+    let ph = 0;
+    for (let i = 0; i < len; i++) {
+      const x = i / RATE, f = 32 + 90 * Math.exp(-x * 14);
+      ph += TAU * f / RATE;
+      buf[at + i] += (Math.tanh(Math.sin(ph) * 3) * Math.exp(-x * 2.2) + rnd() * Math.exp(-x * 18) * 0.5) * 0.95;
+    }
+  },
   // filtered noise swelling and fading, like a page turning
   whoosh(buf, at) {
     const len = Math.floor(RATE * 0.45), rnd = noise(at + 7);
@@ -73,7 +142,7 @@ const VOICES = {
   },
 };
 
-function synth(cues, seconds) {
+function synth(cues, seconds, top = 0.708) {
   const n = Math.ceil(RATE * seconds) + RATE * 2; // room for the last bell to ring out, trimmed below
   const buf = new Float32Array(n);
   for (const c of cues) {
@@ -82,17 +151,17 @@ function synth(cues, seconds) {
     else if (VOICES[c.kind]) VOICES[c.kind](buf, at, c.n);
   }
   const out = buf.subarray(0, Math.ceil(RATE * seconds));
-  // gentle limiter, then peak at -3 dBFS, then a short fade at the very end
+  // gentle limiter, then peak at `top` (-3 dBFS unless a page asks for less), then a short fade at the very end
   let peak = 0;
   for (let i = 0; i < out.length; i++) { out[i] = Math.tanh(out[i] * 1.2); peak = Math.max(peak, Math.abs(out[i])); }
-  const g = peak ? 0.708 / peak : 1, fade = Math.floor(RATE * 0.25);
+  const g = peak ? top / peak : 1, fade = Math.floor(RATE * 0.25);
   for (let i = 0; i < out.length; i++) out[i] *= g * Math.min(1, (out.length - i) / fade);
   return out;
 }
 
 // 16-bit stereo WAV (the same signal on both channels; the music is stereo anyway).
-function writeWav(file, cues, seconds) {
-  const s = synth(cues, seconds), frames = s.length;
+function writeWav(file, cues, seconds, top) {
+  const s = synth(cues, seconds, top), frames = s.length;
   const b = Buffer.alloc(44 + frames * 4);
   b.write("RIFF", 0); b.writeUInt32LE(36 + frames * 4, 4); b.write("WAVE", 8);
   b.write("fmt ", 12); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(2, 22);

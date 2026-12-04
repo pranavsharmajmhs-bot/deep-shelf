@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
+<style>
+  /* "Tier list": an edit-style Reel (1080 x 1920). Yesterday's prompt as a rarity tier list:
+     answers flip onto a tilted pixel board one per beat, D tier (Paperback) up to S tier
+     (First Edition), whose spot stays "???". Drop at 4.0 s on a 150 BPM grid. Words sit between
+     y 240 and 1520, clear of the app's buttons. */
+  :root{--ink:#120e1f;--gold:#f2c14e;--white:#fbf6e9;--paper:#f3e7c9;--paper-3:#c9b383}
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{width:1080px;height:1920px;overflow:hidden;background:var(--ink);color:var(--white);font:400 48px/1.2 "Jersey 10",monospace;-webkit-font-smoothing:none;font-variant-ligatures:none;position:relative}
+  canvas#bg{position:absolute;left:0;top:0;width:1080px;height:1920px;image-rendering:pixelated}
+  #flash{position:absolute;inset:0;background:#fff6dc;opacity:0}
+  #scene{position:absolute;inset:0;perspective:1500px;perspective-origin:50% 40%}
+  #board{position:absolute;left:40px;top:540px;width:1000px;transform-style:preserve-3d;transform-origin:50% 50%}
+  .row{position:relative;height:160px;margin-bottom:16px;background:rgba(18,14,31,.82);box-shadow:0 0 0 6px var(--ink),inset 0 0 0 4px #2a2238;opacity:0}
+  .lab{position:absolute;left:0;top:0;width:160px;height:160px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    font-family:"Pixelify Sans",monospace;font-weight:700;font-size:110px;line-height:.9;color:var(--ink);box-shadow:inset -6px -6px 0 rgba(0,0,0,.25),inset 6px 6px 0 rgba(255,255,255,.25)}
+  .lab small{font-family:"Jersey 10",monospace;font-weight:400;font-size:28px;line-height:1;margin-top:6px;opacity:.75}
+  .tile{position:absolute;top:14px;width:396px;height:132px;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 18px;
+    background:var(--paper);color:var(--ink);line-height:.95;opacity:0;
+    box-shadow:0 0 0 6px var(--ink),inset 0 -6px 0 var(--paper-3),inset 6px 6px 0 #fff8e2,10px 12px 0 0 rgba(0,0,0,.55)}
+  .tile.s{background:var(--gold);font-family:"Pixelify Sans",monospace;font-weight:700;font-size:80px;box-shadow:0 0 0 6px var(--ink),inset 0 -6px 0 #b5832a,inset 6px 6px 0 #ffe9a8,10px 12px 0 0 rgba(0,0,0,.55)}
+  .t{position:absolute;left:40px;right:40px;text-align:center;font-family:"Pixelify Sans",monospace;font-weight:700;line-height:1.02;opacity:0;
+    text-shadow:6px 6px 0 var(--ink),12px 12px 0 rgba(0,0,0,.45)}
+  .lo{font-family:"Jersey 10",monospace;font-weight:400;font-size:66px;color:var(--paper);text-shadow:4px 4px 0 var(--ink)}
+  .kick{display:inline-block;background:var(--gold);color:var(--ink);font-family:"Jersey 10",monospace;font-weight:400;font-size:60px;padding:4px 26px 8px;text-shadow:none;box-shadow:0 0 0 6px var(--ink),10px 12px 0 rgba(0,0,0,.5)}
+  .box{display:inline-block;background:var(--paper);color:var(--ink);padding:22px 40px;text-shadow:none;box-shadow:0 0 0 8px var(--ink),14px 18px 0 0 rgba(0,0,0,.55)}
+</style>
+</head>
+<body>
+<canvas id="bg" width="216" height="384"></canvas>
+<div id="scene"><div id="board"></div></div>
+<div id="flash"></div>
+<div id="stage"></div>
+<script src="kit.js"></script>
+<script>
+// Data arrives as JSON in the URL hash: { kind: "tierlist", q, tiers: [[paperback...], [library...], [hardcover...], [signed...]], seed }.
+const D = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+const { clamp, outCubic, outBack, esc, slam } = Kit;
+const $ = (id) => document.getElementById(id);
+const h3 = Kit.makeHash(D.seed);
+// this Reel's look (see Kit.pick): sky and floor colours, the board's colours and tilt, the wording, and how it ends
+const LOOK = D.look ?? D.seed ?? 0, OUTRO = Kit.outro(LOOK), PAL = Kit.pick(Kit.PALETTES, LOOK, 2);
+const ROWC = Kit.pick([["#e0523f", "#f08a3d", "#f2c14e", "#6cc04a", "#4fa3e0"], ["#ff3d7f", "#ff9f1c", "#ffe14d", "#3ddc97", "#3da5ff"], ["#f2c14e", "#d9a6ff", "#7fb0ff", "#5fe0c8", "#a6e06a"]], LOOK);
+const KICK = Kit.pick(["rarity tier list", "tier list: rarity", "ranked by rarity", "who said what"], LOOK, 1);
+const ASKS = Kit.pick(["who's S tier?", "S tier is empty.", "name an S tier.", "fill the S tier."], LOOK, 3);
+const TILT = Kit.pick([10, 13, 8], LOOK, 1), SWAY = Kit.pick([1, -1], LOOK);
+
+// ---------- the beat ----------
+const DROP = 10, S_BEAT = 19, ASK = 21, END = 25, LAST = OUTRO === "card" ? 31 : 25;
+const g = Kit.grid(DROP, LAST, [S_BEAT]);
+const at = g.at, DURATION = at(LAST) + (OUTRO === "card" ? 1.0 : 0.6);
+
+// ---------- the board: S (First Edition) at the top down to D (Paperback) ----------
+const ROWS = [
+  { letter: "S", note: "first edition", c: ROWC[0], tier: 4 },
+  { letter: "A", note: "signed copy", c: ROWC[1], tier: 3 },
+  { letter: "B", note: "hardcover", c: ROWC[2], tier: 2 },
+  { letter: "C", note: "library copy", c: ROWC[3], tier: 1 },
+  { letter: "D", note: "paperback", c: ROWC[4], tier: 0 },
+];
+const ROW_IN = [4, 5, 6, 7, 8];                      // the rows slam in top to bottom during the build
+const fit = (s) => (s.length <= 10 ? 56 : s.length <= 16 ? 46 : s.length <= 24 ? 38 : 30);
+// tiles go up from D: two per tier, one beat each, then S stays "???"
+const TILES = [];
+[0, 1, 2, 3].forEach((tier) => (D.tiers[tier] || []).slice(0, 2).forEach((name, j) => TILES.push({ tier, name, j })));
+TILES.forEach((tl, i) => { tl.beat = DROP + i; });
+TILES.push({ tier: 4, name: "???", j: 0, beat: S_BEAT });
+$("board").innerHTML = ROWS.map((r, i) => `<div class="row" id="row${i}"><div class="lab" style="background:${r.c}">${r.letter}<small>${r.note}</small></div>
+  ${TILES.filter((tl) => tl.tier === r.tier).map((tl) => `<div class="tile${tl.tier === 4 ? " s" : ""}" id="tile${TILES.indexOf(tl)}" style="left:${180 + tl.j * 412}px;${tl.tier === 4 ? "" : `font-size:${fit(tl.name)}px`}">${esc(tl.name)}</div>`).join("")}</div>`).join("");
+
+// ---------- the words ----------
+const q = D.q.replace(/\.$/, "").toLowerCase();
+const qSize = q.length < 24 ? 84 : q.length < 36 ? 72 : 62;
+$("stage").innerHTML = `
+  <div class="t" id="kick" style="top:250px"><span class="kick">${esc(KICK)}</span></div>
+  <div class="t" id="q" style="top:345px;font-size:${qSize}px">${esc(q)}</div>
+  <div class="t" id="ask" style="top:1430px;font-size:76px;color:var(--white)">${esc(ASKS)}</div>
+  ${OUTRO === "card" ? `<div class="t" id="end" style="top:640px">${Kit.card("rank your own answers, every day")}</div>` : ""}`; // no handle: the board fills the bottom
+
+// ---------- the background: a pixel floor grid sliding under the board, pulsing on the kicks ----------
+const CW = 216, CH = 384, ctx = $("bg").getContext("2d"), img = ctx.createImageData(CW, CH), px = img.data;
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const INK = hex(PAL.ink), HI = hex(PAL.hi);
+function drawBg(t) {
+  const p = g.punch(t), hz = 150, slide = t * 1.6, glow = g.inDrop(t) ? 0.5 + 0.5 * p : 0.3;
+  const sIn = TILES.length && t >= at(S_BEAT) ? Math.exp(-(t - at(S_BEAT)) * 2) : 0;
+  for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
+    const i = (y * CW + x) * 4;
+    let r = INK[0], gg = INK[1], b = INK[2];
+    if (y > hz) { // the floor: lines toward a vanishing point, and rungs sliding toward us
+      const d = (y - hz) / (CH - hz), u = (x - CW / 2) / (d * CW * 0.9 + 1e-3), w = 1 / d + slide;
+      const line = Math.abs(u * 4 - Math.round(u * 4)) < 0.05 / d * 0.6 + 0.02 || Math.abs(w - Math.round(w)) < 0.06 * d + 0.015;
+      const k = (line ? 1 : 0.12) * d * glow;
+      r += HI[0] * 0.75 * k; gg += HI[1] * 0.75 * k; b += HI[2] * 0.75 * k;
+    } else { // the sky: a few pixel stars that twinkle
+      if (h3(x, y, 5) > 0.992) { const tw = 0.5 + 0.5 * Math.sin(t * 3 + h3(x, y, 6) * 9); r += 120 * tw; gg += 110 * tw; b += 150 * tw; }
+      const hgl = Math.exp(-(hz - y) / 14) * (0.35 + 0.4 * glow);
+      r += HI[0] * 0.55 * hgl; gg += HI[1] * 0.55 * hgl; b += HI[2] * 0.55 * hgl;
+    }
+    r += 240 * sIn * Math.exp(-Math.abs(y - 90) / 60) * 0.25; gg += 190 * sIn * Math.exp(-Math.abs(y - 90) / 60) * 0.25;
+    px[i] = clamp(r, 0, 255); px[i + 1] = clamp(gg, 0, 255); px[i + 2] = clamp(b, 0, 255); px[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+// ---------- the board's motion ----------
+function seekBoard(t) {
+  const p = g.punch(t), end = OUTRO === "card" && t >= at(END);
+  const sway = SWAY * Math.sin(t * 1.1) * 4, tilt = TILT + Math.sin(t * 0.8) * 2;
+  const shake = TILES.some((tl) => t >= at(tl.beat) && t < at(tl.beat) + 0.12) ? (h3(Math.floor(t * 30), 1, 1) - 0.5) * 14 : 0;
+  $("board").style.transform = `translate(${shake.toFixed(1)}px,0) rotateX(${tilt.toFixed(2)}deg) rotateY(${sway.toFixed(2)}deg) scale(${(1 + 0.02 * p).toFixed(4)})`;
+  $("board").style.opacity = end ? 0 : 1;
+  ROWS.forEach((r, i) => {
+    const el = $("row" + i), a = at(ROW_IN[i]);
+    if (t < a) { el.style.opacity = 0; return; }
+    const x = clamp((t - a) / 0.16);
+    el.style.opacity = 1;
+    el.style.transform = `translateX(${((1 - outCubic(x)) * (i % 2 ? 1100 : -1100)).toFixed(0)}px)`;
+  });
+  TILES.forEach((tl, i) => {
+    const el = $("tile" + i), a = at(tl.beat);
+    if (t < a) { el.style.opacity = 0; return; }
+    const x = clamp((t - a) / 0.2), land = outBack(x);
+    el.style.opacity = 1;
+    // it flips in from above the board, big, and lands in its slot
+    el.style.transform = `translate(0,${((1 - outCubic(x)) * -260).toFixed(0)}px) scale(${(1.9 - 0.9 * land).toFixed(3)}) rotateY(${((1 - outCubic(x)) * 180).toFixed(1)}deg) rotate(${((1 - x) * (tl.j ? 8 : -8)).toFixed(1)}deg)`;
+    if (tl.tier === 4) el.style.filter = `brightness(${(1 + 0.25 * Math.sin(t * 9)).toFixed(2)})`;
+  });
+}
+
+function seekWords(t) {
+  const hold = OUTRO === "card" ? END : LAST + 4; // without the card, everything stays up to the last frame
+  slam($("kick"), t, g, -0.4, hold, 1.4);
+  slam($("q"), t, g, -0.4, hold, 1.6); // already landed on frame 0, which apps use as the thumbnail
+  slam($("ask"), t, g, ASK, hold, 1.6);
+  if (OUTRO === "card") slam($("end"), t, g, END, LAST + 4, 1.4);
+  const hits = [...TILES.map((tl) => tl.beat), LAST];
+  const since = Math.min(...hits.map((b) => (t >= at(b) ? t - at(b) : 9)));
+  $("flash").style.opacity = since < 0.35 ? ((t >= at(S_BEAT) && t < at(S_BEAT) + 0.35 ? 0.85 : 0.3) * Math.exp(-since * 10)).toFixed(3) : 0;
+  $("bg").style.filter = OUTRO === "card" && t >= at(END) ? "brightness(.55)" : "none";
+}
+
+window.REEL = {
+  duration: DURATION,
+  cover: at(ASK) + 0.8, // the whole board, the gold "???" and "who's S tier?"
+  sfx: g.sfx,
+  peak: 0.5,
+  seek(t) { drawBg(t); seekBoard(t); seekWords(t); return true; },
+};
+document.fonts.ready.then(() => { REEL.seek(0); document.body.dataset.ready = "1"; });
+</script>
+</body>
+</html>

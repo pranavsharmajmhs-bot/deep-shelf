@@ -43,6 +43,8 @@
  },
  {
   "id": "2026-12-04-1-prompt",
+  "format": "countdown",
+  "look": 12,
   "video": "ig/2026-12-04-1-prompt.mp4",
   "cover": "ig/2026-12-04-1-prompt-cover.jpg",
   "music": {
@@ -50,12 +52,23 @@
    "title": "Are You Ready",
    "artist": "Giulio Cercato"
   },
-  "caption": "Name a Norse god or goddess. You've got 10 seconds. ⏱️\n\nEveryone says Odin. Can you find a First Edition? Drop your deepest cut in the comments, then play today's full shelf free (link in bio).\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
+  "caption": "Name a Norse god or goddess. You've got 10 seconds. ⏱️\n\nEveryone says Odin. Can you find a First Edition? Drop your rarest answer in the comments, then play today's full shelf free (link in bio).\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
   "at": "2026-12-04T13:00:00Z",
   "until": "2026-12-04T23:00:00Z"
  },
  {
+  "id": "2026-12-04-loot",
+  "video": "ig/2026-12-04-loot.mp4",
+  "cover": "ig/2026-12-04-loot-cover.jpg",
+  "music": null,
+  "caption": "name a Harry Potter character. the last one's a first edition. name one 👇\n\na new shelf every day at deepshelf.io\n\n#deepshelf #booktok #bookstagram #booktrivia",
+  "at": "2026-12-04T17:00:00Z",
+  "until": "2026-12-04T23:00:00Z"
+ },
+ {
   "id": "2026-12-04-2-answers",
+  "format": "ladder",
+  "look": 13,
   "video": "ig/2026-12-04-2-answers.mp4",
   "cover": "ig/2026-12-04-2-answers-cover.jpg",
   "music": {
@@ -63,53 +76,59 @@
    "title": "Cafe Lovers",
    "artist": "Global Genius"
   },
-  "caption": "Yesterday's shelf: name a fictional dog from a book or comic. Here's how deep it went.\n\nPaperback: Clifford, Snoopy, Lassie\nLibrary Copy: Fang, Fluffy, Marley\nHardcover: Hairy Maclary, Bull's-eye, Copper\nSigned Copy: Jip, Pilot, Crab\nFirst Edition: Rowf, Snitter, Huan\n\n124 right answers in all. Which one did you get? A new shelf every day, link in bio.\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
+  "caption": "The answers are in: name a fictional dog from a book or comic.\n\nPaperback: Clifford, Snoopy, Lassie\nLibrary Copy: Fang, Fluffy, Marley\nHardcover: Hairy Maclary, Bull's-eye, Copper\nSigned Copy: Jip, Pilot, Crab\nFirst Edition: Rowf, Snitter, Huan\n\n124 right answers in all. Which one did you get? A new shelf every day, link in bio.\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
   "at": "2026-12-04T22:00:00Z",
   "until": "2026-12-05T12:00:00Z"
  },
  {
-  "id": "2026-12-05-1-prompt",
-  "video": "ig/2026-12-05-1-prompt.mp4",
-  "cover": "ig/2026-12-05-1-prompt-cover.jpg",
-  "music": {
-   "id": "499082436141269",
-   "title": "Be Somebody",
-   "artist": "TrackTribe"
-  },
-  "caption": "Name a Hunger Games character. You've got 10 seconds. ⏱️\n\nEveryone says Katniss Everdeen. Can you find a First Edition? Drop your deepest cut in the comments, then play today's full shelf free (link in bio).\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
+  "id": "2026-12-05-1-bold-today",
+  "format": "bold-today",
+  "look": 16,
+  "video": "ig/2026-12-05-1-bold-today.mp4",
+  "cover": "ig/2026-12-05-1-bold-today-cover.jpg",
+  "music": null,
+  "caption": "today's prompt: name a Hunger Games character. Katniss Everdeen is the easy one. find a rarer one 👇\n\ntoday's shelf is live at deepshelf.io (link in bio)\n\n#deepshelf #booktok #bookstagram #booktrivia",
   "at": "2026-12-05T13:00:00Z",
   "until": "2026-12-05T23:00:00Z"
  },
  {
-  "id": "2026-12-05-2-answers",
-  "video": "ig/2026-12-05-2-answers.mp4",
-  "cover": "ig/2026-12-05-2-answers-cover.jpg",
-  "music": {
-   "id": "2083572552066081",
-   "title": "Again And Again (Instrumental)",
-   "artist": "half.cool"
-  },
-  "caption": "Yesterday's shelf: name a Norse god or goddess. Here's how deep it went.\n\nPaperback: Odin, Thor, Loki\nLibrary Copy: Frigg, Freyja\nHardcover: Baldr, Heimdall, Tyr\nSigned Copy: Njord, Idun, Bragi\nFirst Edition: Vidar, Vali, Forseti\n\n52 right answers in all. Which one did you get? A new shelf every day, link in bio.\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
+  "id": "2026-12-05-2-rarer",
+  "format": "rarer",
+  "look": 17,
+  "video": "ig/2026-12-05-2-rarer.mp4",
+  "cover": "ig/2026-12-05-2-rarer-cover.jpg",
+  "music": null,
+  "caption": "play along: name a famous detective from a book or comic, rarer or not. 3/3 or nah? 👇\n\nnew shelf daily, link in bio\n\n#deepshelf #booktok #bookstagram #booktrivia",
+  "at": "2026-12-05T17:00:00Z",
+  "until": "2026-12-05T23:00:00Z"
+ },
+ {
+  "id": "2026-12-05-3-boss",
+  "format": "boss",
+  "look": 18,
+  "video": "ig/2026-12-05-3-boss.mp4",
+  "cover": "ig/2026-12-05-3-boss-cover.jpg",
+  "music": null,
+  "caption": "name a Norse god or goddess. Odin did 1 damage, which is about right. finish it in the comments 👇\n\nnew shelf daily, link in bio\n\n#deepshelf #booktok #bookstagram #gaming #booktrivia",
   "at": "2026-12-05T22:00:00Z",
   "until": "2026-12-06T12:00:00Z"
  },
  {
-  "id": "2026-12-06-1-prompt",
-  "video": "ig/2026-12-06-1-prompt.mp4",
-  "cover": "ig/2026-12-06-1-prompt-cover.jpg",
-  "music": {
-   "id": "2394005690687820",
-   "title": "On Sunshine Street",
-   "artist": "Global Genius"
-  },
-  "caption": "Name a Goosebumps book. You've got 10 seconds. ⏱️\n\nEveryone says Night of the Living Dummy. Can you find a First Edition? Drop your deepest cut in the comments, then play today's full shelf free (link in bio).\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
+  "id": "2026-12-06-1-chat",
+  "format": "chat",
+  "look": 19,
+  "video": "ig/2026-12-06-1-chat.mp4",
+  "cover": "ig/2026-12-06-1-chat-cover.jpg",
+  "music": null,
+  "caption": "name a Goosebumps book. chat, we know about Night of the Living Dummy. say something else 👇\n\nthe game's in bio\n\n#deepshelf #booktok #bookstagram #booktrivia",
   "at": "2026-12-06T13:00:00Z",
   "until": "2026-12-06T23:00:00Z"
  },
  {
-  "id": "2026-12-06-3-passage",
-  "video": "ig/2026-12-06-3-passage.mp4",
-  "cover": "ig/2026-12-06-3-passage-cover.jpg",
+  "id": "2026-12-06-2-passage",
+  "format": "passage",
+  "video": "ig/2026-12-06-2-passage.mp4",
+  "cover": "ig/2026-12-06-2-passage-cover.jpg",
   "music": {
    "id": "1704551184273568",
    "title": "Waves (Instrumental)",
@@ -120,120 +139,206 @@
   "until": "2026-12-07T12:00:00Z"
  },
  {
-  "id": "2026-12-06-2-answers",
-  "video": "ig/2026-12-06-2-answers.mp4",
-  "cover": "ig/2026-12-06-2-answers-cover.jpg",
+  "id": "2026-12-06-2-loot",
+  "format": "loot",
+  "look": 20,
+  "video": "ig/2026-12-06-2-loot.mp4",
+  "cover": "ig/2026-12-06-2-loot-cover.jpg",
+  "music": null,
+  "caption": "name a made-up place from a book. four drops in, one left. what's in it? 👇\n\n#deepshelf #booktok #bookstagram #booktrivia",
+  "at": "2026-12-06T17:00:00Z",
+  "until": "2026-12-06T23:00:00Z"
+ },
+ {
+  "id": "2026-12-06-3-ladder",
+  "format": "ladder",
+  "look": 21,
+  "video": "ig/2026-12-06-3-ladder.mp4",
+  "cover": "ig/2026-12-06-3-ladder-cover.jpg",
   "music": {
    "id": "1041859307965419",
    "title": "Steady (Instrumental)",
    "artist": "Jazmine"
   },
-  "caption": "Yesterday's shelf: name a Hunger Games character. Here's how deep it went.\n\nPaperback: Katniss Everdeen, Peeta Mellark, Gale Hawthorne\nLibrary Copy: Effie Trinket, Rue, Cinna\nHardcover: Clove, Foxface, Thresh\nSigned Copy: Wiress, Annie Cresta, Madge Undersee\nFirst Edition: Mr. Everdeen, Brutus, Gloss\n\n119 right answers in all. Which one did you get? A new shelf every day, link in bio.\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
+  "caption": "Yesterday's shelf: name a Hunger Games character. Here's how rare it got.\n\nPaperback: Katniss Everdeen, Peeta Mellark, Gale Hawthorne\nLibrary Copy: Effie Trinket, Rue, Cinna\nHardcover: Clove, Foxface, Thresh\nSigned Copy: Wiress, Annie Cresta, Madge Undersee\nFirst Edition: Mr. Everdeen, Brutus, Gloss\n\n119 right answers in all. Which one did you get? A new shelf every day, link in bio.\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
   "at": "2026-12-06T22:00:00Z",
   "until": "2026-12-07T12:00:00Z"
  },
  {
-  "id": "2026-12-07-1-prompt",
-  "video": "ig/2026-12-07-1-prompt.mp4",
-  "cover": "ig/2026-12-07-1-prompt-cover.jpg",
-  "music": {
-   "id": "763322736704251",
-   "title": "Game Time",
-   "artist": "half.cool"
-  },
-  "caption": "Name a famous poet. You've got 10 seconds. ⏱️\n\nEveryone says William Shakespeare. Can you find a First Edition? Drop your deepest cut in the comments, then play today's full shelf free (link in bio).\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
+  "id": "2026-12-07-1-bold-today",
+  "format": "bold-today",
+  "look": 17,
+  "video": "ig/2026-12-07-1-bold-today.mp4",
+  "cover": "ig/2026-12-07-1-bold-today-cover.jpg",
+  "music": null,
+  "caption": "name a famous poet. if you said William Shakespeare, so did everyone 👇\n\ntoday's shelf is live at deepshelf.io (link in bio)\n\n#deepshelf #booktok #bookstagram #booktrivia",
   "at": "2026-12-07T13:00:00Z",
   "until": "2026-12-07T23:00:00Z"
  },
  {
-  "id": "2026-12-07-2-answers",
-  "video": "ig/2026-12-07-2-answers.mp4",
-  "cover": "ig/2026-12-07-2-answers-cover.jpg",
-  "music": {
-   "id": "544713431841568",
-   "title": "Lofi Street",
-   "artist": "bbox"
-  },
-  "caption": "Yesterday's shelf: name a Goosebumps book. Here's how deep it went.\n\nPaperback: Night of the Living Dummy, Welcome to Dead House, Say Cheese and Die!\nLibrary Copy: The Werewolf of Fever Swamp, Let's Get Invisible!, The Curse of the Mummy's Tomb\nHardcover: The Barking Ghost, Monster Blood II, Night of the Living Dummy II\nSigned Copy: Calling All Creeps!, Bad Hare Day, How I Got My Shrunken Head\nFirst Edition: Monster Blood IV, Why I Quit Zombie School, Planet of the Lawn Gnomes\n\n139 right answers in all. Which one did you get? A new shelf every day, link in bio.\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
+  "id": "2026-12-07-2-bold",
+  "format": "bold",
+  "look": 23,
+  "video": "ig/2026-12-07-2-bold.mp4",
+  "cover": "ig/2026-12-07-2-bold-cover.jpg",
+  "music": null,
+  "caption": "name a children's picture book: Goodnight Moon or Pancakes for Breakfast? which one's you 👇\n\n#deepshelf #booktok #bookstagram #booktrivia",
+  "at": "2026-12-07T17:00:00Z",
+  "until": "2026-12-07T23:00:00Z"
+ },
+ {
+  "id": "2026-12-07-3-rarer",
+  "format": "rarer",
+  "look": 18,
+  "video": "ig/2026-12-07-3-rarer.mp4",
+  "cover": "ig/2026-12-07-3-rarer-cover.jpg",
+  "music": null,
+  "caption": "which is rarer? name a Goosebumps book. three rounds, keep score 👇\n\n#deepshelf #booktok #bookstagram #booktrivia",
   "at": "2026-12-07T22:00:00Z",
   "until": "2026-12-08T12:00:00Z"
  },
  {
-  "id": "2026-12-08-1-prompt",
-  "video": "ig/2026-12-08-1-prompt.mp4",
-  "cover": "ig/2026-12-08-1-prompt-cover.jpg",
+  "id": "2026-12-08-1-countdown",
+  "format": "countdown",
+  "look": 25,
+  "video": "ig/2026-12-08-1-countdown.mp4",
+  "cover": "ig/2026-12-08-1-countdown-cover.jpg",
   "music": {
    "id": "3060532450855920",
    "title": "8 Bit Breakthrough",
    "artist": "Global Genius"
   },
-  "caption": "Name a dragon from a book. You've got 10 seconds. ⏱️\n\nEveryone says Smaug. Can you find a First Edition? Drop your deepest cut in the comments, then play today's full shelf free (link in bio).\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
+  "caption": "10 seconds: name a dragon from a book. ⏱️\n\nSmaug is the one everybody gets. Rarest answer in the comments gets bragging rights. Today's full shelf is free, link in bio.\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
   "at": "2026-12-08T13:00:00Z",
   "until": "2026-12-08T23:00:00Z"
  },
  {
-  "id": "2026-12-08-2-answers",
-  "video": "ig/2026-12-08-2-answers.mp4",
-  "cover": "ig/2026-12-08-2-answers-cover.jpg",
-  "music": {
-   "id": "920231970522157",
-   "title": "Open Air",
-   "artist": "Tokay"
-  },
-  "caption": "Yesterday's shelf: name a famous poet. Here's how deep it went.\n\nPaperback: William Shakespeare, Edgar Allan Poe, Robert Frost\nLibrary Copy: Homer, Langston Hughes, Walt Whitman\nHardcover: Alfred, Lord Tennyson, Samuel Taylor Coleridge, Robert Burns\nSigned Copy: Edward Lear, Christina Rossetti, Gwendolyn Brooks\nFirst Edition: Gerard Manley Hopkins, Andrew Marvell, Christopher Marlowe\n\n278 right answers in all. Which one did you get? A new shelf every day, link in bio.\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
+  "id": "2026-12-08-2-boss",
+  "format": "boss",
+  "look": 19,
+  "video": "ig/2026-12-08-2-boss.mp4",
+  "cover": "ig/2026-12-08-2-boss-cover.jpg",
+  "music": null,
+  "caption": "name a villain from a book or comic. it took a first edition to finish it. what would your finisher be? 👇\n\n#deepshelf #booktok #bookstagram #gaming #booktrivia",
+  "at": "2026-12-08T17:00:00Z",
+  "until": "2026-12-08T23:00:00Z"
+ },
+ {
+  "id": "2026-12-08-3-loot",
+  "format": "loot",
+  "look": 21,
+  "video": "ig/2026-12-08-3-loot.mp4",
+  "cover": "ig/2026-12-08-3-loot-cover.jpg",
+  "music": null,
+  "caption": "name a famous poet. the last one's a first edition. name one 👇\n\nnew shelf daily, link in bio\n\n#deepshelf #booktok #bookstagram #booktrivia",
   "at": "2026-12-08T22:00:00Z",
   "until": "2026-12-09T12:00:00Z"
  },
  {
-  "id": "2026-12-09-1-prompt",
-  "video": "ig/2026-12-09-1-prompt.mp4",
-  "cover": "ig/2026-12-09-1-prompt-cover.jpg",
-  "music": {
-   "id": "2533371357137328",
-   "title": "Clever",
-   "artist": "LAVLO"
-  },
-  "caption": "Name one of the twelve Olympian gods. You've got 10 seconds. ⏱️\n\nEveryone says Zeus. Can you find a First Edition? Drop your deepest cut in the comments, then play today's full shelf free (link in bio).\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
+  "id": "2026-12-09-1-bold-today",
+  "format": "bold-today",
+  "look": 18,
+  "video": "ig/2026-12-09-1-bold-today.mp4",
+  "cover": "ig/2026-12-09-1-bold-today-cover.jpg",
+  "music": null,
+  "caption": "name one of the twelve Olympian gods. everyone says Zeus. go rarer 👇\n\ntoday's shelf is live at deepshelf.io (link in bio)\n\n#deepshelf #booktok #bookstagram #booktrivia",
   "at": "2026-12-09T13:00:00Z",
   "until": "2026-12-09T23:00:00Z"
  },
  {
-  "id": "2026-12-09-2-answers",
-  "video": "ig/2026-12-09-2-answers.mp4",
-  "cover": "ig/2026-12-09-2-answers-cover.jpg",
-  "music": {
-   "id": "1834841137494500",
-   "title": "Cool",
-   "artist": "LAVLO"
-  },
-  "caption": "Yesterday's shelf: name a dragon from a book. Here's how deep it went.\n\nPaperback: Smaug, Toothless\nLibrary Copy: Norbert, Drogon, Saphira\nHardcover: Rhaegal, Viserion, Falkor\nSigned Copy: Chinese Fireball, Swedish Short-Snout, Common Welsh Green\nFirst Edition: Wodensfang, Horrorcow, Fireworm\n\n116 right answers in all. Which one did you get? A new shelf every day, link in bio.\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
+  "id": "2026-12-09-2-tierlist",
+  "format": "tierlist",
+  "look": 29,
+  "video": "ig/2026-12-09-2-tierlist.mp4",
+  "cover": "ig/2026-12-09-2-tierlist-cover.jpg",
+  "music": null,
+  "caption": "tier list but it's rarity. name a book series for kids or teens. S tier is empty for a reason 👇\n\n#deepshelf #booktok #bookstagram #tierlist",
+  "at": "2026-12-09T17:00:00Z",
+  "until": "2026-12-09T23:00:00Z"
+ },
+ {
+  "id": "2026-12-09-3-bold",
+  "format": "bold",
+  "look": 24,
+  "video": "ig/2026-12-09-3-bold.mp4",
+  "cover": "ig/2026-12-09-3-bold-cover.jpg",
+  "music": null,
+  "caption": "name a dragon from a book. everyone said Smaug. almost nobody said Horrorcow. would you have? 👇\n\nnew shelf daily, link in bio\n\n#deepshelf #booktok #bookstagram #booktrivia",
   "at": "2026-12-09T22:00:00Z",
   "until": "2026-12-10T12:00:00Z"
  },
  {
-  "id": "2026-12-10-1-prompt",
-  "video": "ig/2026-12-10-1-prompt.mp4",
-  "cover": "ig/2026-12-10-1-prompt-cover.jpg",
-  "music": {
-   "id": "585527483942549",
-   "title": "Brilliant",
-   "artist": "Giulio Cercato"
-  },
-  "caption": "Name a Diary of a Wimpy Kid character. You've got 10 seconds. ⏱️\n\nEveryone says Greg Heffley. Can you find a First Edition? Drop your deepest cut in the comments, then play today's full shelf free (link in bio).\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
+  "id": "2026-12-10-1-chat",
+  "format": "chat",
+  "look": 20,
+  "video": "ig/2026-12-10-1-chat.mp4",
+  "cover": "ig/2026-12-10-1-chat-cover.jpg",
+  "music": null,
+  "caption": "name a Diary of a Wimpy Kid character. everyone types Greg Heffley. be the one who doesn't 👇\n\n#deepshelf #booktok #bookstagram #booktrivia",
   "at": "2026-12-10T13:00:00Z",
   "until": "2026-12-10T23:00:00Z"
  },
  {
-  "id": "2026-12-10-2-answers",
-  "video": "ig/2026-12-10-2-answers.mp4",
-  "cover": "ig/2026-12-10-2-answers-cover.jpg",
+  "id": "2026-12-10-2-ladder",
+  "format": "ladder",
+  "look": 22,
+  "video": "ig/2026-12-10-2-ladder.mp4",
+  "cover": "ig/2026-12-10-2-ladder-cover.jpg",
   "music": {
    "id": "1043691433415099",
    "title": "Feelings",
    "artist": "Giulio Cercato"
   },
-  "caption": "Yesterday's shelf: name one of the twelve Olympian gods. Here's how deep it went.\n\nPaperback: Zeus\nLibrary Copy: Athena, Poseidon, Hera\nHardcover: Ares, Hermes, Artemis\nSigned Copy: Hephaestus, Demeter, Dionysus\nFirst Edition: Hestia, Hades\n\n14 right answers in all. Which one did you get? A new shelf every day, link in bio.\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
+  "caption": "The answers are in: name a book with a real animal in its title.\n\nPaperback: To Kill a Mockingbird, Of Mice and Men, The Very Hungry Caterpillar\nLibrary Copy: Animal Farm, The Hound of the Baskervilles, Island of the Blue Dolphins\nHardcover: Water for Elephants, Wolf Hall, The Wolf of Wall Street\nSigned Copy: The Bear and the Nightingale, The Snow Goose, Gorillas in the Mist\nFirst Edition: The Hare with Amber Eyes, The Eagle of the Ninth, Pigs in Heaven\n\n354 right answers in all. Which one did you get? A new shelf every day, link in bio.\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
+  "at": "2026-12-10T17:00:00Z",
+  "until": "2026-12-10T23:00:00Z"
+ },
+ {
+  "id": "2026-12-10-3-boss",
+  "format": "boss",
+  "look": 20,
+  "video": "ig/2026-12-10-3-boss.mp4",
+  "cover": "ig/2026-12-10-3-boss-cover.jpg",
+  "music": null,
+  "caption": "boss fight: name one of the twelve Olympian gods. it's on 1 hp and only a first edition finishes it 👇\n\nplay it free at deepshelf.io\n\n#deepshelf #booktok #bookstagram #gaming #booktrivia",
   "at": "2026-12-10T22:00:00Z",
   "until": "2026-12-11T12:00:00Z"
+ },
+ {
+  "id": "2026-12-11-1-countdown",
+  "format": "countdown",
+  "look": 26,
+  "video": "ig/2026-12-11-1-countdown.mp4",
+  "cover": "ig/2026-12-11-1-countdown-cover.jpg",
+  "music": {
+   "id": "158209132866603",
+   "title": "Are You Ready",
+   "artist": "Giulio Cercato"
+  },
+  "caption": "Name a famous author of children's books. Clock's running. ⏱️\n\nSkip Roald Dahl, everyone says that one. What's the rarest one you can think of? Play the whole shelf free, link in bio.\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
+  "at": "2026-12-11T13:00:00Z",
+  "until": "2026-12-11T23:00:00Z"
+ },
+ {
+  "id": "2026-12-11-2-loot",
+  "format": "loot",
+  "look": 22,
+  "video": "ig/2026-12-11-2-loot.mp4",
+  "cover": "ig/2026-12-11-2-loot-cover.jpg",
+  "music": null,
+  "caption": "opened five books. name a book with \"girl\" in its title. the gold one's yours to name 👇\n\n#deepshelf #booktok #bookstagram #booktrivia",
+  "at": "2026-12-11T17:00:00Z",
+  "until": "2026-12-11T23:00:00Z"
+ },
+ {
+  "id": "2026-12-11-3-bold",
+  "format": "bold",
+  "look": 25,
+  "video": "ig/2026-12-11-3-bold.mp4",
+  "cover": "ig/2026-12-11-3-bold-cover.jpg",
+  "music": null,
+  "caption": "Rowley Jefferson is the default. Scotty Douglas is the plot twist. name a Diary of a Wimpy Kid character 👇\n\n#deepshelf #booktok #bookstagram #booktrivia",
+  "at": "2026-12-11T22:00:00Z",
+  "until": "2026-12-12T12:00:00Z"
  }
 ]

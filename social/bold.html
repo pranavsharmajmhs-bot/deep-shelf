@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
+<style>
+  /* "Bold": a kinetic-type edit (1080 x 1920). Huge 3D pixel words, one per beat, on colour
+     fields that flip with each rarity tier. Two modes:
+       reveal: yesterday's prompt, from what everyone said up to what almost nobody said;
+       today:  today's prompt, everyone's answer, then the five editions to beat it.
+     Drop at 4.0 s on a 150 BPM grid. Words sit between y 240 and 1520. */
+  :root{--ink:#120e1f;--gold:#f2c14e;--white:#fbf6e9;--paper:#f3e7c9}
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{width:1080px;height:1920px;overflow:hidden;background:var(--ink);color:var(--white);font:400 48px/1.2 "Jersey 10",monospace;-webkit-font-smoothing:none;font-variant-ligatures:none;position:relative}
+  canvas#bg{position:absolute;left:0;top:0;width:1080px;height:1920px;image-rendering:pixelated}
+  #flash{position:absolute;inset:0;background:#fff6dc;opacity:0}
+  .w{position:absolute;left:30px;right:30px;text-align:center;font-family:"Pixelify Sans",monospace;font-weight:700;line-height:.98;opacity:0;overflow-wrap:break-word}
+  .lo{font-family:"Jersey 10",monospace;font-weight:400}
+  .box{display:inline-block;background:var(--paper);color:var(--ink);padding:22px 40px;text-shadow:none;box-shadow:0 0 0 8px var(--ink),14px 18px 0 0 rgba(0,0,0,.55)}
+</style>
+</head>
+<body>
+<canvas id="bg" width="216" height="384"></canvas>
+<div id="flash"></div>
+<div id="stage"></div>
+<script src="kit.js"></script>
+<script>
+// Data arrives as JSON in the URL hash:
+//   { kind: "bold", mode: "reveal", q, picks: [paperback, library, hardcover, signed, firstEdition], seed }
+//   { kind: "bold", mode: "today", q, common, seed }
+const D = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+const { clamp, outCubic, esc, slam } = Kit;
+const $ = (id) => document.getElementById(id);
+const h3 = Kit.makeHash(D.seed);
+// this Reel's look (see Kit.pick): backdrop colour and bands, the wording, and how it ends
+const LOOK = D.look ?? D.seed ?? 0, OUTRO = Kit.outro(LOOK), PAL = Kit.pick(Kit.PALETTES, LOOK, 5);
+const DIR = Kit.pick([1, -1], LOOK), FREQ = Kit.pick([0.06, 0.1, 0.045], LOOK, 1);
+const W = D.mode === "today" ? {
+  says: Kit.pick(["everyone says", "the easy one:", "everybody's first thought:"], LOOK),
+  meh: Kit.pick(["boring.", "yawn.", "predictable.", "next."], LOOK, 1),
+  live: Kit.pick(["today's shelf is live", "it's live now", "new shelf just dropped"], LOOK, 2),
+  go: Kit.pick(["go rarer.", "beat it.", "you can do better.", "rarer. go."], LOOK, 3),
+} : {
+  said: Kit.pick(["everyone said", "the easy one:", "most people said"], LOOK),
+  meh: Kit.pick(["cool.", "classic.", "obviously.", "groundbreaking.", "sure."], LOOK, 1),
+  some: Kit.pick(["some said", "a few went with"], LOOK, 2),
+  few: Kit.pick(["a few said", "fewer said"], LOOK, 3),
+  barely: Kit.pick(["barely anyone said", "hardly anyone said"], LOOK),
+  nobody: Kit.pick(["almost nobody said", "the real ones said", "basically nobody said"], LOOK, 1),
+  ask: Kit.pick(["would you?", "be honest.", "which one's you?", "you'd say it?"], LOOK, 2),
+};
+
+const DROP = 10, END = 24, LAST = OUTRO === "card" ? 30 : 24;
+const INK = PAL.ink, T = ["#e08a2e", "#3f9a5b", "#3f6fb5", "#c8423b", Kit.pick(["#3a2363", "#7a1d34", "#0f5a54", "#21408f", "#8a3b12"], LOOK, 2)];
+const q = D.q.replace(/\.$/, "").toLowerCase();
+// sized so a word fits the width at rest (Pixelify letters are about 0.62 em wide); longer ones wrap
+const size = (s, max) => Math.min(max, s.length <= 6 ? 220 : s.length <= 9 ? 165 : s.length <= 12 ? 128 : s.length <= 16 ? 104 : s.length <= 24 ? 88 : 76);
+// [from beat, until beat, text, px size, colour, background, y]
+let LINES;
+if (D.mode === "today") {
+  LINES = [
+    [-1, 4, q, q.length < 30 ? 110 : 90, "#fbf6e9", INK, 700],
+    [4, 5, W.says, size(W.says, 96), "#f3e7c9", INK, 820],
+    [5, 8, D.common, size(D.common, 200), "#f2c14e", INK, 760],
+    [8, DROP, W.meh, size(W.meh, 170), "#fbf6e9", INK, 820],
+    [10, 11, "paperback", 150, "#fbf6e9", T[0], 820],
+    [11, 12, "library copy", 140, "#fbf6e9", T[1], 820],
+    [12, 13, "hardcover", 150, "#fbf6e9", T[2], 820],
+    [13, 14, "signed copy", 140, "#fbf6e9", T[3], 820],
+    [14, 17, "first edition", 150, "#f2c14e", T[4], 760],
+    [17, 20, W.live, size(W.live, 110), "#fbf6e9", INK, 740],
+    [20, OUTRO === "card" ? END : LAST + 4, W.go, size(W.go, 190), "#f2c14e", INK, 800],
+  ];
+} else {
+  const [p0, p1, p2, p3, p4] = D.picks;
+  LINES = [
+    [-1, 4, q, q.length < 30 ? 110 : 90, "#fbf6e9", INK, 700],
+    [4, 5, W.said, size(W.said, 96), "#f3e7c9", INK, 820],
+    [5, 8, p0, size(p0, 200), "#f2c14e", INK, 760],
+    [8, DROP, W.meh, size(W.meh, 200), "#fbf6e9", INK, 800],
+    [10, 11, W.some, size(W.some, 120), "#fbf6e9", T[1], 820],
+    [11, 12, p1, size(p1, 190), "#fbf6e9", T[1], 780],
+    [12, 13, W.few, size(W.few, 120), "#fbf6e9", T[2], 820],
+    [13, 14, p2, size(p2, 190), "#fbf6e9", T[2], 780],
+    [14, 15, W.barely, size(W.barely, 110), "#fbf6e9", T[3], 780],
+    [15, 16, p3, size(p3, 190), "#fbf6e9", T[3], 780],
+    [16, 17, W.nobody, size(W.nobody, 110), "#f2c14e", T[4], 780],
+    [17, 20, p4, size(p4, 210), "#f2c14e", T[4], 740],
+    [20, OUTRO === "card" ? END : LAST + 4, W.ask, size(W.ask, 170), "#fbf6e9", INK, 800],
+  ];
+}
+const g = Kit.grid(DROP, LAST, [17]);
+const at = g.at, DURATION = at(LAST) + 1.0;
+// a darker shade of the background, for the 3D extrusion of the letters
+const shade = (hex, k) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("");
+const extrude = (bg) => { const d = shade(bg === INK ? PAL.field : bg, 0.45); let s = []; for (let i = 1; i <= 12; i++) s.push(`${i}px ${i}px 0 ${d}`); s.push("18px 22px 0 rgba(0,0,0,.45)"); return s.join(","); };
+$("stage").innerHTML = LINES.map(([a, b, text, px, color, bg, y], i) =>
+  `<div class="w" id="w${i}" style="top:${y}px;font-size:${px}px;color:${color};text-shadow:${extrude(bg)}">${esc(text)}</div>`).join("") +
+  `<div class="w lo" id="hq" style="top:270px;font-size:62px;line-height:1.05;color:#f3e7c9;text-shadow:4px 4px 0 ${INK}">${esc(q)}</div>` +
+  (OUTRO === "card" ? `<div class="w" id="end" style="top:640px">${Kit.card("a new shelf of prompts every day", INK)}</div>` : Kit.handle(INK));
+// centre each line on its y
+document.fonts.ready.then(() => LINES.forEach((l, i) => { const el = $("w" + i); el.style.top = (l[6] - el.offsetHeight / 2) + "px"; }));
+
+// ---------- the background: a field of the line's colour in stepped diagonal bands that pulse ----------
+const CW = 216, CH = 384, ctx = $("bg").getContext("2d"), img = ctx.createImageData(CW, CH), px = img.data;
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+function drawBg(t) {
+  const line = LINES.find(([a, b]) => t >= at(a) && t < at(b)) || [0, 0, "", 0, "", INK];
+  const c = rgb(OUTRO === "card" && t >= at(END) ? INK : line[5]), p = g.punch(t);
+  // diagonal dithered bands that slide by whole pixels (cheap to encode: the video codec sees a
+  // pattern moving, not every pixel changing) and brighten on each kick
+  const shift = Math.floor(t * 24);
+  for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
+    const i = (y * CW + x) * 4, sx = x + shift;
+    const band = Math.floor((0.5 + 0.5 * Math.sin((sx + DIR * y) * FREQ)) * 3) / 2; // three flat steps, like a pixel-art gradient
+    const on = band > 0.5;
+    const k = (0.86 + 0.16 * band) * (1 + 0.18 * p);
+    px[i] = clamp(c[0] * k + (on ? 8 : 0), 0, 255); px[i + 1] = clamp(c[1] * k + (on ? 6 : 0), 0, 255); px[i + 2] = clamp(c[2] * k + (on ? 12 : 0), 0, 255); px[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function seekWords(t) {
+  LINES.forEach(([a, b], i) => {
+    const el = $("w" + i);
+    if (!slam(el, t, g, a, b, a === 17 || (D.mode === "today" && a === 14) ? 2.6 : 1.9)) return;
+    // the rarest one shakes
+    if (a === 17 || (D.mode === "today" && a === 14)) el.style.transform += ` translate(${Math.round((h3(Math.floor(t * 30), 2, 2) - 0.5) * 14)}px,${Math.round((h3(Math.floor(t * 30), 3, 3) - 0.5) * 14)}px)`;
+  });
+  if (OUTRO === "card") slam($("end"), t, g, END, LAST + 4, 1.4);
+  // once the question has gone, it stays up small at the top, so every frame says what the answers are for
+  $("hq").style.opacity = t >= at(4) && (OUTRO !== "card" || t < at(END)) ? 1 : 0;
+  const hits = [...LINES.map((l) => l[0]).filter((b) => b >= DROP), LAST];
+  const since = Math.min(...hits.map((b) => (t >= at(b) ? t - at(b) : 9)));
+  $("flash").style.opacity = since < 0.3 ? (0.5 * Math.exp(-since * 12)).toFixed(3) : 0;
+  $("bg").style.filter = OUTRO === "card" && t >= at(END) ? "brightness(.7)" : "none";
+}
+
+window.REEL = {
+  duration: DURATION,
+  cover: D.mode === "today" ? at(21.5) : at(18.5), // the closing dare, or the rarest answer on its field, under the question
+  sfx: g.sfx,
+  peak: 0.5,
+  seek(t) { drawBg(t); seekWords(t); return true; },
+};
+document.fonts.ready.then(() => setTimeout(() => { REEL.seek(0); document.body.dataset.ready = "1"; }, 0));
+</script>
+</body>
+</html>

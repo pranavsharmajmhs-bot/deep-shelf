@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
+<style>
+  /* "Which is rarer?": a play-along Reel (1080 x 1920). Three rounds; each puts two of yesterday's
+     answers on a split screen, gives the viewer a second, then stamps the one fewer people said
+     and shows both tiers. Viewers keep score and say it in the comments.
+     Drop at 4.0 s on a 150 BPM grid. Words sit between y 240 and 1520. */
+  :root{--ink:#120e1f;--gold:#f2c14e;--white:#fbf6e9;--paper:#f3e7c9}
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{width:1080px;height:1920px;overflow:hidden;background:var(--ink);color:var(--white);font:400 48px/1.2 "Jersey 10",monospace;-webkit-font-smoothing:none;font-variant-ligatures:none;position:relative}
+  canvas#bg{position:absolute;left:0;top:0;width:1080px;height:1920px;image-rendering:pixelated}
+  .half{position:absolute;left:0;right:0;height:960px}
+  .dim{position:absolute;inset:0;background:#000;opacity:0}
+  #flash{position:absolute;inset:0;background:#fff6dc;opacity:0}
+  .t{position:absolute;left:40px;right:40px;text-align:center;font-family:"Pixelify Sans",monospace;font-weight:700;line-height:1.0;opacity:0;overflow-wrap:break-word;
+    text-shadow:6px 6px 0 var(--ink),12px 12px 0 rgba(0,0,0,.45)}
+  .lo{font-family:"Jersey 10",monospace;font-weight:400}
+  .tag{display:inline-block;font-family:"Jersey 10",monospace;font-weight:400;font-size:58px;color:var(--ink);padding:4px 26px 8px;text-shadow:none;box-shadow:0 0 0 6px var(--ink),8px 10px 0 0 rgba(0,0,0,.5)}
+  .stamp{display:inline-block;transform:rotate(-7deg);font-family:"Pixelify Sans",monospace;font-weight:700;font-size:96px;color:var(--ink);background:var(--gold);padding:6px 34px 14px;text-shadow:none;
+    box-shadow:0 0 0 8px var(--ink),inset 0 -8px 0 #b5832a,inset 8px 8px 0 #ffe9a8,14px 16px 0 rgba(0,0,0,.55)}
+  #vs{position:absolute;left:440px;top:860px;width:200px;height:200px;opacity:0}
+  #vs div{position:absolute;inset:0;background:var(--ink);transform:rotate(45deg);box-shadow:0 0 0 10px var(--gold)}
+  #vs span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:"Pixelify Sans",monospace;font-weight:700;font-size:92px;color:var(--gold)}
+</style>
+</head>
+<body>
+<canvas id="bg" width="216" height="384"></canvas>
+<div class="half" style="top:0"><div class="dim" id="dim0"></div></div>
+<div class="half" style="top:960px"><div class="dim" id="dim1"></div></div>
+<div id="flash"></div>
+<div id="stage"></div>
+<script src="kit.js"></script>
+<script>
+// Data arrives as JSON in the URL hash:
+//   { kind: "rarer", q, picks: [paperback, library, hardcover, signed, firstEdition], look, seed }
+const D = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+const { clamp, outCubic, outBack, esc, slam, pick } = Kit;
+const $ = (id) => document.getElementById(id);
+const h3 = Kit.makeHash(D.seed);
+const LOOK = D.look ?? D.seed ?? 0, OUTRO = Kit.outro(LOOK);
+
+// ---------- the beat: a build, then three rounds of four beats ----------
+const DROP = 10, ROUNDS = [10, 14, 18], THINK = 2.5, END = 22, LAST = OUTRO === "card" ? 28 : 24;
+const g = Kit.grid(DROP, LAST, ROUNDS.map((r) => r + THINK));
+const at = g.at, DURATION = at(LAST) + (OUTRO === "card" ? 1.0 : 0.6);
+
+// ---------- this Reel's look ----------
+const A = pick(Kit.PALETTES, LOOK, 1), B = pick(Kit.PALETTES, LOOK, 4); // the two halves
+const PAIRS = pick([[[0, 3], [4, 1], [2, 3]], [[1, 3], [0, 4], [3, 2]], [[2, 0], [3, 4], [1, 2]], [[0, 2], [1, 4], [3, 1]]], LOOK);
+const KICK = pick(["which one's rarer?", "which did fewer people say?", "rarer or not?"], LOOK);
+const BUILD = pick([["3 rounds.", "keep score."], ["three rounds.", "no googling."], ["3 rounds.", "go with your gut."]], LOOK, 1);
+const ASK = pick(["how many'd you get?", "score?", "3/3 or nah?", "be honest. score?"], LOOK, 2);
+const TIERS = [["paperback", "#e08a2e"], ["library copy", "#3f9a5b"], ["hardcover", "#3f6fb5"], ["signed copy", "#c8423b"], ["first edition", "#f2c14e"]];
+// which half each round's rarer answer goes in
+const ROUND = PAIRS.map(([x, y], i) => { const flip = h3(i, 11, 3) < 0.5; return { top: flip ? y : x, bot: flip ? x : y }; });
+
+// ---------- the words ----------
+const q = D.q.replace(/\.$/, "").toLowerCase();
+const qSize = q.length < 24 ? 72 : q.length < 36 ? 62 : 54;
+const size = (s) => (s.length <= 6 ? 200 : s.length <= 9 ? 160 : s.length <= 12 ? 130 : s.length <= 16 ? 108 : s.length <= 24 ? 90 : 74);
+$("stage").innerHTML = `
+  <div class="t" id="q" style="top:250px;font-size:${qSize}px">${esc(q)}</div>
+  <div class="t" id="kick" style="top:900px;font-size:96px;color:var(--gold)">${esc(KICK)}</div>
+  <div class="t" id="b0" style="top:880px;font-size:150px">${esc(BUILD[0])}</div>
+  <div class="t" id="b1" style="top:880px;font-size:150px;color:var(--gold)">${esc(BUILD[1])}</div>
+  <div id="vs"><div></div><span>vs</span></div>
+  ${ROUND.map((r, i) => `
+    <div class="t lo" id="rn${i}" style="top:390px;font-size:58px;color:var(--paper)">round ${i + 1}/3</div>
+    ${["top", "bot"].map((side) => { const k = r[side], name = D.picks[k]; return `
+      <div class="t" id="a${i}${side}" style="top:${side === "top" ? 640 : 1160}px;font-size:${size(name)}px">${esc(name)}</div>
+      <div class="t" id="g${i}${side}" style="top:${side === "top" ? 470 : 1030}px"><span class="tag" style="background:${TIERS[k][1]}">${TIERS[k][0]}</span></div>
+      <div class="t" id="s${i}${side}" style="top:${side === "top" ? 750 : 1310}px"><span class="stamp">rarer</span></div>`; }).join("")}`).join("")}
+  <div class="t" id="ask" style="top:880px;font-size:${ASK.length > 12 ? 120 : 160}px">${esc(ASK)}</div>
+  ${OUTRO === "card" ? `<div class="t" id="end" style="top:620px">${Kit.card("a new shelf every day")}</div>` : Kit.handle()}`;
+// centre each answer on its spot once the fonts are in
+document.fonts.ready.then(() => ROUND.forEach((r, i) => ["top", "bot"].forEach((side) => {
+  const el = $(`a${i}${side}`); el.style.top = ((side === "top" ? 640 : 1190) - el.offsetHeight / 2) + "px";
+})));
+
+// ---------- the backdrop: two flat halves and a jagged seam that flares on each kick ----------
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const W = 216, H = 384, ctx = $("bg").getContext("2d"), img = ctx.createImageData(W, H), px = img.data;
+const CA = hex(A.field), CB = hex(B.field), INK = hex("#120e1f"), GOLD = hex("#f2c14e");
+function drawBg(t) {
+  const p = g.punch(t), seamGlow = 0.35 + 0.65 * p;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4, zig = 192 + ((x % 16) < 8 ? (x % 8) : 8 - (x % 8)) - 4; // a zigzag seam across the middle
+    let c = y < zig ? CA : CB;
+    // a light checker in each half, every other 8 x 8 block a shade lighter (still, so it's cheap)
+    if ((Math.floor(x / 8) + Math.floor(y / 8)) % 2) c = c.map((v) => v * 1.08 + 4);
+    if (Math.abs(y - zig) <= 1) c = INK.map((v, j) => v + (GOLD[j] - v) * seamGlow);
+    px[i] = c[0]; px[i + 1] = c[1]; px[i + 2] = c[2]; px[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+// ---------- on the beat ----------
+function seekWords(t) {
+  const end = t >= at(END);
+  slam($("q"), t, g, -0.4, END, 1.6);
+  slam($("kick"), t, g, -0.4, 5, 1.5);
+  slam($("b0"), t, g, 5, 7.5, 1.8);
+  slam($("b1"), t, g, 7.5, DROP, 2.0);
+  const revealing = ROUNDS.some((s, i) => t >= at(s + THINK) && t < at(i < 2 ? ROUNDS[i + 1] : END));
+  const vs = $("vs"), inRound = t >= at(DROP) && !end && !revealing; // the badge steps aside for each reveal
+  vs.style.opacity = inRound ? 1 : 0;
+  vs.style.transform = `scale(${(1 + 0.12 * g.punch(t)).toFixed(3)}) rotate(${(Math.sin(t * 2) * 6).toFixed(1)}deg)`;
+  let dim = [0, 0];
+  ROUND.forEach((r, i) => {
+    const s = ROUNDS[i], next = i < 2 ? ROUNDS[i + 1] : END, rev = s + THINK;
+    slam($("rn" + i), t, g, s, next, 1.3);
+    slam($(`a${i}top`), t, g, s, next, 2.0);
+    slam($(`a${i}bot`), t, g, s + 0.5, next, 2.0);
+    // the reveal: the rarer one is stamped, the other half goes dark, and both show their tier
+    const topWins = r.top > r.bot;
+    slam($(`s${i}top`), t, g, topWins ? rev : 99, next, 2.6);
+    slam($(`s${i}bot`), t, g, topWins ? 99 : rev, next, 2.6);
+    slam($(`g${i}top`), t, g, rev, next, 1.5);
+    slam($(`g${i}bot`), t, g, rev, next, 1.5);
+    if (t >= at(rev) && t < at(next)) dim = topWins ? [0.55, 0] : [0, 0.55];
+  });
+  $("dim0").style.opacity = dim[0]; $("dim1").style.opacity = dim[1];
+  slam($("ask"), t, g, END, OUTRO === "card" ? END + 3 : LAST + 4, 2.0);
+  if (OUTRO === "card") slam($("end"), t, g, END + 3, LAST + 4, 1.4);
+  const hits = [...ROUNDS.map((r) => r + THINK), END, LAST];
+  const since = Math.min(...hits.map((b) => (t >= at(b) ? t - at(b) : 9)));
+  $("flash").style.opacity = since < 0.3 ? (0.5 * Math.exp(-since * 12)).toFixed(3) : 0;
+  $("bg").style.filter = end ? "brightness(.6)" : "none";
+}
+
+window.REEL = {
+  duration: DURATION,
+  cover: at(ROUNDS[0] + 1.5), // round one, both answers up and nothing revealed yet
+  sfx: g.sfx,
+  peak: 0.5,
+  seek(t) { drawBg(t); seekWords(t); return true; },
+};
+document.fonts.ready.then(() => setTimeout(() => { REEL.seek(0); document.body.dataset.ready = "1"; }, 0));
+</script>
+</body>
+</html>

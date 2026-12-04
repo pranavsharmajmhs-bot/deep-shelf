@@ -6,6 +6,9 @@
 // likely duplicate; start its name with "+" to add it anyway. Start it with "=" and the
 // exact name of an existing answer to give that answer more spellings instead:
 //   [0, "=Winnie-the-Pooh", "edward bear"]   (the tier is ignored)
+// A row can end with {"from": "where it comes from"} to give it a source on the results page
+// (themed prompts keep one for every answer):
+//   [4, "Fat Freddy's Cat", {"from": "The Fabulous Furry Freak Brothers"}]
 // Spellings that already belong to another answer are dropped. Run npm test afterwards.
 const fs = require("fs");
 const path = require("path");
@@ -25,8 +28,12 @@ for (const [date, prompts] of Object.entries(more)) {
   for (const [q, rows] of Object.entries(prompts)) {
     const at = day.prompts.findIndex((x) => x.q === q);
     if (at < 0) { console.error(`${date}: no prompt "${q}"`); failed = true; continue; }
-    for (const row of rows) {
+    for (const raw of rows) {
       const p = day.prompts[at];
+      const last = raw[raw.length - 1];
+      const src = last && typeof last === "object" && !Array.isArray(last) ? last.from : undefined;
+      const row = src === undefined && !(last && typeof last === "object") ? raw : raw.slice(0, -1);
+      if (src !== undefined && (typeof src !== "string" || !src.trim() || src.length > 60)) { console.error(`${date} "${q}": bad source in ${JSON.stringify(raw)}`); failed = true; continue; }
       const [tier, rawName, ...alts] = row;
       if (typeof rawName === "string" && rawName.startsWith("=")) {
         const ai = p.a.findIndex((x) => x[1] === rawName.slice(1));
@@ -57,6 +64,11 @@ for (const [date, prompts] of Object.entries(more)) {
       if (!keep.length || norm(keep[0]) !== norm(name)) { console.log(`skip  ${q}: "${name}" (its name is taken)`); skipped++; continue; }
       // a fresh object, so the matcher's cached index sees the new answer next time round
       day.prompts[at] = { ...p, a: [...p.a, [tier, ...keep]] };
+      if (src !== undefined || p.from) {
+        day.prompts[at].from = { ...(p.from || {}) };
+        if (src !== undefined) day.prompts[at].from[name] = src.trim();
+        else console.log(`note  ${q}: "${name}" has no source`);
+      }
       added++;
     }
   }
