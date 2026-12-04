@@ -34,7 +34,8 @@ Books in general, not just classics: children's books, YA, bestsellers, fantasy 
 The fun is a choice made in 20 seconds: an answer comes to mind at once, and then you hunt for a rarer one that still fits. A good prompt makes that choice possible:
 
 - **Anyone can answer it.** Every prompt needs several answers a casual reader knows (tier 0 and 1), so nobody is ever stuck. If you have to have read one particular book, it's too hard.
-- **It has a long tail.** Go deep, so a reader who names something niche is rewarded instead of told it isn't on the shelf. A closed set (one book's characters, one author's books, the twelve Olympians) should be complete, minor characters and lesser-known books included. An open prompt should list 100 to 300 answers, most of them at tiers 3 and 4.
+- **It has a long tail.** Go as deep as the category allows, so a reader who names something super niche is rewarded instead of told it isn't on the shelf. Pranav's standing rule (Dec 4, 2026): every prompt gets as many real answers as possible, about 1,000 when the category truly has that many (children's authors, book series, "girl" or "night" in the title, villains, places). A closed set (one book's characters, one author's books, the twelve Olympians) can't reach that, so make it complete instead: minor characters, lesser-known books, short stories and unfinished works included. Most of a long list sits at tiers 3 and 4.
+- **It accepts the world's names.** Players type foreign and original-language names in English letters, and those count. Add, as extra spellings on the same answer: the original title (Danish for Andersen, Swedish for Lindgren), common translated titles (Spanish, French, Italian, German, Portuguese), romanized names from non-Latin scripts (Japanese, Russian, Chinese, Greek, Hindi), and Roman names for Greek gods and Titans. Write them without accents; the matcher ignores accents anyway. Reach beyond English-language books too: manga, Russian, Scandinavian, Latin American, African and Asian children's books and authors all belong when they fit the prompt.
 - **Its boundaries are clear.** Say what counts in the prompt itself, for example "from a book" or "in the title". A player and the answer list should never disagree about whether an answer fits.
 - **It's creative.** Mix these kinds of prompts:
   - franchise prompts: *Name a Harry Potter character*, *Name a character in Narnia*
@@ -42,7 +43,7 @@ The fun is a choice made in 20 seconds: an answer comes to mind at once, and the
   - themed prompts: *Name a fictional dog from a book*, *Name a famous fictional detective*, *Name a book villain*
   - wordplay prompts: *Name a book with a number in its title*, *Name a book with a color in its title*
 
-Open categories (like a color in the title) have the most possible answers, and a correct answer we don't list feels unfair. Only use one when you can list 150 or more answers you're sure of, and use at most one a day.
+Open categories (like a color in the title) have the most possible answers, and a correct answer we don't list feels unfair. Only use one when you can list several hundred answers you're sure of (aim for about 1,000), and use at most one a day.
 
 ## Does an answer qualify?
 
@@ -92,7 +93,9 @@ A defensible list can still make a frustrating game. Before adding a day, read e
 ## Choosing prompts
 
 - List every correct answer you can verify, including minor characters and lesser-known books. A missing correct answer feels unfair to the player who typed it.
-- Add the other names people use for an answer: film names, nicknames, first names, a series name for its first book. The matcher handles case, accents, punctuation, a leading "the/a/an" and small typos on its own.
+- Add the other names people use for an answer: film names, nicknames, first names, a series name for its first book, original-language and translated titles, and romanized spellings. The matcher handles case, accents, punctuation, a leading "the/a/an" and small typos on its own.
+- Size is never a reason to invent. A long list is built only from answers you can verify. Pad nothing, and leave out anything you aren't sure exists or fits.
+- Work in batches of about 150 rows per prompt with `scripts/add-answers.js`, read every skip it prints, and force-add (`+`) the skips that are real, different answers.
 - Only include facts you are sure of. Leave out anything you can't confirm.
 - Never reuse a prompt from the last 90 days (`npm run puzzles` lists them; the tests enforce it).
 - Mix each day: about 2 easy prompts, 2 medium and 1 creative or open one. Don't use the same franchise or author twice in one day.
@@ -128,7 +131,7 @@ A scheduled task runs every day and reviews the day that has just ended everywhe
 4. Fill in a verdict, reason, evidence and action for every wrong guess, using the verdicts in "What a model does here". Verify every `correct-missing` before acting on it. The repo is public, so for a `junk` row that is rude or personal, replace the guess text with "(hidden)".
 5. Apply the decisions to day D:
    - `correct-missing`: add the answer with a fair tier and a `from` entry (`scripts/add-answers.js`).
-   - `other-spelling`: add the spelling to that answer (an `=` row in `scripts/add-answers.js`).
+   - `other-spelling`: add the spelling to that answer (an `=` row in `scripts/add-answers.js`). A translated, original-language or romanized name for an answer counts as `other-spelling`.
    - `outside-rule` typed by 3 or more players: add it to `no` with a short, kind reason.
    - `wrong` and `junk`: leave them.
    - `unsure`: leave it, and list it under "Needs Pranav".
