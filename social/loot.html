@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
+<style>
+  /* "Loot drop": an edit-style short (1080 x 1920). A prompt's answers burst out one per beat as
+     spinning 3D pixel books, from a Paperback up to a First Edition whose answer stays hidden.
+     The cuts sit on a 150 BPM grid (hardstyle's tempo) with the drop at 4.0 s, so a trending
+     sound added in the app lines up. Like reel.html, nothing moves on its own: render-posts.js
+     calls REEL.seek(t) for every frame. Instagram and TikTok cover about the top 220 px and the
+     bottom 380 px, so the words sit between y 240 and 1520. */
+  :root{--ink:#120e1f;--gold:#f2c14e;--gold-dk:#b5832a;--white:#fbf6e9;--paper:#f3e7c9}
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{width:1080px;height:1920px;overflow:hidden;background:var(--ink);color:var(--white);font:400 48px/1.2 "Jersey 10",monospace;-webkit-font-smoothing:none;position:relative}
+  #wrap{position:absolute;left:-30px;top:-30px;width:1140px;height:1980px}
+  canvas#v{width:1140px;height:1980px;image-rendering:pixelated;display:block}
+  #flash{position:absolute;inset:0;background:#fff6dc;opacity:0}
+  .t{position:absolute;left:40px;right:40px;text-align:center;font-family:"Pixelify Sans",monospace;font-weight:700;line-height:1.02;opacity:0;
+    text-shadow:6px 6px 0 var(--ink),12px 12px 0 rgba(0,0,0,.45)}
+  .lo{font-family:"Jersey 10",monospace;font-weight:400;font-size:66px;color:var(--paper);text-shadow:4px 4px 0 var(--ink)}
+  .num{font-size:330px;color:var(--white);text-shadow:10px 10px 0 var(--ink),20px 20px 0 rgba(0,0,0,.5)}
+  .tag{display:inline-block;font-family:"Jersey 10",monospace;font-weight:400;font-size:62px;color:var(--ink);padding:6px 30px 10px;text-shadow:none;
+    box-shadow:0 0 0 6px var(--ink),10px 12px 0 0 rgba(0,0,0,.5)}
+  #slots{position:absolute;left:0;right:0;top:470px;display:flex;gap:26px;justify-content:center;opacity:0}
+  #slots svg{width:84px;height:98px;image-rendering:pixelated;filter:drop-shadow(5px 5px 0 rgba(0,0,0,.55))}
+  .box{display:inline-block;background:var(--paper);color:var(--ink);padding:22px 40px;text-shadow:none;
+    box-shadow:0 0 0 8px var(--ink),14px 18px 0 0 rgba(0,0,0,.55)}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="v" width="228" height="396"></canvas></div>
+<div id="flash"></div>
+<div id="stage"></div>
+<script src="../public/scene.js"></script>
+<script>
+// Data arrives as JSON in the URL hash: { kind: "loot", q, picks: [paperback, library, hardcover, signed], seed }.
+const D = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+const SITE = "deepshelf.io";
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const $ = (id) => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const outCubic = (x) => 1 - Math.pow(1 - x, 3);
+const outBack = (x) => { const c = 2.2; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+
+// ---------- the beat: everything is placed on this grid ----------
+const BPM = 150, B = 60 / BPM;              // one beat = 0.4 s
+const at = (beat) => beat * B;
+const DROP = 10;                            // the drop: 4.0 s
+const REVEAL = [10, 12, 14, 16, 18];        // Paperback ... First Edition
+const NAME1 = 20, END = 24, LAST = 30;      // "name one.", the end card, the final hit
+const DURATION = at(LAST) + 1.0;
+
+// Our own beat, used only with --beat (the posted videos are silent; a trending sound goes on in the app).
+const SFX = [];
+const cue = (beat, kind, n = 0) => SFX.push({ t: +at(beat).toFixed(3), kind, n });
+cue(0, "impact");
+for (let b = 2; b < DROP; b++) cue(b, "kick", 1);
+cue(DROP - 4, "riser", +(4 * B).toFixed(2));
+for (let i = 0; i < 8; i++) cue(DROP - 2 + i * 0.25, "snare", i / 8);
+for (let b = DROP; b < LAST; b++) { cue(b, "kick"); cue(b + 0.5, "rbass"); cue(b + 0.5, "hat"); if ((b - DROP) % 2 === 1) cue(b, "clap"); }
+REVEAL.forEach((b) => cue(b, "impact"));
+cue(LAST, "impact");
+
+// ---------- the books: covers come from the game's own tier icons ----------
+const TIERS = [
+  { name: "PAPERBACK", glow: "#f3a24a", spine: "#9c5a1c", cover: "#e08a2e", t: 1.0 },
+  { name: "LIBRARY COPY", glow: "#5cc47a", spine: "#2a6b3f", cover: "#3f9a5b", t: 1.6 },
+  { name: "HARDCOVER", glow: "#6f9be0", spine: "#2b4a80", cover: "#3f6fb5", t: 1.7 },
+  { name: "SIGNED COPY", glow: "#ee6b62", spine: "#8a2a25", cover: "#c8423b", t: 1.7 },
+  { name: "FIRST EDITION", glow: "#f2c14e", spine: "#24143f", cover: "#3a2363", t: 2.0 },
+];
+const MYSTERY = { glow: "#b98cff", spine: "#24143f", cover: "#3a2363", t: 2.0 };
+// a tier icon's SVG (12 x 14, cover in the top-left 10 x 12) read back into a grid of colours
+function coverOf(svg) {
+  const g = Array.from({ length: 12 }, () => Array(10).fill(null));
+  const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+  doc.querySelectorAll("rect").forEach((r) => {
+    const x = +r.getAttribute("x"), y = +r.getAttribute("y"), w = +r.getAttribute("width"), c = hex(r.getAttribute("fill"));
+    for (let i = x; i < x + w; i++) if (y < 12 && i < 10) g[y][i] = c;
+  });
+  return g;
+}
+TIERS.forEach((tr, k) => { tr.grid = coverOf(Scene.icon(k)); });
+{ // the mystery book: a gold question mark on dark cloth
+  const P = { k: hex("#120e1f"), Q: hex(MYSTERY.spine), q: hex(MYSTERY.cover), y: hex("#f2c14e") };
+  MYSTERY.grid = ["kkkkkkkkkk", "kQqqqqqqqk", "kQqqyyyqqk", "kQqyyqyyqk", "kQqqqqyyqk", "kQqqqyyqqk", "kQqqyyqqqk",
+    "kQqqyyqqqk", "kQqqqqqqqk", "kQqqyyqqqk", "kQqqqqqqqk", "kkkkkkkkkk"].map((r) => [...r].map((ch) => P[ch]));
+}
+[...TIERS, MYSTERY].forEach((b) => { b.glowC = hex(b.glow); b.spineC = hex(b.spine); b.coverC = hex(b.cover); });
+const INK = hex("#120e1f"), PAGE = hex("#efe6d2"), PAGE2 = hex("#d8cfb8"), GOLD = hex("#f2c14e");
+
+// ---------- the scene: rays behind, one book raycast per pixel, an ink outline, then sparks ----------
+const CW = 228, CH = 396, ctx = $("v").getContext("2d"), img = ctx.createImageData(CW, CH), px = img.data;
+const CX = 114, CY = 186, F = 260;          // the book's centre on the canvas (540, 900 on screen) and the focal length
+const mask = new Uint8Array(CW * CH);
+const SEED = (D.seed || 7) * 97;
+function h3(a, b, c) {
+  let x = (a * 374761393 + b * 668265263 + c * 2147483647 + SEED * 1442695041) | 0;
+  x = Math.imul(x ^ (x >>> 13), 1274126177); x ^= x >>> 16;
+  return (x >>> 0) / 4294967296;
+}
+const LIGHT = (() => { const v = [-0.45, -0.55, -1], m = Math.hypot(...v); return v.map((x) => x / m); })();
+
+// which book is on screen at t, and how long it has been there
+function bookAt(t) {
+  let k = -1; REVEAL.forEach((b, i) => { if (t >= at(b)) k = i; });
+  return k < 0 ? { book: MYSTERY, since: t, k } : { book: TIERS[k], since: t - at(REVEAL[k]), k };
+}
+const kickPhase = (t) => { const b = t / B; return b < 2 ? 9 : (b - Math.floor(b)) * B; };
+const inDrop = (t) => t >= at(DROP) && t < at(LAST) + 0.2;
+
+function pose(t) {
+  const { book, since, k } = bookAt(t), kp = kickPhase(t), punch = Math.exp(-kp * (inDrop(t) ? 9 : 14)) * (inDrop(t) ? 1 : 0.4);
+  let yaw, pitch, roll, z, sx = 0, sy = 0;
+  if (k < 0) { // the build: a closed book turning and rattling harder and harder
+    const build = clamp(t / at(DROP));
+    yaw = t * (1.4 + build * 5); pitch = 0.18 + Math.sin(t * 2.1) * 0.08; roll = Math.sin(t * 1.7) * 0.06;
+    z = 34 - build * 4 - (t < 0.3 ? (0.3 - t) * 40 : 0); // a quick pull back in the first beat
+    const shake = build * build * 1.6 + punch * 1.2;
+    sx = (h3(Math.floor(t * 30), 1, 2) - 0.5) * 2 * shake; sy = (h3(Math.floor(t * 30), 3, 4) - 0.5) * 2 * shake;
+  } else { // a reveal: it flies in spinning, lands, then sways
+    const land = outCubic(clamp(since / 0.5)), fly = outCubic(clamp(since / 0.28));
+    const rest = -0.5 + Math.sin(t * 1.9) * 0.22;
+    yaw = rest + (1 - land) * Math.PI * (k === 4 ? 6 : 4);
+    pitch = 0.14 + Math.sin(t * 1.3) * 0.06; roll = Math.sin(t * 1.1) * 0.05 + (1 - land) * 0.5;
+    z = 30 + (1 - fly) * 110;
+  }
+  z *= 1 - 0.07 * punch;
+  return { book, k, since, yaw, pitch, roll, z, sx, sy, punch };
+}
+
+function rot(yaw, pitch, roll) { // R = Ry * Rx * Rz, row-major
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cx = Math.cos(pitch), sx = Math.sin(pitch), cz = Math.cos(roll), sz = Math.sin(roll);
+  const Rz = [cz, -sz, 0, sz, cz, 0, 0, 0, 1], Rx = [1, 0, 0, 0, cx, -sx, 0, sx, cx], Ry = [cy, 0, sy, 0, 1, 0, -sy, 0, cy];
+  const mul = (a, b) => { const o = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) o.push(a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j]); return o; };
+  return mul(Ry, mul(Rx, Rz));
+}
+
+const col = [0, 0, 0];
+// the colour of the book's surface: face axis/sign, local hit point p, half sizes
+function surface(book, axis, sign, p, hw, hh, ht) {
+  const g = book.grid;
+  if (axis === 2) {
+    const u = clamp((p[0] + hw) / (2 * hw), 0, 0.9999), v = clamp((p[1] + hh) / (2 * hh), 0, 0.9999);
+    if (sign < 0) { const c = g[Math.floor(v * 12)][Math.floor(u * 10)] || book.coverC; col[0] = c[0]; col[1] = c[1]; col[2] = c[2]; return; }
+    const cI = Math.floor((1 - u) * 10), rI = Math.floor(v * 12); // the back cover
+    const c = cI === 0 || cI === 9 || rI === 0 || rI === 11 ? INK : cI === 1 ? book.spineC : book.coverC;
+    col[0] = c[0]; col[1] = c[1]; col[2] = c[2]; return;
+  }
+  const w = (p[2] + ht) / (2 * ht); // 0 at the front cover, 1 at the back
+  const board = w < 0.18 || w > 0.82;
+  if (axis === 0 && sign < 0) { // the spine
+    const v = (p[1] + hh) / (2 * hh);
+    let c = v < 0.05 || v > 0.95 ? INK : book.spineC;
+    if (book !== TIERS[0] && book !== TIERS[1] && (Math.abs(v - 0.18) < 0.035 || Math.abs(v - 0.82) < 0.035)) c = GOLD;
+    if (book === MYSTERY && Math.abs(v - 0.5) < 0.06 && Math.abs(w - 0.5) < 0.25) c = GOLD;
+    col[0] = c[0]; col[1] = c[1]; col[2] = c[2]; return;
+  }
+  // page edges (fore-edge, top and bottom), with the boards on either side
+  let c = board ? book.coverC : (Math.floor(w * 9) % 2 ? PAGE2 : PAGE);
+  if (book === TIERS[4] && !board && axis === 0) c = Math.floor(w * 9) % 2 ? hex("#c9a23e") : GOLD; // gilt edges
+  col[0] = c[0]; col[1] = c[1]; col[2] = c[2];
+}
+
+const sparks = (() => { // per reveal: pages and sparks thrown out from the book
+  const all = [];
+  REVEAL.forEach((b, k) => {
+    const n = k === 4 ? 70 : k === 0 ? 60 : 34;
+    for (let i = 0; i < n; i++) {
+      const a = h3(k, i, 1) * Math.PI * 2, sp = 60 + h3(k, i, 2) * (k === 4 ? 180 : 140);
+      all.push({ t0: at(b), k, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, life: 0.6 + h3(k, i, 3) * 0.7,
+        size: h3(k, i, 4) < 0.25 ? 2 : 1, paper: k === 0 && h3(k, i, 5) < 0.5 });
+    }
+  });
+  return all;
+})();
+
+const L = [0, 0, 0], O = [0, 0, 0];
+function draw(t) {
+  const P = pose(t), book = P.book, M = rot(P.yaw, P.pitch, P.roll);
+  const hw = 5, hh = 6, ht = book.t;
+  const end = t >= at(END);
+  // the rays: tier-coloured spokes turning behind the book, flaring on each reveal
+  const flare = P.k < 0 ? 0.15 + 0.55 * clamp(t / at(DROP)) ** 2 : Math.max(0.55, 1.6 * Math.exp(-P.since * 3)) + (P.k === 4 ? 0.35 : 0);
+  const spin = t * (P.k === 4 ? 0.9 : 0.5), spokes = P.k === 4 ? 14 : 10, gc = book.glowC;
+  // the camera's origin in the book's local space (R^T times -c) does not change per pixel
+  const c = [P.sx, P.sy, P.z];
+  for (let i = 0; i < 3; i++) O[i] = -(M[i] * c[0] + M[3 + i] * c[1] + M[6 + i] * c[2]);
+  for (let y = 0; y < CH; y++) {
+    for (let x = 0; x < CW; x++) {
+      const i = (y * CW + x) * 4, dx = x - CX + 0.5, dy = y - CY + 0.5;
+      // local ray direction
+      for (let j = 0; j < 3; j++) L[j] = M[j] * dx + M[3 + j] * dy + M[6 + j] * F;
+      let tn = -1e9, tf = 1e9, ax = -1, sg = 0;
+      const H = [hw, hh, ht];
+      for (let j = 0; j < 3; j++) {
+        if (Math.abs(L[j]) < 1e-9) { if (Math.abs(O[j]) > H[j]) { tn = 1; tf = 0; break; } continue; }
+        let a = (-H[j] - O[j]) / L[j], b = (H[j] - O[j]) / L[j], s = -1;
+        if (a > b) { const q = a; a = b; b = q; s = 1; }
+        if (a > tn) { tn = a; ax = j; sg = L[j] > 0 ? -1 : 1; }
+        if (b < tf) tf = b;
+      }
+      if (tn <= tf && tf > 0 && ax >= 0) {
+        const p = [O[0] + L[0] * tn, O[1] + L[1] * tn, O[2] + L[2] * tn];
+        surface(book, ax, sg, p, hw, hh, ht);
+        const n = [0, 0, 0]; n[ax] = sg;
+        const nw = [M[0] * n[0] + M[1] * n[1] + M[2] * n[2], M[3] * n[0] + M[4] * n[1] + M[5] * n[2], M[6] * n[0] + M[7] * n[1] + M[8] * n[2]];
+        const lit = 0.42 + 0.78 * Math.max(0, nw[0] * LIGHT[0] + nw[1] * LIGHT[1] + nw[2] * LIGHT[2]);
+        px[i] = clamp(col[0] * lit, 0, 255); px[i + 1] = clamp(col[1] * lit, 0, 255); px[i + 2] = clamp(col[2] * lit, 0, 255); px[i + 3] = 255;
+        mask[y * CW + x] = 1;
+        continue;
+      }
+      mask[y * CW + x] = 0;
+      const r = Math.hypot(dx, dy), th = Math.atan2(dy, dx);
+      const ray = clamp((Math.cos(th * spokes + spin) - 0.35) / 0.4) * Math.exp(-r / 120) * flare;
+      const core = Math.exp(-r / 34) * flare * 0.8;
+      const g = clamp(ray * 0.75 + core) * (end ? 0.5 : 1);
+      const base = 0.07 + 0.05 * Math.exp(-r / 160);
+      px[i] = clamp(INK[0] + gc[0] * g + 40 * base, 0, 255);
+      px[i + 1] = clamp(INK[1] + gc[1] * g + 30 * base, 0, 255);
+      px[i + 2] = clamp(INK[2] + gc[2] * g + 60 * base, 0, 255);
+      px[i + 3] = 255;
+    }
+  }
+  // a one-pixel ink outline round the book, like the game's sprites
+  for (let y = 1; y < CH - 1; y++) for (let x = 1; x < CW - 1; x++) {
+    const m = y * CW + x; if (mask[m]) continue;
+    if (mask[m - 1] || mask[m + 1] || mask[m - CW] || mask[m + CW]) { const i = m * 4; px[i] = INK[0]; px[i + 1] = INK[1]; px[i + 2] = INK[2]; }
+  }
+  // sparks and pages thrown out on each reveal (and gold glints round the First Edition)
+  const put = (x, y, s, c) => { for (let a = 0; a < s; a++) for (let b = 0; b < s; b++) { const X = Math.round(x) + a, Y = Math.round(y) + b; if (X < 0 || Y < 0 || X >= CW || Y >= CH) continue; const i = (Y * CW + X) * 4; px[i] = c[0]; px[i + 1] = c[1]; px[i + 2] = c[2]; } };
+  for (const s of sparks) {
+    const u = t - s.t0; if (u < 0 || u > s.life) continue;
+    const x = CX + s.vx * u * 0.55, y = CY + s.vy * u * 0.55 + 90 * u * u;
+    put(x, y, s.size, s.paper ? PAGE : u / s.life > 0.6 ? TIERS[s.k].glowC : [255, 246, 220]);
+  }
+  if (P.k === 4) for (let i = 0; i < 26; i++) {
+    const ph = (t * 1.3 + h3(i, 9, 9)) % 1, a = h3(i, 8, 8) * Math.PI * 2, r = 40 + h3(i, 7, 7) * 70;
+    if (ph < 0.5) put(CX + Math.cos(a) * r, CY + Math.sin(a) * r * 1.2 - ph * 20, ph < 0.25 ? 1 : 2, GOLD);
+  }
+  ctx.putImageData(img, 0, 0);
+  // the whole picture kicks a little on each beat after the drop
+  const kick = inDrop(t) ? Math.exp(-kickPhase(t) * 12) : 0;
+  $("wrap").style.transform = `scale(${(1 + 0.025 * kick).toFixed(4)})`;
+  const hit = REVEAL.some((b) => t >= at(b) && t < at(b) + 0.35) || (t >= at(LAST) && t < at(LAST) + 0.35);
+  const sinceHit = Math.min(...[...REVEAL, LAST].map((b) => (t >= at(b) ? t - at(b) : 9)));
+  $("flash").style.opacity = hit ? (0.85 * Math.exp(-sinceHit * 9)).toFixed(3) : 0; // no flash on frame 0, which apps use as the thumbnail
+  $("v").style.filter = end ? `brightness(${(1 - 0.5 * clamp((t - at(END)) / 0.25)).toFixed(2)})` : "none";
+}
+
+// ---------- the words ----------
+const q = D.q.replace(/\.$/, "").toLowerCase();
+const qSize = q.length < 22 ? 100 : q.length < 34 ? 88 : 76;
+const fit = (s) => (s.length <= 9 ? 150 : s.length <= 14 ? 120 : s.length <= 20 ? 96 : 80);
+const picks = [...D.picks, "???"];
+$("stage").innerHTML = `
+  <div class="t" id="q" style="top:250px;font-size:${qSize}px">${esc(q)}</div>
+  <div id="slots">${[0, 1, 2, 3, 4].map((k) => `<span id="slot${k}">${Scene.icon("miss")}</span>`).join("")}</div>
+  <div class="t lo" id="sub" style="top:1230px">rarest answer wins</div>
+  ${[3, 2, 1].map((n) => `<div class="t num" id="cd${n}" style="top:735px">${n}</div>`).join("")}
+  ${picks.map((p, k) => `
+    <div class="t" id="tag${k}" style="top:1200px"><span class="tag" style="background:${TIERS[k].glow}">${TIERS[k].name}</span></div>
+    <div class="t" id="ans${k}" style="top:1300px;font-size:${fit(p)}px;${k === 4 ? "color:var(--gold)" : ""}">${esc(p)}</div>`).join("")}
+  <div class="t lo" id="name1" style="top:1450px;font-size:92px;color:var(--white)">name one.</div>
+  <div class="t" id="end" style="top:600px">
+    <div style="font-size:150px;color:var(--gold);text-shadow:8px 8px 0 var(--ink),16px 16px 0 rgba(0,0,0,.5)">Deep Shelf</div>
+    <div class="lo" style="margin:40px 0 60px">a new shelf of prompts every day</div>
+    <div class="box" style="font-size:96px">${SITE}</div>
+    <div class="lo" style="margin-top:56px">free. no app. no sign-up.</div>
+  </div>`;
+function slam(el, t, from, until, big = 2) {
+  const a = at(from), b = at(until);
+  if (t < a || t >= b) { el.style.opacity = 0; return; }
+  const x = clamp((t - a) / 0.13), out = clamp((t - (b - 0.06)) / 0.06);
+  const wob = inDrop(t) ? Math.exp(-kickPhase(t) * 12) : 0;
+  el.style.opacity = 1 - out;
+  el.style.transform = `scale(${(big - (big - 1) * outBack(x) + wob * 0.05).toFixed(3)}) rotate(${((1 - x) * -5).toFixed(2)}deg)`;
+  const sp = Math.round((1 - x) * 16 + wob * 8);
+  el.style.filter = sp ? `drop-shadow(${sp}px 0 0 rgba(224,82,63,.8)) drop-shadow(${-sp}px 0 0 rgba(79,214,224,.8))` : "none";
+}
+function seekWords(t) {
+  slam($("q"), t, -0.4, END, 1.8); // already landed on frame 0, which apps use as the thumbnail
+  slam($("sub"), t, 1, 7, 1.4);
+  [3, 2, 1].forEach((n, i) => slam($("cd" + n), t, 7 + i, 8 + i, 2.2));
+  picks.forEach((p, k) => {
+    const until = k === 4 ? END : REVEAL[k + 1];
+    slam($("tag" + k), t, REVEAL[k], until, 1.6);
+    slam($("ans" + k), t, REVEAL[k] + 0.25, until, 2.0);
+  });
+  slam($("name1"), t, NAME1, END, 1.5);
+  slam($("end"), t, END, LAST + 4, 1.4);
+  // the row of five slots fills in as the books come out, like a finished shelf in the game
+  const slots = $("slots");
+  slots.style.opacity = t >= at(1) ? 1 : 0;
+  for (let k = 0; k < 5; k++) {
+    const el = $("slot" + k), got = t >= at(REVEAL[k]);
+    if ((el.dataset.got === "1") !== got) { el.innerHTML = Scene.icon(got ? k : "miss"); el.dataset.got = got ? "1" : "0"; }
+    const s = got ? clamp((t - at(REVEAL[k])) / 0.15) : 1;
+    el.firstChild.style.transform = `scale(${got ? (1.6 - 0.6 * outBack(s)).toFixed(3) : 1})`;
+  }
+}
+
+window.REEL = {
+  duration: DURATION,
+  cover: at(NAME1) + 0.9, // the gold First Edition, "???" and "name one." all on screen
+  sfx: SFX,
+  peak: 0.5, // the distorted beat overshoots after AAC encoding, so it peaks at -6 dBFS before it
+  seek(t) { draw(t); seekWords(t); return true; },
+};
+document.fonts.ready.then(() => { REEL.seek(0); document.body.dataset.ready = "1"; });
+</script>
+</body>
+</html>
