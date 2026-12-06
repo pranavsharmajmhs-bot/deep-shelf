@@ -7,7 +7,7 @@
   /* "Which is rarer?": a play-along Reel (1080 x 1920). Three rounds; each puts two of yesterday's
      answers on a split screen, gives the viewer a second, then stamps the one fewer people said
      and shows both tiers. Viewers keep score and say it in the comments.
-     Drop at 4.0 s on a 150 BPM grid. Words sit between y 240 and 1520. */
+     Drop at 6.0 s on a 100 BPM grid. Words sit between y 240 and 1520. */
   :root{--ink:#120e1f;--gold:#f2c14e;--white:#fbf6e9;--paper:#f3e7c9}
   *{box-sizing:border-box}
   html,body{margin:0}
@@ -44,7 +44,7 @@ const h3 = Kit.makeHash(D.seed);
 const LOOK = D.look ?? D.seed ?? 0, OUTRO = Kit.outro(LOOK);
 
 // ---------- the beat: a build, then three rounds of four beats ----------
-const DROP = 10, ROUNDS = [10, 14, 18], THINK = 2.5, END = 22, LAST = OUTRO === "card" ? 28 : 24;
+const DROP = 10, ROUNDS = [10, 16, 22], THINK = 3, END = 28, LAST = OUTRO === "card" ? 34 : 30;
 const g = Kit.grid(DROP, LAST, ROUNDS.map((r) => r + THINK));
 const at = g.at, DURATION = at(LAST) + (OUTRO === "card" ? 1.0 : 0.6);
 

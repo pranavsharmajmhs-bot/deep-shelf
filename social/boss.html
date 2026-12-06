@@ -8,7 +8,7 @@
      yesterday's answers is an attack, and the rarer the answer the harder it hits (a Paperback
      does 1 damage). Either the boss is left on 1 HP and the viewer is told to finish it with a
      First Edition, or the First Edition lands a critical hit and the boss blows apart into pages.
-     Drop at 4.0 s on a 150 BPM grid. Words sit between y 240 and 1520. */
+     Drop at 6.0 s on a 100 BPM grid. Words sit between y 240 and 1520. */
   :root{--ink:#120e1f;--gold:#f2c14e;--white:#fbf6e9;--paper:#f3e7c9;--paper-3:#c9b383}
   *{box-sizing:border-box}
   html,body{margin:0}
@@ -48,7 +48,7 @@ const LOOK = D.look ?? D.seed ?? 0, OUTRO = Kit.outro(LOOK);
 const FINISH = LOOK % 2 === 1;             // odd looks: the First Edition lands; even: the boss is left on 1 HP for the comments
 
 // ---------- the beat ----------
-const DROP = 10, ATK = [10, 12, 14, 16], FIN = 18, BIG = FINISH ? 20 : 19, END = 22, LAST = OUTRO === "card" ? 28 : 24;
+const DROP = 10, ATK = [10, 13, 16, 19], FIN = 22, BIG = FINISH ? 25 : 24, END = 28, LAST = OUTRO === "card" ? 34 : 30;
 const g = Kit.grid(DROP, LAST, [FIN]);
 const at = g.at, DURATION = at(LAST) + (OUTRO === "card" ? 1.0 : 0.6);
 
@@ -81,7 +81,7 @@ const qSize = q.length < 24 ? 80 : q.length < 36 ? 68 : 58;
 const LINES = [ // [from beat, text] in the dialogue box
   [-1.5, INTRO], [4, RULE], [8, "ready?"],
   ...ATK.map((b, k) => [b, `you used ${D.picks[k]}.`]),
-  ...(FINISH ? [[FIN, `you used ${D.picks[4]}!`], [FIN + 1, "critical hit."], [BIG, `${NAME} is done.`]]
+  ...(FINISH ? [[FIN, `you used ${D.picks[4]}!`], [FIN + 1.5, "critical hit."], [BIG, `${NAME} is done.`]]
              : [[FIN, `${NAME} has 1 hp left.`]]),
 ];
 $("stage").innerHTML = `
@@ -207,7 +207,7 @@ function seekWords(t) {
   $("arrow").style.opacity = Math.floor(t * 2.5) % 2 ? 1 : 0;
   // damage numbers rise off the boss
   TIERS.forEach((tr, k) => {
-    const el = $("dmg" + k), b = k < 4 ? ATK[k] + 0.5 : FIN + 0.5, a = at(b), until = k < 4 ? at(b + 1.4) : at(BIG);
+    const el = $("dmg" + k), b = k < 4 ? ATK[k] + 0.5 : FIN + 0.5, a = at(b), until = k < 4 ? at(b + 2.3) : at(BIG);
     if (!(k < 4 || FINISH) || t < a || t >= until) { el.style.opacity = 0; return; }
     const x = clamp((t - a) / 0.18);
     el.style.opacity = 1 - clamp((t - (until - 0.08)) / 0.08);
@@ -226,7 +226,7 @@ function seekWords(t) {
 
 window.REEL = {
   duration: DURATION,
-  cover: FINISH ? at(FIN + 1) + 0.3 : at(BIG) + 0.6, // the boss in pieces with "critical hit." typed out, or on 1 HP with "finish it."
+  cover: FINISH ? at(FIN + 1.5) + 0.3 : at(BIG) + 0.6, // the boss in pieces with "critical hit." typed out, or on 1 HP with "finish it."
   sfx: g.sfx,
   peak: 0.5,
   seek(t) { drawFx(t); seekWords(t); return true; },

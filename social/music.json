@@ -1,28 +1,710 @@
 {
-  "_about": "Tracks from Instagram's music library for the reels, by kind. render-posts.js rotates through each list by day so a week never repeats a track. Refresh with GET /api/ig-music?q=<mood> (through the Vercel connector) when a track stops working; the publisher posts without music if Instagram rejects one.",
-  "prompt": [
-    { "id": "763322736704251", "title": "Game Time", "artist": "half.cool" },
-    { "id": "3060532450855920", "title": "8 Bit Breakthrough", "artist": "Global Genius" },
-    { "id": "2533371357137328", "title": "Clever", "artist": "LAVLO" },
-    { "id": "585527483942549", "title": "Brilliant", "artist": "Giulio Cercato" },
-    { "id": "158209132866603", "title": "Are You Ready", "artist": "Giulio Cercato" },
-    { "id": "499082436141269", "title": "Be Somebody", "artist": "TrackTribe" },
-    { "id": "2394005690687820", "title": "On Sunshine Street", "artist": "Global Genius" }
-  ],
-  "answers": [
-    { "id": "544713431841568", "title": "Lofi Street", "artist": "bbox" },
-    { "id": "920231970522157", "title": "Open Air", "artist": "Tokay" },
-    { "id": "1834841137494500", "title": "Cool", "artist": "LAVLO" },
-    { "id": "1043691433415099", "title": "Feelings", "artist": "Giulio Cercato" },
-    { "id": "934661001819759", "title": "Cafe Lovers", "artist": "Global Genius" },
-    { "id": "2083572552066081", "title": "Again And Again (Instrumental)", "artist": "half.cool" },
-    { "id": "1041859307965419", "title": "Steady (Instrumental)", "artist": "Jazmine" }
-  ],
-  "passage": [
-    { "id": "2477944699150252", "title": "Peaceful Piano", "artist": "Dr. Pheel" },
-    { "id": "1704551184273568", "title": "Waves (Instrumental)", "artist": "Giulio Cercato" },
-    { "id": "1026828380349972", "title": "Telling The Story", "artist": "Auralux" },
-    { "id": "1183861130553498", "title": "Winter", "artist": "Giulio Cercato" },
-    { "id": "875975011989957", "title": "Tranquility", "artist": "Fellow Travelers" }
-  ]
+ "_about": "Tracks from Instagram's music library that Reels can carry. Pranav (Dec 5, 2026): \"dont reuse audios between reels. make them catchy\". So every Reel gets its own track and no track is ever used twice: render-posts.js picks an unused one by the format's moods (see FORMATS) and, when it queues the Reel, records it in \"used\" (track id: post id), which is never cleared. \"from\": \"popular\" tracks come from Instagram's popular list (GET /api/ig-music with no search, through the Vercel connector), the catchiest kind; \"library\" ones from searching the sound library (/api/ig-music?q=<mood>). The weekly task tops this up so at least 40 tracks stay unused. If Instagram drops a track at publish (/api/ig-status shows musicDropped), take it out.",
+ "moods": {
+  "trending": "popular right now (real hits from Instagram's popular list)",
+  "hype": "high energy: phonk, trap, EDM, drops",
+  "pop": "bright and catchy",
+  "groove": "funk, disco, a beat you nod to",
+  "game": "playful, game-show, 8-bit",
+  "funny": "comic timing, quirky, for skits and bits",
+  "epic": "big, cinematic, boss-fight",
+  "chill": "calm, for the Sunday passage"
+ },
+ "tracks": [
+  {
+   "id": "774126508789756",
+   "title": "So Fresh, So Clean",
+   "artist": "Outkast",
+   "moods": [
+    "trending",
+    "groove"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "1261202397790008",
+   "title": "December",
+   "artist": "Ariana Grande",
+   "moods": [
+    "trending",
+    "pop"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "2134199177972212",
+   "title": "It’s the Most Wonderful Time of the Year",
+   "artist": "Coco Jones",
+   "moods": [
+    "trending",
+    "pop"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "393346947799822",
+   "title": "8 Days of Christmas",
+   "artist": "Destiny's Child",
+   "moods": [
+    "trending",
+    "pop"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "614951889931788",
+   "title": "Frosty Drip (Christmas Xmas Trap Beat2) (TikTok Version)",
+   "artist": "DocBlazeBeats",
+   "moods": [
+    "trending",
+    "hype"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "1136668779282149",
+   "title": "Huss Huss Huss",
+   "artist": "MKLEKO",
+   "moods": [
+    "trending",
+    "hype"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "2370628820359785",
+   "title": "Love is Blind (feat. Jung Kook of BTS)",
+   "artist": "CODE KUNST, Jung Kook",
+   "moods": [
+    "trending",
+    "pop"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "251599125466828",
+   "title": "El Burrito Sabanero",
+   "artist": "La Rondallita",
+   "moods": [
+    "trending",
+    "funny"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "1829494644411404",
+   "title": "Elf (Main Theme)",
+   "artist": "Joseph Caquias",
+   "moods": [
+    "funny",
+    "trending"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "9166380476732987",
+   "title": "The House (From \"Home Alone\" Soundtrack) (Instrumental)",
+   "artist": "John Williams",
+   "moods": [
+    "funny",
+    "epic"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "211597126285821",
+   "title": "Pennies From Heaven (feat. Sam Butera And The Witnesses)",
+   "artist": "Louis Prima & Keely Smith",
+   "moods": [
+    "funny",
+    "groove"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "2181982885402100",
+   "title": "A Dark Knight",
+   "artist": "Hans Zimmer, James Newton Howard",
+   "moods": [
+    "epic"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "2716172835452077",
+   "title": "Christmas Vibes",
+   "artist": "AndrisMusic",
+   "moods": [
+    "trending",
+    "pop"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "1149816874296018",
+   "title": "December Magic",
+   "artist": "Peaceful Reveries",
+   "moods": [
+    "chill"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "1389451615675043",
+   "title": "Heather",
+   "artist": "Conan Gray",
+   "moods": [
+    "chill",
+    "trending"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "3679159392392793",
+   "title": "Luxe Motion",
+   "artist": "Giulio Cercato",
+   "moods": [
+    "hype"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "3180983265388837",
+   "title": "Overdrive (Instrumental)",
+   "artist": "Giulio Cercato",
+   "moods": [
+    "hype"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "1579921342191993",
+   "title": "Motive (Instrumental)",
+   "artist": "Giulio Cercato",
+   "moods": [
+    "hype"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "1066877225925121",
+   "title": "Way To Go",
+   "artist": "LAVLO",
+   "moods": [
+    "pop",
+    "game"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "1744948239772680",
+   "title": "Greatness",
+   "artist": "Jordan Olmos",
+   "moods": [
+    "hype",
+    "epic"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "984948920016887",
+   "title": "Upbeat Arp Beats (Reels Sound - Before And After)",
+   "artist": "POTG",
+   "moods": [
+    "game"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "4003093963296771",
+   "title": "Euphoria Rave (Instrumental)",
+   "artist": "bbox",
+   "moods": [
+    "hype"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "1198038750753302",
+   "title": "Run It Up",
+   "artist": "SugarBeats",
+   "moods": [
+    "hype"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "5996085227156818",
+   "title": "In A Pickle (Instrumental)",
+   "artist": "Neko Fuzz",
+   "moods": [
+    "funny"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "27878618708400305",
+   "title": "Funky Friday",
+   "artist": "Danny Peter Wolf",
+   "moods": [
+    "groove"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "7386171101395182",
+   "title": "Funky Fresh Fiesta",
+   "artist": "Paul Goldo",
+   "moods": [
+    "groove",
+    "funny"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "1362779189166314",
+   "title": "Funky Junk",
+   "artist": "Lightbox Music",
+   "moods": [
+    "funny",
+    "groove"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "998446263225233",
+   "title": "Funk Dat Beat",
+   "artist": "Bloom",
+   "moods": [
+    "groove"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "944801571982104",
+   "title": "Funk District",
+   "artist": "Fellow Travelers",
+   "moods": [
+    "groove"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "1317923590160840",
+   "title": "Funktronic",
+   "artist": "Danny Peter Wolf",
+   "moods": [
+    "game",
+    "groove"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "1929680324347283",
+   "title": "Funk House",
+   "artist": "cloud cover",
+   "moods": [
+    "groove"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "822271396756501",
+   "title": "Funk Skunk",
+   "artist": "Global Genius",
+   "moods": [
+    "funny"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "1135647976946888",
+   "title": "Funk In The Trunk",
+   "artist": "Global Genius",
+   "moods": [
+    "groove"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "1719710348598661",
+   "title": "Funk Revival (Reels Sound - Photo Dump)",
+   "artist": "Joe Kye",
+   "moods": [
+    "groove"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "1108729571250289",
+   "title": "Jingle Cowbells (Reels Sound - Photo Dump)",
+   "artist": "Man DeLorean",
+   "moods": [
+    "hype",
+    "trending"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "1130375707604333",
+   "title": "No Limit",
+   "artist": "Maxsickboy",
+   "moods": [
+    "hype"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "1039098790480932",
+   "title": "Drift Skunk",
+   "artist": "Company Money",
+   "moods": [
+    "hype",
+    "epic"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "1377485917727304",
+   "title": "Fighter",
+   "artist": "LAVLO",
+   "moods": [
+    "epic",
+    "hype"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "643389928404502",
+   "title": "Phonk (Reels Sound - Before And After)",
+   "artist": "POTG",
+   "moods": [
+    "hype",
+    "epic"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "971421141107542",
+   "title": "Memphis Tires",
+   "artist": "Company Money",
+   "moods": [
+    "hype"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "6909262049112583",
+   "title": "Motivation Funk",
+   "artist": "bbox",
+   "moods": [
+    "hype",
+    "groove"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "1804932633795858",
+   "title": "Traka",
+   "artist": "Tony Dark Eyes",
+   "moods": [
+    "hype"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "1388161098514399",
+   "title": "Happy Days",
+   "artist": "Giulio Cercato",
+   "moods": [
+    "funny",
+    "pop"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "150504705576125",
+   "title": "Quirky Bossa (Vocals)",
+   "artist": "Scott Dugdale",
+   "moods": [
+    "funny"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "975879893476442",
+   "title": "Excited Day",
+   "artist": "bbox",
+   "moods": [
+    "funny",
+    "pop"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "643525747669446",
+   "title": "Vitamins",
+   "artist": "Chela Rivas",
+   "moods": [
+    "pop"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "483869933712364",
+   "title": "Disco Love",
+   "artist": "Chela Rivas",
+   "moods": [
+    "pop",
+    "groove"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "885981787901385",
+   "title": "I Like That",
+   "artist": "LAVLO",
+   "moods": [
+    "pop"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "311811786956395",
+   "title": "Don't Stop",
+   "artist": "Giulio Cercato",
+   "moods": [
+    "pop"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "361838936413171",
+   "title": "Glamorous",
+   "artist": "Adam Griffith",
+   "moods": [
+    "pop"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "177225855315059",
+   "title": "Shut It Down (feat. Alan Avry)",
+   "artist": "d.higgs",
+   "moods": [
+    "hype"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "24902623226010227",
+   "title": "Glow Up",
+   "artist": "Letta J",
+   "moods": [
+    "pop"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "763322736704251",
+   "title": "Game Time",
+   "artist": "half.cool",
+   "moods": [
+    "game"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "3060532450855920",
+   "title": "8 Bit Breakthrough",
+   "artist": "Global Genius",
+   "moods": [
+    "game"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "2533371357137328",
+   "title": "Clever",
+   "artist": "LAVLO",
+   "moods": [
+    "game",
+    "funny"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "585527483942549",
+   "title": "Brilliant",
+   "artist": "Giulio Cercato",
+   "moods": [
+    "game",
+    "pop"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "158209132866603",
+   "title": "Are You Ready",
+   "artist": "Giulio Cercato",
+   "moods": [
+    "game",
+    "hype"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "499082436141269",
+   "title": "Be Somebody",
+   "artist": "TrackTribe",
+   "moods": [
+    "pop"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "2394005690687820",
+   "title": "On Sunshine Street",
+   "artist": "Global Genius",
+   "moods": [
+    "pop",
+    "funny"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "544713431841568",
+   "title": "Lofi Street",
+   "artist": "bbox",
+   "moods": [
+    "chill"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "920231970522157",
+   "title": "Open Air",
+   "artist": "Tokay",
+   "moods": [
+    "groove"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "1834841137494500",
+   "title": "Cool",
+   "artist": "LAVLO",
+   "moods": [
+    "groove"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "1043691433415099",
+   "title": "Feelings",
+   "artist": "Giulio Cercato",
+   "moods": [
+    "chill"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "934661001819759",
+   "title": "Cafe Lovers",
+   "artist": "Global Genius",
+   "moods": [
+    "chill"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "2083572552066081",
+   "title": "Again And Again (Instrumental)",
+   "artist": "half.cool",
+   "moods": [
+    "groove"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "1041859307965419",
+   "title": "Steady (Instrumental)",
+   "artist": "Jazmine",
+   "moods": [
+    "groove"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "2477944699150252",
+   "title": "Peaceful Piano",
+   "artist": "Dr. Pheel",
+   "moods": [
+    "chill"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "1704551184273568",
+   "title": "Waves (Instrumental)",
+   "artist": "Giulio Cercato",
+   "moods": [
+    "chill"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "1026828380349972",
+   "title": "Telling The Story",
+   "artist": "Auralux",
+   "moods": [
+    "chill"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "1183861130553498",
+   "title": "Winter",
+   "artist": "Giulio Cercato",
+   "moods": [
+    "chill"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "875975011989957",
+   "title": "Tranquility",
+   "artist": "Fellow Travelers",
+   "moods": [
+    "chill"
+   ],
+   "from": "library"
+  }
+ ],
+ "used": {
+  "158209132866603": "2026-12-04-1-prompt",
+  "934661001819759": "2026-12-04-2-answers",
+  "2716172835452077": "2026-12-06-1-chat",
+  "1389451615675043": "2026-12-06-2-passage",
+  "1829494644411404": "2026-12-06-2-skit",
+  "1744948239772680": "2026-12-06-3-loot",
+  "1317923590160840": "2026-12-07-1-countdown",
+  "1261202397790008": "2026-12-07-2-ladder",
+  "1377485917727304": "2026-12-07-3-boss",
+  "2394005690687820": "2026-12-08-1-skit-today",
+  "2370628820359785": "2026-12-08-2-bold",
+  "2533371357137328": "2026-12-08-3-skit",
+  "1108729571250289": "2026-12-09-1-bold-today",
+  "27878618708400305": "2026-12-09-2-tierlist",
+  "643389928404502": "2026-12-09-3-boss",
+  "2134199177972212": "2026-12-10-1-chat",
+  "1388161098514399": "2026-12-10-2-ladder",
+  "971421141107542": "2026-12-10-3-loot",
+  "150504705576125": "2026-12-11-1-skit-today",
+  "251599125466828": "2026-12-11-2-bold",
+  "2181982885402100": "2026-12-11-3-boss",
+  "614951889931788": "2026-12-12-1-bold-today",
+  "944801571982104": "2026-12-12-2-tierlist",
+  "1130375707604333": "2026-12-12-3-loot"
+ }
 }

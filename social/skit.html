@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
+<style>
+  /* "Skit": a short pixel-art sketch (1080 x 1920). Pixel characters act out a bit around a
+     prompt: the teacher's question, a brain that won't let you sleep, the friend who names
+     something nobody has heard of, a job interview, asking your mom. Speech bubbles type out
+     and then hold long enough to read; the camera cuts to whoever is talking and slams in on
+     the punchline. Pranav (Dec 5): "try posting skits and see what happens", and keep it slow
+     enough to follow. Words sit between y 240 and 1520 (the apps cover the top 220 px and the
+     bottom 380 px). Like every Reel page, nothing moves on its own: render-posts.js calls
+     REEL.seek(t) for every frame. */
+  :root{--ink:#120e1f;--gold:#f2c14e;--white:#fbf6e9;--paper:#fbf6e9;--paper-3:#d9cba6}
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{width:1080px;height:1920px;overflow:hidden;background:var(--ink);color:var(--white);font:400 48px/1.2 "Jersey 10",monospace;-webkit-font-smoothing:none;font-variant-ligatures:none;position:relative}
+  #world{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0}
+  #scene{position:absolute;left:0;top:0;width:1080px;height:1920px;image-rendering:pixelated}
+  #board{position:absolute;left:130px;right:130px;top:392px;height:408px;display:flex;align-items:center;justify-content:center;text-align:center;
+    font-family:"Jersey 10",monospace;font-size:84px;line-height:1.0;color:#e6efdf;opacity:.93;text-shadow:3px 3px 0 rgba(0,0,0,.25)}
+  #shade{position:absolute;inset:0;background:var(--ink);opacity:0}
+  #flash{position:absolute;inset:0;background:#fff6dc;opacity:0}
+  /* the caption is a solid bar, like a skit's on-screen title, so the scene behind it never muddles it */
+  #cap{position:absolute;left:50%;top:250px;transform:translateX(-50%);width:max-content;max-width:980px;text-align:center;font-family:"Pixelify Sans",monospace;font-weight:700;font-size:62px;line-height:1.08;text-wrap:balance;
+    color:var(--white);background:var(--ink);padding:18px 34px 24px;box-shadow:0 0 0 6px var(--gold),14px 18px 0 0 rgba(0,0,0,.45)}
+  #bub{position:absolute;max-width:920px;background:var(--paper);color:var(--ink);padding:24px 38px 32px;font-family:"Jersey 10",monospace;font-size:86px;line-height:1.0;opacity:0;
+    box-shadow:0 0 0 8px var(--ink),inset 0 -8px 0 var(--paper-3),14px 18px 0 0 rgba(0,0,0,.5);overflow-wrap:break-word}
+  #tail{position:absolute;width:0;height:0;border-left:22px solid transparent;border-right:22px solid transparent;border-top:34px solid var(--ink);opacity:0}
+  #tail i{position:absolute;left:-12px;top:-36px;width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-top:18px solid var(--paper)}
+  .t{position:absolute;left:40px;right:40px;text-align:center;font-family:"Pixelify Sans",monospace;font-weight:700;line-height:1.02;opacity:0;
+    text-shadow:6px 6px 0 var(--ink),12px 12px 0 rgba(0,0,0,.45)}
+  .lo{font-family:"Jersey 10",monospace;font-weight:400}
+</style>
+</head>
+<body>
+<div id="world"><canvas id="scene" width="135" height="240"></canvas><div id="board"></div></div>
+<div id="shade"></div>
+<div id="flash"></div>
+<div id="cap"></div>
+<div id="bub"></div><div id="tail"><i></i></div>
+<div id="stage"></div>
+<script src="kit.js"></script>
+<script>
+// Data arrives as JSON in the URL hash:
+//   { kind: "skit", mode: "reveal", q, picks: [paperback, library, hardcover, signed, firstEdition], look, seed }
+//   { kind: "skit", mode: "today", q, common: [paperback answers], look, seed }   (today's prompt: only the obvious answer is shown)
+const D = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+const { clamp, outCubic, outBack, esc, slam, pick } = Kit;
+const $ = (id) => document.getElementById(id);
+const h3 = Kit.makeHash(D.seed);
+const LOOK = D.look ?? D.seed ?? 0, OUTRO = Kit.outro(LOOK);
+const lc = (s) => String(s).toLowerCase();
+const Q = lc(D.q).replace(/\.$/, "");
+const INK = "#120e1f";
+// The stage is 135 x 240 pixels, drawn 8x (1080 x 1920); people stand with their feet on FY.
+const SW = 135, SH = 240, PX = 8, FY = 190;
+
+// ---------- the cast: every character's colours and hair come from the look ----------
+const SKIN = ["#f6d2b3", "#e8b48a", "#c98b5b", "#9a6440", "#6b4127"];
+const HAIR = ["#1c1410", "#3d2617", "#6e4322", "#b9853f", "#e3c26a", "#a8382d", "#2c2c5e", "#4b6e3a"];
+const SHIRT = ["#e0523f", "#3f9a5b", "#3f6fb5", "#f2a33a", "#8e5bd6", "#2bb3a3", "#d94f8a", "#5a6b7d", "#c8423b", "#6fb0e0"];
+const PANTS = ["#2b3550", "#3b2f2a", "#4a4a55", "#1f3d33", "#5a3b5e"];
+const STYLES = ["short", "long", "bun", "buzz", "curly", "cap", "side"];
+let salt = 0;
+const person = (x, extra = {}) => {
+  const s = ++salt * 3;
+  return { kind: "person", x, y: FY, skin: pick(SKIN, LOOK, s), hair: pick(HAIR, LOOK, s + 1), style: pick(STYLES, LOOK, s + 2),
+    shirt: pick(SHIRT, LOOK, s + 4), pants: pick(PANTS, LOOK, s + 5), cap: pick(SHIRT, LOOK, s + 7), ...extra };
+};
+
+// ---------- the scripts ----------
+// Each line: who talks, what they say, their face, other people's faces, the shot ("wide",
+// "close" on the speaker, "drama" = a slam-in for a reaction), and "hit" for the punchline.
+const P = D.picks || [], C = (D.common || [])[0] || "";
+const SCRIPTS = D.mode === "today" ? [
+  () => ({ bg: "kitchen", cap: pick(["asking my mom", "pov: you ask your mom", "every mom ever"], LOOK, 1),
+    cast: { me: person(36), mom: person(98, { style: pick(["bun", "long", "short"], LOOK, 2) }) },
+    lines: [
+      { who: "me", say: `mom. ${Q}.` },
+      { who: "mom", say: `${lc(C)}.`, face: "happy" },
+      { who: "me", say: pick(["everyone says that.", "something else.", "a rarer one."], LOOK, 3), face: "deadpan" },
+      { who: "mom", say: pick([`${lc(C)}.`, `...${lc(C)}?`, `i said ${lc(C)}.`], LOOK, 4), face: "smug", cam: "drama", hit: true, react: { me: "dead" } },
+    ],
+    end: { small: `today's prompt: ${Q}`, big: pick(["say a rarer one.", "beat her.", "your turn."], LOOK, 5), sub: `(not ${lc(C)})` } }),
+  () => ({ bg: "class", board: Q, cap: pick(["pov: you're the teacher", "every class ever", "the whole class"], LOOK, 1),
+    cast: { teacher: person(24, { glasses: true, cardigan: true, style: pick(["bun", "short", "buzz"], LOOK, 2), hair: pick(["#8f8f99", "#3d2617", "#c9c9cf"], LOOK, 3) }), a: person(70), b: person(113) },
+    lines: [
+      { who: "teacher", say: `${Q}. anyone?`, cam: "wide" },
+      { who: "a", say: `${lc(C)}.`, face: "happy" },
+      { who: "b", say: `${lc(C)}.`, face: "happy" },
+      { who: "teacher", say: pick(["anyone else.", "...anyone. at all.", "someone say something else."], LOOK, 4), face: "deadpan", cam: "drama", hit: true },
+      { who: "b", say: "...", face: "sweat", react: { a: "sweat" } },
+    ],
+    end: { small: `today's prompt: ${Q}`, big: pick(["say something else.", "your turn.", "anyone?"], LOOK, 5), sub: `(not ${lc(C)})` } }),
+  () => ({ bg: "bedroom", cap: pick(["me trying to sleep", "3am", "my brain at night"], LOOK, 1),
+    cast: { me: person(38, { bed: true }), brain: { kind: "brain", x: 100, y: 128 } },
+    lines: [
+      { who: "brain", say: "hey. you up?", cam: "wide" },
+      { who: "me", say: "no.", face: "deadpan" },
+      { who: "brain", say: `${Q}.`, face: "smug" },
+      { who: "me", say: `${lc(C)}.`, face: "sweat" },
+      { who: "brain", say: pick(["that's what everyone says.", "boring.", "basic."], LOOK, 3), face: "deadpan", cam: "drama", hit: true, react: { me: "dead" } },
+    ],
+    end: { small: `today's prompt: ${Q}`, big: pick(["help me sleep.", "say a rarer one.", "save me."], LOOK, 4), sub: `(not ${lc(C)})` } }),
+] : [
+  () => ({ bg: "class", board: Q, cap: pick(["pov: the teacher asks a question", "every class has one", "the kid in the back"], LOOK, 1),
+    cast: { teacher: person(24, { glasses: true, cardigan: true, style: pick(["bun", "short", "buzz"], LOOK, 2), hair: pick(["#8f8f99", "#3d2617", "#c9c9cf"], LOOK, 3) }), a: person(70), b: person(113, { hood: true }) },
+    lines: [
+      { who: "teacher", say: `ok. ${Q}.`, cam: "wide" },
+      { who: "a", say: `${lc(P[0])}!`, face: "happy" },
+      { who: "teacher", say: pick([`${lc(P[0])}. like everyone else.`, `yes. ${lc(P[0])}. we know.`, `${lc(P[0])}. shocking.`], LOOK, 4), face: "deadpan" },
+      { who: "b", say: `${lc(P[4])}.`, face: "deadpan" },
+      { who: "teacher", say: pick(["...who are you.", "...since when do you talk.", "...is that real?"], LOOK, 5), face: "shock", cam: "drama", hit: true, react: { a: "shock" } },
+      { who: "b", say: pick(["it's real.", "look it up.", "you're welcome."], LOOK, 6), face: "smug" },
+    ],
+    end: { small: Q, big: lc(P[4]), sub: pick(["almost nobody said it.", "a first edition.", "the rarest answer."], LOOK, 7) } }),
+  () => ({ bg: "bedroom", cap: pick(["me trying to sleep", "3am", "my brain at night"], LOOK, 1),
+    cast: { me: person(38, { bed: true }), brain: { kind: "brain", x: 100, y: 128 } },
+    lines: [
+      { who: "brain", say: "hey. you up?", cam: "wide" },
+      { who: "me", say: "no.", face: "deadpan" },
+      { who: "brain", say: `${Q}.`, face: "smug" },
+      { who: "me", say: `...${lc(P[0])}?`, face: "sweat" },
+      { who: "brain", say: pick(["boring.", "everyone says that.", "basic."], LOOK, 3), face: "deadpan" },
+      { who: "me", say: `${lc(P[2])}.`, face: "normal" },
+      { who: "brain", say: pick(["rarer.", "keep going.", "more obscure."], LOOK, 4), face: "smug" },
+      { who: "me", say: `${lc(P[4])}.`, face: "smug", hit: true },
+      { who: "brain", say: pick(["ok goodnight.", "...ok we can sleep now.", "respect. goodnight."], LOOK, 5), face: "shock", cam: "drama" },
+    ],
+    end: { small: Q, big: lc(P[4]), sub: pick(["almost nobody said it.", "a first edition.", "now go to sleep."], LOOK, 6) } }),
+  () => ({ bg: "lockers", cap: pick(["every friend group", "pov: quick question", "the group chat but irl"], LOOK, 1),
+    cast: { a: person(18), b: person(51), c: person(84), me: person(117) },
+    lines: [
+      { who: "a", say: `quick. ${Q}.`, cam: "wide" },
+      { who: "b", say: `${lc(P[0])}.`, face: "happy" },
+      { who: "c", say: `also ${lc(P[0])}.`, face: "happy" },
+      { who: "a", say: pick([`${lc(P[0])}. groundbreaking.`, "wow. so original.", `${lc(P[0])} again.`], LOOK, 3), face: "deadpan" },
+      { who: "me", say: `${lc(P[4])}.`, face: "smug", hit: true },
+      { who: "b", say: pick(["...bro made that up.", "that's not real.", "you made that up."], LOOK, 4), face: "shock", cam: "drama", react: { a: "shock", c: "shock" } },
+      { who: "me", say: pick(["it's real.", "look it up.", "it's a first edition."], LOOK, 5), face: "smug" },
+    ],
+    end: { small: Q, big: lc(P[4]), sub: pick(["it's real. almost nobody said it.", "a first edition.", "the rarest answer."], LOOK, 6) } }),
+  () => ({ bg: "office", cap: pick(["job interview speedrun", "pov: the last question", "final round"], LOOK, 1),
+    cast: { boss: person(24, { glasses: pick([true, false], LOOK, 2), desk: true }), them: person(72), me: person(114) },
+    lines: [
+      { who: "boss", say: `last question. ${Q}.`, cam: "wide" },
+      { who: "them", say: `${lc(P[0])}.`, face: "happy" },
+      { who: "boss", say: pick(["next.", "thank you. next.", "we'll call you."], LOOK, 3), face: "deadpan", react: { them: "sweat" } },
+      { who: "me", say: `${lc(P[4])}.`, face: "smug", hit: true },
+      { who: "boss", say: pick(["...you start monday.", "you're hired.", "...when can you start?"], LOOK, 4), face: "shock", cam: "drama" },
+    ],
+    end: { small: Q, big: lc(P[4]), sub: pick(["almost nobody said it.", "a first edition.", "hired on the spot."], LOOK, 5) } }),
+];
+// render-posts.js names the setting (D.scene) so skits close together play in different rooms; otherwise the look picks it
+const S = (D.scene && SCRIPTS.map((f) => f()).find((x) => x.bg === D.scene)) || pick(SCRIPTS, LOOK)();
+const CAST = S.cast, NAMES = Object.keys(CAST);
+
+// ---------- the timeline: type each line out, then hold it long enough to read ----------
+const TYPE = 26;                                  // characters a second
+let cur = 0.5;
+const LINES = S.lines.map((l, i) => {
+  const words = l.say.split(/\s+/).length;
+  const type = Math.max(0.2, l.say.length / TYPE);
+  const read = clamp(0.95 + words * 0.32, 1.4, 3.2) + (l.hit ? 0.5 : 0);
+  const L = { ...l, i, start: cur, typed: cur + type, end: cur + type + read, cam: l.cam || (i === 0 ? "wide" : "close") };
+  cur = L.end + 0.12;
+  return L;
+});
+const END = cur + 0.15;                           // the punchline card
+const CARD = OUTRO === "card" ? END + 2.6 : null; // the Deep Shelf card, every third look
+const DURATION = (CARD ?? END) + (OUTRO === "card" ? 3.0 : 3.2);
+const lineAt = (t) => { let l = null; for (const L of LINES) if (t >= L.start) l = L; return l; };
+
+// ---------- sound: a pop for each bubble, a whoosh into each slam-in, a hit on the punchline ----------
+const SFX = [];
+const cue = (t, kind, n = 0) => SFX.push({ t: +t.toFixed(3), kind, n });
+cue(0, "whoosh");
+LINES.forEach((L) => { cue(L.start, "pop"); if (L.cam === "drama") cue(L.start - 0.05, "whoosh"); if (L.hit) cue(L.typed, "impact"); });
+cue(END, "impact");
+if (CARD) cue(CARD, "pop");
+
+// ---------- drawing ----------
+const ctx = $("scene").getContext("2d");
+const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+const BG = document.createElement("canvas"); BG.width = SW; BG.height = SH;
+function backdrop() {
+  const b = BG.getContext("2d"), r = (x, y, w, h, c) => { b.fillStyle = c; b.fillRect(x, y, w, h); };
+  const hue = pick([0, 1, 2], LOOK, 9);
+  if (S.bg === "class") {
+    r(0, 0, SW, FY, ["#cdb98f", "#a9c2a0", "#c9b2c7"][hue]); r(0, FY - 10, SW, 10, ["#9c8660", "#7d9874", "#9b8399"][hue]);
+    r(12, 46, 111, 58, "#6b4423"); r(14, 48, 107, 54, "#2f5a40"); r(14, 100, 107, 2, "#24442f"); r(30, 104, 74, 2, "#8a5a34");
+    for (let i = 0; i < 4; i++) r(20 + i * 26, 92 + (i % 2) * 3, 8, 1, "rgba(230,240,225,.18)"); // old chalk smudges
+    r(118, 20, 12, 12, INK); r(119, 21, 10, 10, "#f3e7c9"); r(123, 23, 2, 4, INK); r(123, 26, 4, 1, INK); // a clock
+    r(0, FY, SW, SH - FY, "#8a5a34"); for (let y = FY + 8; y < SH; y += 9) r(0, y, SW, 1, "#6e4528");
+  } else if (S.bg === "bedroom") {
+    r(0, 0, SW, FY, ["#232a52", "#2a2140", "#1d3340"][hue]); r(0, FY - 8, SW, 8, "#171b36");
+    r(76, 40, 48, 50, "#c9b383"); r(79, 43, 42, 44, "#0d1130"); r(99, 43, 2, 44, "#c9b383"); r(79, 64, 42, 2, "#c9b383");
+    r(105, 47, 9, 9, "#f2e6b0"); r(108, 47, 6, 6, "#0d1130"); // a crescent moon
+    for (let i = 0; i < 8; i++) r(80 + Math.floor(h3(i, 1, 1) * 40), 44 + Math.floor(h3(i, 2, 2) * 40), 1, 1, "#e8e4ff");
+    r(10, 48, 28, 38, INK); r(11, 49, 26, 36, ["#e0523f", "#3f9a5b", "#8e5bd6"][hue]); r(16, 56, 16, 16, "#f2c14e"); r(14, 76, 20, 3, "#fbf6e9"); // a poster
+    r(0, FY, SW, SH - FY, "#3a2f4a");
+  } else if (S.bg === "lockers") {
+    r(0, 0, SW, FY, "#d8dde2"); r(0, 60, SW, 3, "#b9c0c8");
+    const lc2 = ["#3f6fb5", "#c8423b", "#3f9a5b"][hue];
+    for (let x = 0; x < SW; x += 19) { r(x, 68, 18, FY - 71, lc2); r(x + 18, 68, 1, FY - 71, "#1f2a3a"); for (let v = 0; v < 3; v++) r(x + 4, 76 + v * 4, 10, 1, "#1f2a3a"); r(x + 14, 118, 2, 8, "#d8dde2"); }
+    r(0, FY - 3, SW, 3, "#1f2a3a"); r(0, FY, SW, SH - FY, "#b8b2a6"); for (let x = 0; x < SW; x += 17) r(x, FY, 1, SH - FY, "#a39d91");
+  } else if (S.bg === "office") {
+    r(0, 0, SW, FY, ["#cfd8dc", "#e2d6c4", "#cbd4c2"][hue]);
+    r(80, 36, 46, 54, "#5a6b7d"); r(82, 38, 42, 50, "#bfe0f5"); for (let y = 40; y < 88; y += 4) r(82, y, 42, 1, "#e9eef2"); // blinds
+    r(10, 44, 24, 18, INK); r(11, 45, 22, 16, "#f3e7c9"); r(14, 48, 16, 1, "#5a6b7d"); r(14, 52, 10, 1, "#5a6b7d"); // a certificate
+    r(124, 156, 9, 12, "#8a5a34"); r(122, 144, 13, 13, "#3f9a5b"); r(125, 138, 7, 7, "#4fb36b"); // a plant
+    r(0, FY, SW, SH - FY, "#5d6570");
+  } else { // kitchen
+    r(0, 0, SW, FY, ["#e9dcc0", "#d9e6e8", "#f0d9d0"][hue]);
+    for (let y = 100; y < FY; y += 7) r(0, y, SW, 1, "#d2c4a6"); for (let x = 0; x < SW; x += 7) r(x, 100, 1, FY - 100, "#d2c4a6");
+    r(0, 26, SW, 46, "#8a5a34"); for (let x = 0; x < SW; x += 27) { r(x + 1, 29, 25, 40, "#a8744a"); r(x + 21, 46, 2, 7, "#f3e7c9"); }
+    r(88, 82, 38, 28, "#8a5a34"); r(90, 84, 34, 24, "#bfe0f5"); r(106, 84, 2, 24, "#8a5a34");
+    r(0, FY, SW, SH - FY, "#b08860"); for (let x = 0; x < SW; x += 13) r(x, FY, 1, SH - FY, "#9a7450");
+  }
+}
+backdrop();
+if (S.board) $("board").textContent = S.board;
+$("cap").textContent = S.cap;
+
+// A pixel person, about 28 x 56, standing with their feet at (x, y). Everything gets a one-pixel
+// ink outline: each part is first drawn one pixel bigger in ink, then in its colour.
+function drawPerson(c, face, talking, t, id) {
+  const bob = Math.floor((t * 1.6 + c.x * 0.13) % 2) === 0 ? 0 : 1; // a little breathing
+  const X = Math.round(c.x - 14), Y = Math.round((c.bed ? c.y - 14 : c.y) - 56) + bob;
+  const parts = [];
+  const P_ = (x, y, w, h, col) => parts.push([X + x, Y + y, w, h, col]);
+  const hood = c.hood ? c.shirt : null;
+  // body
+  P_(6, 38, 7, 14, c.pants); P_(15, 38, 7, 14, c.pants); P_(5, 52, 8, 4, "#2a2230"); P_(15, 52, 8, 4, "#2a2230");
+  P_(0, 21, 3, 15, c.cardigan ? "#7a5a8c" : c.shirt); P_(25, 21, 3, 15, c.cardigan ? "#7a5a8c" : c.shirt); P_(0, 36, 3, 3, c.skin); P_(25, 36, 3, 3, c.skin);
+  P_(3, 20, 22, 18, c.shirt);
+  if (c.cardigan) { P_(3, 20, 6, 18, "#7a5a8c"); P_(19, 20, 6, 18, "#7a5a8c"); }
+  P_(11, 18, 6, 3, c.skin);
+  // hair behind the head
+  if (!hood && c.style === "long") { P_(3, 4, 3, 22, c.hair); P_(22, 4, 3, 22, c.hair); }
+  if (hood) { P_(1, -2, 26, 22, hood); }
+  // head
+  P_(5, 0, 18, 18, c.skin); P_(4, 1, 20, 16, c.skin);
+  // hair on top
+  if (!hood) {
+    const s = c.style;
+    if (s === "short" || s === "long" || s === "bun") { P_(4, 0, 20, 5, c.hair); P_(4, 5, 2, 4, c.hair); P_(22, 5, 2, 3, c.hair); }
+    if (s === "bun") P_(10, -5, 8, 5, c.hair);
+    if (s === "buzz") P_(5, 0, 18, 3, c.hair);
+    if (s === "curly") { P_(3, -1, 22, 6, c.hair); P_(2, 2, 2, 5, c.hair); P_(24, 2, 2, 5, c.hair); P_(6, -3, 4, 2, c.hair); P_(13, -3, 4, 2, c.hair); P_(19, -2, 3, 2, c.hair); }
+    if (s === "cap") { P_(4, -1, 20, 5, c.cap); P_(16, 3, 11, 2, c.cap); P_(4, 4, 2, 4, c.hair); }
+    if (s === "side") { P_(4, 0, 20, 4, c.hair); P_(4, 4, 10, 3, c.hair); P_(22, 4, 2, 4, c.hair); }
+  }
+  for (const [x, y, w, h] of parts) R(x - 1, y - 1, w + 2, h + 2, INK);
+  for (const [x, y, w, h, col] of parts) R(x, y, w, h, col);
+  if (hood) R(X + 4, Y + 1, 20, 17, c.skin); // the face inside the hood
+  // the face
+  const ex = [X + 8, X + 17], ey = Y + 7;
+  const blink = Math.floor(t * 10 + c.x) % 37 === 0;
+  if (face === "shock") { ex.forEach((x) => { R(x - 1, ey - 1, 4, 4, INK); R(x, ey - 1, 1, 1, "#fbf6e9"); }); }
+  else if (face === "dead") { ex.forEach((x) => { R(x - 1, ey, 1, 1, INK); R(x + 1, ey, 1, 1, INK); R(x, ey + 1, 1, 1, INK); R(x - 1, ey + 2, 1, 1, INK); R(x + 1, ey + 2, 1, 1, INK); }); }
+  else if (face === "deadpan" || face === "smug") { ex.forEach((x) => R(x - (face === "smug" ? 1 : 0), ey + 1, face === "smug" ? 3 : 2, 1, INK)); if (face === "smug") { R(ex[0] - 1, ey - 2, 3, 1, INK); R(ex[1], ey - 1, 3, 1, INK); } }
+  else if (face === "happy") { ex.forEach((x) => { R(x - 1, ey + 1, 1, 1, INK); R(x, ey, 2, 1, INK); R(x + 2, ey + 1, 1, 1, INK); }); }
+  else ex.forEach((x) => R(x, blink ? ey + 2 : ey, 2, blink ? 1 : 3, INK));
+  if (c.glasses) ex.forEach((x) => { R(x - 2, ey - 2, 6, 1, INK); R(x - 2, ey + 3, 6, 1, INK); R(x - 2, ey - 2, 1, 6, INK); R(x + 3, ey - 2, 1, 6, INK); });
+  if (c.glasses) R(X + 13, Y + 7, 2, 1, INK);
+  const mx = X + 12, my = Y + 13;
+  if (talking && Math.floor(t * 11) % 2 === 0) { R(mx, my, 5, 3, INK); R(mx + 1, my + 1, 3, 1, "#a8323a"); }
+  else if (face === "shock") { R(mx + 1, my, 3, 3, INK); }
+  else if (face === "happy") { R(mx - 1, my, 1, 1, INK); R(mx, my + 1, 5, 1, INK); R(mx + 5, my, 1, 1, INK); }
+  else if (face === "smug") { R(mx + 1, my + 1, 4, 1, INK); R(mx + 5, my, 1, 1, INK); }
+  else if (face === "dead") { R(mx, my + 1, 5, 1, INK); }
+  else R(mx + 1, my + 1, 4, 1, INK);
+  if (face === "sweat" || face === "dead") { R(X + 25, Y + 3, 2, 3, "#7fd3ff"); R(X + 25, Y + 2, 1, 1, "#7fd3ff"); }
+  if (face === "happy" || face === "smug") { R(X + 6, Y + 11, 2, 1, "#f08f8f"); R(X + 20, Y + 11, 2, 1, "#f08f8f"); }
+  // what stands in front: a bed, a desk
+  if (c.bed) {
+    R(X - 18, Y + 30, 64, 30, INK); R(X - 17, Y + 31, 62, 28, "#6a4a9a"); R(X - 17, Y + 31, 62, 4, "#8a6abf"); R(X - 17, Y + 52, 62, 7, "#4e3672");
+    R(X - 22, Y + 22, 5, 44, "#c9b383"); R(X + 45, Y + 32, 5, 34, "#c9b383");
+  }
+  if (c.desk) { R(X - 8, c.y - 24, 44, 25, INK); R(X - 7, c.y - 23, 42, 5, "#8a6240"); R(X - 7, c.y - 18, 42, 18, "#6b4a2e"); R(X + 20, c.y - 28, 10, 5, "#e8ecef"); }
+  return { hx: c.x, hy: Y - (c.style === "bun" && !hood ? 5 : 0) };
+}
+// The brain: a pink blob with folds, floating.
+function drawBrain(c, face, talking, t) {
+  const fy = Math.round(Math.sin(t * 2.2) * 3), X = Math.round(c.x - 17), Y = Math.round(c.y - 26) + fy;
+  const B = [[4, 0, 26, 24], [0, 4, 34, 16], [2, 2, 30, 20]];
+  for (const [x, y, w, h] of B) R(X + x - 1, Y + y - 1, w + 2, h + 2, INK);
+  for (const [x, y, w, h] of B) R(X + x, Y + y, w, h, "#f29bb5");
+  [[6, 4, 8, 1], [18, 3, 9, 1], [4, 9, 6, 1], [24, 8, 7, 1], [9, 16, 7, 1], [21, 17, 8, 1], [16, 2, 1, 8]].forEach(([x, y, w, h]) => R(X + x, Y + y, w, h, "#d06a8c"));
+  const ey = Y + 9, ex = [X + 11, X + 21];
+  if (face === "shock") ex.forEach((x) => { R(x - 1, ey - 1, 4, 4, INK); R(x, ey - 1, 1, 1, "#fbf6e9"); });
+  else if (face === "deadpan" || face === "smug") ex.forEach((x) => R(x - 1, ey + 1, 3, 1, INK));
+  else ex.forEach((x) => R(x, ey, 2, 3, INK));
+  if (face === "smug") { R(ex[0] - 1, ey - 2, 3, 1, INK); R(ex[1], ey - 1, 3, 1, INK); }
+  if (talking && Math.floor(t * 11) % 2 === 0) { R(X + 15, Y + 15, 5, 3, INK); } else R(X + 15, Y + 16, 4, 1, INK);
+  R(X + 15, Y + 24, 3, 6, "#d06a8c"); // a little stem
+  return { hx: c.x, hy: Y - 1 };
+}
+
+// ---------- the camera: cut to whoever is talking; slam in on the reactions ----------
+const ZOOM = { wide: 1, close: 1.25, drama: 1.75 };
+function camera(t) {
+  const L = lineAt(t);
+  if (!L || L.cam === "wide" || t >= END) return { z: 1, fx: 540, fy: 960 };
+  const c = CAST[L.who];
+  let z = ZOOM[L.cam];
+  if (L.cam === "drama") z = 1.25 + 0.5 * outCubic(clamp((t - L.start) / 0.18));
+  const head = (c.kind === "brain" ? c.y - 26 : (c.bed ? c.y - 14 : c.y) - 56) * PX;
+  return { z, fx: c.x * PX, fy: head + 80, aim: L.cam === "drama" ? 1010 : 1090 };
+}
+
+// faces as the scene goes: each line can change the speaker's face and other people's
+function facesAt(t) {
+  const f = {}; NAMES.forEach((n) => (f[n] = "normal"));
+  for (const L of LINES) { if (t < L.start) break; if (L.face) f[L.who] = L.face; if (L.react) Object.assign(f, L.react); }
+  return f;
+}
+
+// the bubble: sized for the whole line before it starts typing, so it doesn't grow as it types
+const bub = $("bub"), tail = $("tail");
+const SIZE = [];
+let TOP = 420; // bubbles stay below the caption bar
+function measure() {
+  LINES.forEach((L, i) => { bub.textContent = L.say; bub.style.left = "0px"; bub.style.top = "0px"; const r = bub.getBoundingClientRect(); SIZE[i] = [Math.min(920, Math.ceil(r.width) + 4), Math.ceil(r.height)]; });
+  bub.textContent = "";
+  TOP = Math.max(420, Math.ceil($("cap").getBoundingClientRect().bottom) + 48);
+}
+
+// the end: the scene goes dark and the answer slams in
+$("stage").innerHTML = `
+  <div class="t lo" id="e0" style="top:600px;font-size:${S.end.small.length > 34 ? 58 : 70}px;color:#f3e7c9">${esc(S.end.small)}</div>
+  <div class="t" id="e1" style="top:760px;font-size:${S.end.big.length <= 10 ? 170 : S.end.big.length <= 18 ? 120 : S.end.big.length <= 28 ? 92 : 74}px;color:var(--gold)">${esc(S.end.big)}</div>
+  <div class="t lo" id="e2" style="top:1060px;font-size:70px;color:#fbf6e9">${esc(S.end.sub)}</div>
+  ${OUTRO === "card" ? `<div class="t" id="card" style="top:640px">${Kit.card("a new shelf of prompts every day", INK)}</div>` : `<div id="hd" style="opacity:0">${Kit.handle(INK)}</div>`}`; // the handle waits for the end: in the skit it would sit on the cast
+const SEC = { at: (s) => s, punch: () => 0 }; // slam() timed in seconds rather than beats
+
+function seek(t) {
+  // the scene
+  ctx.drawImage(BG, 0, 0);
+  const L = lineAt(t), faces = facesAt(t), heads = {};
+  const order = NAMES.slice().sort((a, b) => (CAST[a].desk ? -1 : 0) - (CAST[b].desk ? -1 : 0));
+  for (const n of order) {
+    const c = CAST[n], talking = !!L && L.who === n && t < L.typed && t < END;
+    heads[n] = c.kind === "brain" ? drawBrain(c, faces[n], talking, t) : drawPerson(c, faces[n], talking, t, n);
+  }
+  if (S.bg === "class") NAMES.filter((n) => n !== "teacher").forEach((n) => { const c = CAST[n]; R(c.x - 17, FY - 17, 34, 6, INK); R(c.x - 16, FY - 16, 32, 4, "#c79a64"); R(c.x - 15, FY - 12, 3, 12, "#6b4423"); R(c.x + 12, FY - 12, 3, 12, "#6b4423"); });
+  // camera
+  const cam = camera(t);
+  let tx = 0, ty = 0;
+  if (cam.z > 1) {
+    tx = clamp(540 - cam.fx * cam.z, 1080 - 1080 * cam.z, 0);
+    ty = clamp(cam.aim - cam.fy * cam.z, 1920 - 1920 * cam.z, 0);
+  }
+  const hit = L && L.hit && t >= L.typed ? t - L.typed : 9;
+  const shake = hit < 0.3 ? Math.round((h3(Math.floor(t * 30), 1, 1) - 0.5) * 16 * (1 - hit / 0.3)) : 0;
+  $("world").style.transform = `translate(${Math.round(tx + shake)}px,${Math.round(ty)}px) scale(${cam.z.toFixed(3)})`;
+  $("flash").style.opacity = hit < 0.25 ? (0.45 * Math.exp(-hit * 12)).toFixed(3) : 0;
+  // the bubble
+  if (L && t < END && t < L.end + 0.12) {
+    const [w, h] = SIZE[L.i], hd = heads[L.who];
+    const sx = tx + hd.hx * PX * cam.z, sy = ty + hd.hy * PX * cam.z;
+    const left = clamp(Math.round(sx - w / 2), 50, 1030 - w), top = Math.max(TOP, Math.round(sy - 46 - h));
+    const n = Math.min(L.say.length, Math.floor((t - L.start) * TYPE) + 1);
+    bub.textContent = L.say.slice(0, n);
+    bub.style.width = w + "px"; bub.style.height = h + "px"; bub.style.left = left + "px"; bub.style.top = top + "px";
+    const pop = clamp((t - L.start) / 0.12);
+    bub.style.opacity = 1; bub.style.transform = `scale(${(0.85 + 0.15 * outBack(pop)).toFixed(3)})`;
+    tail.style.opacity = 1; tail.style.left = clamp(Math.round(sx - 22), left + 30, left + w - 74) + "px"; tail.style.top = (top + h + 4) + "px";
+  } else { bub.style.opacity = 0; tail.style.opacity = 0; }
+  // the caption up top, the end
+  $("cap").style.opacity = t < END ? 1 : 0;
+  if ($("hd")) $("hd").style.opacity = t >= END ? 1 : 0;
+  // the chalk fades out as the camera pushes in, so it never fights the caption bar
+  $("board").style.opacity = S.board && t < END ? (0.93 * clamp((1.15 - cam.z) / 0.15)).toFixed(3) : 0;
+  $("shade").style.opacity = t >= END ? (0.86 * clamp((t - END) / 0.2)).toFixed(3) : 0;
+  const stop = CARD ?? DURATION + 1;
+  slam($("e0"), t, SEC, END, stop, 1.3);
+  slam($("e1"), t, SEC, END + 0.35, stop, 2.2);
+  slam($("e2"), t, SEC, END + 0.9, stop, 1.4);
+  if (CARD) slam($("card"), t, SEC, CARD, DURATION + 1, 1.4);
+}
+
+const drama = LINES.find((L) => L.cam === "drama") || LINES[LINES.length - 1];
+window.REEL = {
+  duration: DURATION,
+  cover: drama.typed + 0.35, // the slam-in, its line typed out
+  sfx: SFX,
+  peak: 0.5,
+  seek(t) { seek(t); return true; },
+};
+document.fonts.ready.then(() => setTimeout(() => { measure(); REEL.seek(0); document.body.dataset.ready = "1"; }, 0));
+</script>
+</body>
+</html>

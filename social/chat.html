@@ -8,7 +8,7 @@
      to chat, and chat answers with the same obvious (Paperback) answer over and over, faster and
      faster until the drop floods it. Then everything freezes on one line ("chat. please.") and
      an empty message box waits for the viewer's rarer answer. Only Paperback answers are shown,
-     since the day's shelf is still live. Drop at 4.0 s on a 150 BPM grid. Words sit between
+     since the day's shelf is still live. Drop at 6.0 s on a 100 BPM grid. Words sit between
      y 240 and 1520. */
   :root{--ink:#120e1f;--gold:#f2c14e;--white:#fbf6e9;--paper:#f3e7c9}
   *{box-sizing:border-box}
@@ -48,7 +48,7 @@ const h3 = Kit.makeHash(D.seed);
 const LOOK = D.look ?? D.seed ?? 0, OUTRO = Kit.outro(LOOK);
 
 // ---------- the beat ----------
-const DROP = 10, FREEZE = 14, END = 20, LAST = OUTRO === "card" ? 26 : 22;
+const DROP = 10, FREEZE = 14, END = 22, LAST = OUTRO === "card" ? 28 : 24;
 const g = Kit.grid(DROP, LAST, [FREEZE]);
 const at = g.at, DURATION = at(LAST) + (OUTRO === "card" ? 1.0 : 0.6);
 
@@ -108,7 +108,7 @@ function seekAll(t) {
   $("freeze").style.opacity = frozen ? 0.6 : 0;
   // after the freeze, someone (you) starts typing
   const typing = t >= at(FREEZE + 2);
-  const n = typing ? Math.min(TYPE.length, Math.floor((t - at(FREEZE + 2)) / 0.05)) : 0;
+  const n = typing ? Math.min(TYPE.length, Math.floor((t - at(FREEZE + 2)) / 0.07)) : 0;
   $("typed").textContent = typing ? TYPE.slice(0, n) : "send a message";
   $("typed").style.color = typing ? "#fbf6e9" : "#9a93a8";
   $("caret").style.opacity = typing && Math.floor(t * 3) % 2 === 0 ? 1 : 0;

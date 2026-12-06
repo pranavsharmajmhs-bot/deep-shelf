@@ -97,6 +97,29 @@ test("no two queued Reels look alike", () => {
   }
 });
 
+test("every Reel from Dec 6 on has its own library track, never reused", () => {
+  // Pranav (Dec 5): don't reuse audio between Reels, and make it catchy. music.json's `used`
+  // records which post took each track; a track goes on one Reel only, ever.
+  const MUSIC = require("../social/music.json");
+  const known = new Set(MUSIC.tracks.map((t) => t.id));
+  const seen = new Map();
+  for (const p of QUEUE.filter((p) => p.video)) {
+    if (p.at >= "2026-12-06") assert.ok(p.music && p.music.id, p.id + " has no track");
+    if (!p.music) continue;
+    assert.ok(!seen.has(p.music.id), p.id + " reuses the track of " + seen.get(p.music.id));
+    seen.set(p.music.id, p.id);
+    if (p.at >= "2026-12-06") {
+      assert.ok(known.has(p.music.id), p.id + " track is not in music.json");
+      assert.strictEqual(MUSIC.used[p.music.id], p.id, p.id + " track is not recorded as used by it in music.json");
+    }
+  }
+  for (const t of MUSIC.tracks) {
+    assert.ok(/^\d+$/.test(t.id) && t.title && t.artist, "music.json track " + t.id + " needs id, title, artist");
+    assert.ok(Array.isArray(t.moods) && t.moods.length && t.moods.every((m) => m in MUSIC.moods), "music.json track " + t.id + " moods");
+  }
+  assert.strictEqual(new Set(MUSIC.tracks.map((t) => t.id)).size, MUSIC.tracks.length, "music.json lists a track twice");
+});
+
 test("every file in public/ig is used by the queue", () => {
   const used = new Set(QUEUE.flatMap((p) => [p.image, p.video, p.cover].filter(Boolean).map((f) => path.basename(f))));
   for (const f of fs.readdirSync(path.join(__dirname, "..", "public", "ig"))) assert.ok(used.has(f), "unused media file " + f);

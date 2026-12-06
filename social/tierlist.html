@@ -6,7 +6,7 @@
 <style>
   /* "Tier list": an edit-style Reel (1080 x 1920). Yesterday's prompt as a rarity tier list:
      answers flip onto a tilted pixel board one per beat, D tier (Paperback) up to S tier
-     (First Edition), whose spot stays "???". Drop at 4.0 s on a 150 BPM grid. Words sit between
+     (First Edition), whose spot stays "???". Drop at 6.0 s on a 100 BPM grid. Words sit between
      y 240 and 1520, clear of the app's buttons. */
   :root{--ink:#120e1f;--gold:#f2c14e;--white:#fbf6e9;--paper:#f3e7c9;--paper-3:#c9b383}
   *{box-sizing:border-box}
@@ -51,7 +51,7 @@ const ASKS = Kit.pick(["who's S tier?", "S tier is empty.", "name an S tier.", "
 const TILT = Kit.pick([10, 13, 8], LOOK, 1), SWAY = Kit.pick([1, -1], LOOK);
 
 // ---------- the beat ----------
-const DROP = 10, S_BEAT = 19, ASK = 21, END = 25, LAST = OUTRO === "card" ? 31 : 25;
+const DROP = 10, S_BEAT = 22, ASK = 24, END = 28, LAST = OUTRO === "card" ? 34 : 28;
 const g = Kit.grid(DROP, LAST, [S_BEAT]);
 const at = g.at, DURATION = at(LAST) + (OUTRO === "card" ? 1.0 : 0.6);
 
@@ -65,10 +65,10 @@ const ROWS = [
 ];
 const ROW_IN = [4, 5, 6, 7, 8];                      // the rows slam in top to bottom during the build
 const fit = (s) => (s.length <= 10 ? 56 : s.length <= 16 ? 46 : s.length <= 24 ? 38 : 30);
-// tiles go up from D: two per tier, one beat each, then S stays "???"
+// tiles go up from D: two per tier, a beat and a half each, then S stays "???"
 const TILES = [];
 [0, 1, 2, 3].forEach((tier) => (D.tiers[tier] || []).slice(0, 2).forEach((name, j) => TILES.push({ tier, name, j })));
-TILES.forEach((tl, i) => { tl.beat = DROP + i; });
+TILES.forEach((tl, i) => { tl.beat = DROP + i * 1.5; });
 TILES.push({ tier: 4, name: "???", j: 0, beat: S_BEAT });
 $("board").innerHTML = ROWS.map((r, i) => `<div class="row" id="row${i}"><div class="lab" style="background:${r.c}">${r.letter}<small>${r.note}</small></div>
   ${TILES.filter((tl) => tl.tier === r.tier).map((tl) => `<div class="tile${tl.tier === 4 ? " s" : ""}" id="tile${TILES.indexOf(tl)}" style="left:${180 + tl.j * 412}px;${tl.tier === 4 ? "" : `font-size:${fit(tl.name)}px`}">${esc(tl.name)}</div>`).join("")}</div>`).join("");
