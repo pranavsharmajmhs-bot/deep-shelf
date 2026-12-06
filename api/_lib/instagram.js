@@ -30,8 +30,10 @@ const API = "https://graph.facebook.com/v27.0";
 const HANDLE = "playdeepshelf";
 const MAX_PER_RUN = 4;
 const RUN_BUDGET = 200000; // ms of polling per run; the cron function may run for 300 s
-const MUSIC_VOLUME = 70;   // the library track, 1-100
-const VIDEO_VOLUME = 100;  // the reel's own sound effects, 1-100
+// Every Reel now carries its own library track and only sound effects of its own (no beat), so
+// the track leads and the effects sit under it.
+const MUSIC_VOLUME = 85;   // the library track, 1-100
+const VIDEO_VOLUME = 75;   // the reel's own sound effects, 1-100
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

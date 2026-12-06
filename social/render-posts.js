@@ -3,12 +3,12 @@
 //   node social/render-posts.js <out-dir> starter [--queue]            profile picture + the 3-post intro grid (pictures)
 //   node social/render-posts.js <out-dir> week YYYY-MM-DD [--queue]     7 days of Reels starting that date
 //
-// Each day gets two Reels: a play-along countdown for one of that day's prompts (morning) and
-// the answers to yesterday's prompt, Paperback to First Edition (evening). Sundays also get a
-// "From the stacks" passage (midday). Reels are 1080 x 1920 MP4s with our own sound effects;
-// each gets a track from Instagram's music library (social/music.json), which Instagram adds
-// when the Reel is posted. Videos, covers and a captions.md for reviewing go to <out-dir>,
-// outside the repo.
+// Each day gets three Reels: one teasing one of that day's prompts (morning) and two revealing
+// yesterday's answers (noon and evening), in formats that rotate (see FORMATS). Sundays also get a
+// "From the stacks" passage (midday). Reels are 1080 x 1920 HD MP4s with our own sound effects;
+// each also gets its own track from Instagram's music library (social/music.json), never one
+// another Reel has used, which Instagram adds when the Reel is posted. Videos, covers and a
+// captions.md for reviewing go to <out-dir>, outside the repo.
 //
 // --queue also schedules the posts for auto-posting: it copies each video and cover to
 // public/ig/ (Instagram fetches them from the live site) and adds the post to
@@ -48,7 +48,26 @@ const weekday = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-US"
 const slotFor = (iso) => (numberOf(iso) * 2) % 5;
 const tidy = (s) => s.replace(/--/g, "—").replace(/\.\.\.\.?/g, "…").replace(/_([^_]+)_/g, "$1");
 const lowerFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
-const musicFor = (kind, iso) => { const list = MUSIC[kind] || []; return list.length ? list[numberOf(iso) % list.length] : null; };
+// Every Reel gets its own track, never one another Reel has had (Pranav, Dec 5: "dont reuse
+// audios between reels. make them catchy"). A post that already has a track in MUSIC.used keeps
+// it when it is re-rendered; otherwise it takes an unused one, trying the format's moods in order.
+// `taken` holds the tracks given out in this run. --queue records the choices in music.json.
+function trackFor(id, moods, iso, n, taken) {
+  const used = MUSIC.used || {};
+  const mine = Object.keys(used).find((tid) => used[tid] === id);
+  const had = mine && MUSIC.tracks.find((t) => t.id === mine);
+  if (had && !taken.has(had.id)) { taken.add(had.id); return had; }
+  const free = (t) => !used[t.id] && !taken.has(t.id);
+  for (const m of [...moods, null]) {
+    const list = MUSIC.tracks.filter((t) => free(t) && (m === null || t.moods.includes(m)));
+    if (!list.length) continue;
+    const t = list[Math.floor(rnd(iso, n, id + (m || "")) * list.length)];
+    taken.add(t.id);
+    return t;
+  }
+  throw new Error("every track in social/music.json has been used: add more (GET /api/ig-music, see its _about)");
+}
+const trackInfo = (t) => (t ? { id: t.id, title: t.title, artist: t.artist } : null);
 
 function tiersOf(prompt, per = 3) {
   return [0, 1, 2, 3, 4].map((t) => {
@@ -69,7 +88,9 @@ async function shoot(page, data, file, type = "png") {
 }
 
 // Which page draws each kind of Reel; everything else is social/reel.html.
-const PAGES = { loot: "loot.html", tierlist: "tierlist.html", bold: "bold.html", boss: "boss.html", rarer: "rarer.html", chat: "chat.html" };
+// the settings skit.html can play in, for each slot (see sceneFor in main)
+const SKIT_SCENES = { today: ["kitchen", "class", "bedroom"], reveal: ["class", "bedroom", "lockers", "office"] };
+const PAGES = { loot: "loot.html", tierlist: "tierlist.html", bold: "bold.html", boss: "boss.html", rarer: "rarer.html", chat: "chat.html", skit: "skit.html" };
 
 // A Reel (social/reel.html, or one of the edit-style pages above): every frame
 // screenshotted, the sound effects synthesized, then joined by ffmpeg into an MP4 that meets
@@ -90,9 +111,12 @@ async function shootReel(page, data, mp4, coverJpg) {
   await page.evaluate((t) => REEL.seek(t), coverAt ?? duration - 0.02);
   await page.screenshot({ path: coverJpg, type: "jpeg", quality: 92 });
   sfx.writeWav(path.join(tmp, "sfx.wav"), cues, frames / FPS, top);
+  // HD (Pranav, Dec 5: "make every single one hd"): full 1080 x 1920 at a high quality setting.
+  // Instagram re-encodes every upload, so a rich source survives that far better; at the old
+  // setting (CRF 23) the flatter Reels came out near 1.4 Mbps and looked soft once posted.
   execFileSync("ffmpeg", ["-v", "error", "-y", "-framerate", String(FPS), "-i", path.join(tmp, "%04d.png"), "-i", path.join(tmp, "sfx.wav"),
-    "-c:v", "libx264", "-preset", "medium", "-crf", "23", "-tune", "animation", "-pix_fmt", "yuv420p", "-profile:v", "high",
-    "-g", String(FPS * 2), "-bf", "2", "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
+    "-c:v", "libx264", "-preset", "slow", "-crf", process.env.X264_CRF || "15", "-tune", "animation", "-pix_fmt", "yuv420p", "-profile:v", "high", "-level", "4.2",
+    "-maxrate", "20M", "-bufsize", "40M", "-g", String(FPS * 2), "-bf", "2", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
     "-shortest", "-movflags", "+faststart", "-use_editlist", "0", mp4]);
   fs.rmSync(tmp, { recursive: true, force: true });
   return duration;
@@ -137,7 +161,7 @@ const EDIT_TAGS = "#deepshelf #booktok #bookstagram #booktrivia";
 const soft = (look) => { const line = pickL(["", `new shelf daily, link in bio`, "", `play it free at ${SITE}`, `the game's in bio`], look); return line ? ["", line] : []; };
 const FORMATS = {
   // morning: today's prompt (only its Paperback answers are ever shown)
-  countdown: { slot: "today", music: "prompt", ok: () => true, make: (p, iso, look) => ({
+  countdown: { slot: "today", moods: ["game", "hype", "pop"], ok: () => true, make: (p, iso, look) => ({
     title: "prompt countdown",
     data: { kind: "prompt", seed: numberOf(iso), look, number: numberOf(iso), slot: slotFor(iso) + 1, q: p.q, common: firstOf(p, 0) },
     caption: pickL([
@@ -145,7 +169,7 @@ const FORMATS = {
       [`10 seconds: ${lowerFirst(p.q)}. ⏱️`, ``, `${firstOf(p, 0)} is the one everybody gets. Rarest answer in the comments gets bragging rights. Today's full shelf is free, link in bio.`],
       [`${p.q}. Clock's running. ⏱️`, ``, `Skip ${firstOf(p, 0)}, everyone says that one. What's the rarest one you can think of? Play the whole shelf free, link in bio.`],
     ], look).concat([``, TAGS]) }) },
-  "bold-today": { slot: "today", ok: () => true, make: (p, iso, look) => ({
+  "bold-today": { slot: "today", moods: ["hype", "pop", "trending"], ok: () => true, make: (p, iso, look) => ({
     title: "bold type: everyone says, go rarer",
     data: { kind: "bold", mode: "today", seed: numberOf(iso), look, q: p.q, common: firstOf(p, 0) },
     caption: [pickL([
@@ -153,7 +177,7 @@ const FORMATS = {
       `today's prompt: ${lowerFirst(p.q)}. ${firstOf(p, 0)} is the easy one. find a rarer one 👇`,
       `${lowerFirst(p.q)}. if you said ${firstOf(p, 0)}, so did everyone 👇`,
     ], look), ``, `today's shelf is live at ${SITE} (link in bio)`, ``, EDIT_TAGS] }) },
-  chat: { slot: "today", ok: () => true, make: (p, iso, look) => {
+  chat: { slot: "today", moods: ["trending", "funny"], ok: () => true, make: (p, iso, look) => {
     const common = allOf(p, 0).slice(0, 3), c = common[0];
     return { title: "live chat spams the obvious answer",
       data: { kind: "chat", seed: numberOf(iso) + 40, look, q: p.q, common },
@@ -163,8 +187,20 @@ const FORMATS = {
         `${lowerFirst(p.q)}. everyone types ${c}. be the one who doesn't 👇`,
       ], look), ...soft(look), ``, EDIT_TAGS] };
   } },
+  // Pranav (Dec 5): "try posting skits and see what happens". Pixel characters act out a bit
+  // around the prompt (social/skit.html); the look picks the sketch, the cast and the wording.
+  "skit-today": { slot: "today", moods: ["funny", "trending"], ok: () => true, make: (p, iso, look) => {
+    const common = allOf(p, 0).slice(0, 3), c = common[0];
+    return { title: "skit (today's prompt, only the obvious answer)",
+      data: { kind: "skit", mode: "today", seed: numberOf(iso) + 80, look, q: p.q, common },
+      caption: [pickL([
+        `${lowerFirst(p.q)}. if you said ${c}, so did everyone. what's yours? 👇`,
+        `everyone's first answer is ${c}. ${lowerFirst(p.q)} 👇`,
+        `${lowerFirst(p.q)}. not ${c}. go 👇`,
+      ], look), ...soft(look + 5), ``, "#deepshelf #booktok #bookstagram #skit"] };
+  } },
   // noon and evening: one of yesterday's prompts, now that its day is over
-  ladder: { slot: "reveal", music: "answers", ok: () => true, make: (p, iso, look) => {
+  ladder: { slot: "reveal", moods: ["pop", "groove"], ok: () => true, make: (p, iso, look) => {
     const tiers = tiersOf(p);
     return { title: "answers ladder",
       data: { kind: "reveal", seed: numberOf(iso) + 50, look, number: numberOf(iso) - 1, q: p.q, tiers, total: p.a.length },
@@ -172,7 +208,7 @@ const FORMATS = {
         ...tiers.map((names, t) => `${NAMES[t]}: ${names.join(", ")}`), ``,
         `${p.a.length} right answers in all. Which one did you get? A new shelf every day, link in bio.`, ``, TAGS] };
   } },
-  loot: { slot: "reveal", ok: full, make: (p, iso, look) => ({
+  loot: { slot: "reveal", moods: ["hype", "trending"], ok: full, make: (p, iso, look) => ({
     title: "loot drop (First Edition hidden)",
     data: { kind: "loot", seed: numberOf(iso), look, q: p.q, picks: picksOf(p, look).slice(0, 4) },
     caption: [pickL([
@@ -180,7 +216,7 @@ const FORMATS = {
       `opened five books. ${lowerFirst(p.q)}. the gold one's yours to name 👇`,
       `${lowerFirst(p.q)}. four drops in, one left. what's in it? 👇`,
     ], look), ...soft(look), ``, EDIT_TAGS] }) },
-  tierlist: { slot: "reveal", ok: full, make: (p, iso, look) => {
+  tierlist: { slot: "reveal", moods: ["groove", "pop"], ok: full, make: (p, iso, look) => {
     const tiers = [0, 1, 2, 3].map((t) => { const l = allOf(p, t); const o = look % Math.max(1, l.length - 1); return l.slice(o, o + 2).concat(l).slice(0, 2); });
     return { title: "rarity tier list (S tier hidden)",
       data: { kind: "tierlist", seed: numberOf(iso) + 20, look, q: p.q, tiers },
@@ -190,7 +226,7 @@ const FORMATS = {
         `tier list but it's rarity. ${lowerFirst(p.q)}. S tier is empty for a reason 👇`,
       ], look), ...soft(look + 1), ``, "#deepshelf #booktok #bookstagram #tierlist"] };
   } },
-  bold: { slot: "reveal", ok: full, make: (p, iso, look) => {
+  bold: { slot: "reveal", moods: ["trending", "hype"], ok: full, make: (p, iso, look) => {
     const picks = picksOf(p, look);
     return { title: "bold type: everyone said, almost nobody said",
       data: { kind: "bold", mode: "reveal", seed: numberOf(iso) + 30, look, q: p.q, picks },
@@ -200,7 +236,7 @@ const FORMATS = {
         `${lowerFirst(p.q)}: ${picks[0]} or ${picks[4]}? which one's you 👇`,
       ], look), ...soft(look + 2), ``, EDIT_TAGS] };
   } },
-  boss: { slot: "reveal", ok: full, make: (p, iso, look) => {
+  boss: { slot: "reveal", moods: ["epic", "hype"], ok: full, make: (p, iso, look) => {
     const picks = picksOf(p, look), finish = look % 2 === 1;
     return { title: finish ? "boss fight (First Edition finishes it)" : "boss fight (left on 1 HP)",
       data: { kind: "boss", seed: numberOf(iso) + 60, look, q: p.q, picks },
@@ -212,7 +248,17 @@ const FORMATS = {
         `${lowerFirst(p.q)}. ${picks[0]} did 1 damage, which is about right. finish it in the comments 👇`,
       ], look >> 1), ...soft(look + 3), ``, "#deepshelf #booktok #bookstagram #gaming #booktrivia"] };
   } },
-  rarer: { slot: "reveal", ok: full, make: (p, iso, look) => ({
+  skit: { slot: "reveal", moods: ["funny", "trending"], ok: full, make: (p, iso, look) => {
+    const picks = picksOf(p, look + 2);
+    return { title: "skit (the rarest answer is the punchline)",
+      data: { kind: "skit", mode: "reveal", seed: numberOf(iso) + 85, look, q: p.q, picks },
+      caption: [pickL([
+        `${lowerFirst(p.q)}. everyone says ${picks[0]}. somebody always says ${picks[4]} 💀`,
+        `pov: you know ${picks[4]} exists. ${lowerFirst(p.q)} 👇`,
+        `${lowerFirst(p.q)}: ${picks[0]} or ${picks[4]}? be honest 👇`,
+      ], look), ...soft(look + 6), ``, "#deepshelf #booktok #bookstagram #skit"] };
+  } },
+  rarer: { slot: "reveal", moods: ["game", "groove"], ok: full, make: (p, iso, look) => ({
     title: "which is rarer? (3 rounds)",
     data: { kind: "rarer", seed: numberOf(iso) + 70, look, q: p.q, picks: picksOf(p, look + 1) },
     caption: [pickL([
@@ -260,6 +306,7 @@ async function main() {
   const page = await browser.newPage({ viewport: { width: 1080, height: 1350 }, deviceScaleFactor: 1 });
   const reelPage = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
   const posts = []; // {id, title, data, caption, reel?, music?, at?, until?}
+  const taken = new Set(); // tracks given out in this run
   const md = [];
 
   if (mode === "starter") {
@@ -287,7 +334,8 @@ async function main() {
     const lookArg = args.find((a) => a.startsWith("--look="));
     const made = FORMATS[sampleOf].make(p, from, lookArg ? +lookArg.slice(7) : numberOf(from));
     md.push(`# Sample ${sampleOf}: ${weekday(from)}`, ``);
-    posts.push({ id: `${from}-sample-${sampleOf}`, title: made.title, reel: true, music: FORMATS[sampleOf].music ? musicFor(FORMATS[sampleOf].music, from) : null, data: made.data, caption: made.caption });
+    const id = `${from}-sample-${sampleOf}`, track = trackFor(id, FORMATS[sampleOf].moods, from, 9, taken);
+    posts.push({ id, title: made.title, reel: true, music: trackInfo(track), data: { ...made.data, beat: false }, caption: made.caption });
   } else if (mode === "loot") {
     // The edit-style "loot drop" (social/loot.html) for one day. The copies Pranav posts by hand
     // (adding a trending sound in each app) are silent; --beat puts our own hardstyle beat in the
@@ -301,7 +349,7 @@ async function main() {
     const picks = [0, 1, 2, 3].map((t) => p.a.find((e) => e[0] === t)[1]);
     const withBeat = beat || queue;
     md.push(`# Deep Shelf loot drop: ${weekday(from)}`, ``, withBeat ? `Our own hardstyle beat is in the file.`
-      : `Silent, so you can add a trending sound in the app. The cuts are on a 150 BPM grid (hardstyle's tempo): start the sound so its drop hits at 0:04, when the first book bursts out.`, ``,
+      : `Silent, so you can add a trending sound in the app. The cuts are on a 100 BPM grid: start the sound so its drop hits at 0:06, when the first book bursts out.`, ``,
       `The hidden First Edition answers (for replying to comments): ${p.a.filter((e) => e[0] === 4).slice(0, 6).map((e) => e[1]).join(", ")}.`, ``);
     posts.push({ id: `${from}-loot`, format: "loot", title: `${weekday(from)}: loot drop`, reel: true, ...SLOTS.loot(from),
       data: { kind: "loot", seed: numberOf(from), q: p.q, picks, silent: !withBeat }, caption: [
@@ -310,7 +358,7 @@ async function main() {
   } else {
     md.push(`# Deep Shelf reels: week of ${weekday(from)}`, ``,
       `Each day: a Reel teasing today's prompt in the morning (about 8 AM New York time), then two revealing yesterday's answers, around noon and in the evening (about 5 PM). Sundays add a **passage** around noon. The formats rotate (see FORMATS in render-posts.js), so no Reel repeats the one before it.`, ``,
-      `Countdown, ladder and passage Reels have our own sound effects plus a track from Instagram's library, added when the Reel posts (so it isn't in the file). The edit-style ones carry our own hardstyle beat in the file.`, ``);
+      `Every Reel has our own sound effects in the file plus its own track from Instagram's library, never used by another Reel, which Instagram adds when it posts (so the track isn't in the file).`, ``);
     // what already ran or is queued before this week, so the rotation carries on from it
     const before = fs.existsSync(QUEUE) ? JSON.parse(fs.readFileSync(QUEUE, "utf8")) : [];
     const { formatOf } = require("../api/_lib/instagram");
@@ -319,13 +367,27 @@ async function main() {
     // each format's next look is one more than its last; a format with nothing in the queue starts from the day number
     const looks = {};
     for (const e of earlier) if (Number.isInteger(e.look)) looks[formatOf(e)] = e.look;
+    // skits of both kinds share their settings (a classroom, a bedroom at 3 AM...), so each skit takes the
+    // setting that has gone longest without one, and two skits close together never play in the same room
+    const scenes = earlier.filter((e) => e.scene).map((e) => e.scene);
+    const sceneFor = (f, look) => {
+      const opts = SKIT_SCENES[FORMATS[f].slot];
+      if (!opts) return null;
+      const age = (sc) => { const i = scenes.lastIndexOf(sc); return i < 0 ? Infinity : scenes.length - i; };
+      const order = opts.map((_, k) => opts[(k + look) % opts.length]);
+      const sc = order.reduce((best, x) => (age(x) > age(best) ? x : best), order[0]);
+      scenes.push(sc);
+      return sc;
+    };
     const add = (iso, n, f, p, when) => {
       const look = f in looks ? looks[f] + 1 : numberOf(iso) * 3 + n;
       looks[f] = look;
       const made = FORMATS[f].make(p, iso, look);
+      const scene = made.data.kind === "skit" ? sceneFor(f, look) : null;
       history.push(f);
-      posts.push({ id: `${iso}-${n}-${f}`, format: f, look, title: `${weekday(iso)}, ${["", "morning", "noon", "evening"][n]}: ${made.title} (look ${look})`, reel: true,
-        music: FORMATS[f].music ? musicFor(FORMATS[f].music, iso) : null, ...when, data: made.data, caption: made.caption });
+      const id = `${iso}-${n}-${f}`;
+      posts.push({ id, format: f, look, ...(scene ? { scene } : {}), title: `${weekday(iso)}, ${["", "morning", "noon", "evening"][n]}: ${made.title} (look ${look}${scene ? ", " + scene : ""})`, reel: true,
+        music: trackInfo(trackFor(id, FORMATS[f].moods, iso, n, taken)), ...when, data: { ...made.data, beat: false, ...(scene ? { scene } : {}) }, caption: made.caption });
     };
     for (let i = 0; i < 7; i++) {
       const iso = addDays(from, i), d = BY_DATE.get(iso), yIso = addDays(iso, -1), y = BY_DATE.get(yIso);
@@ -336,7 +398,7 @@ async function main() {
       if (fm) add(iso, 1, fm, tp, SLOTS.prompt(iso));
       if (new Date(iso + "T00:00:00Z").getUTCDay() === 0) {
         const ps = PASSAGES[(numberOf(iso) - 1) % PASSAGES.length];
-        posts.push({ id: `${iso}-2-passage`, format: "passage", title: `${weekday(iso)}, noon: passage`, reel: true, music: musicFor("passage", iso), ...SLOTS.passage(iso),
+        posts.push({ id: `${iso}-2-passage`, format: "passage", title: `${weekday(iso)}, noon: passage`, reel: true, music: trackInfo(trackFor(`${iso}-2-passage`, ["chill"], iso, 4, taken)), ...SLOTS.passage(iso),
           data: { kind: "passage", seed: numberOf(iso) + 90, text: tidy(ps.text), author: ps.author, book: ps.book, year: ps.year }, caption: [
           `From the stacks: ${ps.author}, ${ps.book} (${ps.year}).`, ``, ps.note, ``,
           `Finish each day's shelf to unlock a passage like this. Link in bio.`, ``, TAGS] });
@@ -388,11 +450,23 @@ async function main() {
   if (queue) {
     let q = fs.existsSync(QUEUE) ? JSON.parse(fs.readFileSync(QUEUE, "utf8")) : [];
     const now = new Date().toISOString();
-    // a re-rendered week replaces whatever was queued for its days (their formats may have changed)
-    if (mode === "week" && !only) { const days = new Set(posts.map((p) => p.id.slice(0, 10))); q = q.filter((e) => !days.has(e.id.slice(0, 10))); }
+    // a re-rendered week replaces whatever was queued for its days (their formats may have changed),
+    // and the tracks those replaced posts held go back in the pool
+    if (mode === "week" && !only) {
+      const days = new Set(posts.map((p) => p.id.slice(0, 10))), ids = new Set(posts.map((p) => p.id));
+      const gone = new Set(q.filter((e) => days.has(e.id.slice(0, 10)) && !ids.has(e.id)).map((e) => e.id));
+      q = q.filter((e) => !days.has(e.id.slice(0, 10)));
+      for (const [tid, pid] of Object.entries(MUSIC.used)) if (gone.has(pid)) delete MUSIC.used[tid];
+    }
+    // every track handed out is now taken for good
+    for (const p of posts) if (p.reel && p.music) {
+      for (const [tid, pid] of Object.entries(MUSIC.used)) if (pid === p.id && tid !== p.music.id) delete MUSIC.used[tid];
+      MUSIC.used[p.music.id] = p.id;
+    }
+    fs.writeFileSync(path.join(__dirname, "music.json"), JSON.stringify(MUSIC, null, 1) + "\n");
     for (const p of posts) {
       const item = p.reel
-        ? { id: p.id, ...(p.format ? { format: p.format } : {}), ...(Number.isInteger(p.look) ? { look: p.look } : {}), video: `ig/${p.id}.mp4`, cover: `ig/${p.id}-cover.jpg`, music: p.music || null, caption: p.caption, at: p.at || now, until: p.until || null }
+        ? { id: p.id, ...(p.format ? { format: p.format } : {}), ...(Number.isInteger(p.look) ? { look: p.look } : {}), ...(p.scene ? { scene: p.scene } : {}), video: `ig/${p.id}.mp4`, cover: `ig/${p.id}-cover.jpg`, music: p.music || null, caption: p.caption, at: p.at || now, until: p.until || null }
         : { id: p.id, image: `ig/${p.id}.jpg`, caption: p.caption, at: p.at || now, until: p.until || null };
       const i = q.findIndex((e) => e.id === p.id);
       if (i >= 0) q[i] = item; else q.push(item);

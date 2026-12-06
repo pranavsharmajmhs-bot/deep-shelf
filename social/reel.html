@@ -165,8 +165,8 @@ if (D.kind === "prompt") {
       <div class="row" id="r2" style="margin-top:34px">${icon(4)}<div><div class="k">Can you find a</div><div class="v">First Edition?</div></div></div>
     </div>
     <div class="a foot" id="cta" style="top:1404px">${CTA_LINE}<br><b>Play free: ${SITE}</b></div>`;
-  const T0 = 0.8, SEC = 10, TEND = T0 + SEC, R1 = TEND + 0.45, R2 = R1 + 0.8, CTA = R2 + 0.8;
-  DURATION = CTA + 2.6;
+  const T0 = 0.8, SEC = 10, TEND = T0 + SEC, R1 = TEND + 0.5, R2 = R1 + 1.8, CTA = R2 + 1.8;
+  DURATION = CTA + 3.4;
   cue(0, "whoosh");
   for (let i = 0; i < SEC; i++) cue(T0 + i, i >= SEC - 3 ? "tickHi" : "tick");
   cue(TEND, "time"); cue(R1, "thud"); cue(R2, "sparkle"); cue(CTA, "pop");
@@ -217,8 +217,8 @@ if (D.kind === "reveal") {
       </div>
     </div>
     <div class="a foot" id="cta" style="top:1470px">${D.total} right answers in all. ${LADDER_LINE}<br><b>New shelf daily: ${SITE}</b></div>`;
-  const AT = [1.0, 2.9, 4.8, 6.7, 8.6], CTA = 10.8;
-  DURATION = CTA + 3.0;
+  const AT = [1.2, 4.0, 6.8, 9.6, 12.4], CTA = 15.2;
+  DURATION = CTA + 3.6;
   cue(0, "whoosh");
   AT.forEach((a, i) => cue(a, "chime", i));
   cue(AT[4] + 0.15, "sparkle"); cue(CTA, "pop");
@@ -242,7 +242,7 @@ if (D.kind === "reveal") {
       const x = prog(t, a, 0.4);
       row.style.opacity = 0.12 + 0.88 * clamp(x * 2);
       row.style.transform = `translateX(${((1 - outBack(x)) * -40).toFixed(1)}px)`;
-      const chars = Math.floor(full[i].length * outCubic(prog(t, a + 0.15, 0.7)));
+      const chars = Math.floor(full[i].length * outCubic(prog(t, a + 0.15, 1.1)));
       $("ta" + i).textContent = full[i].slice(0, chars);
       row.classList.toggle("glow", i === 4 && Math.floor((t - a) * 3) % 2 === 0 && t - a < 1.6);
     });
@@ -261,9 +261,9 @@ if (D.kind === "passage") {
     </div>
     <div class="a books" id="books" style="top:1180px">${[0, 1, 2, 3, 4].map(icon).join("")}</div>
     <div class="a foot" id="cta" style="top:1404px">Finish today's shelf to unlock<br>a passage like this. <b>${SITE}</b></div>`;
-  const text = "“" + D.text + "”", Q0 = 0.7, QD = Math.min(10, Math.max(3, text.length / 18));
-  const CITE = Q0 + QD + 0.4, CTA = CITE + 1.0;
-  DURATION = CTA + 3.5;
+  const text = "“" + D.text + "”", Q0 = 0.7, QD = Math.min(13, Math.max(3.5, text.length / 13));
+  const CITE = Q0 + QD + 0.8, CTA = CITE + 1.6;
+  DURATION = CTA + 4.0;
   cue(0, "whoosh"); cue(CITE, "chime", 2); cue(CTA, "pop");
   let sized = false;
   seekFn = (t) => {

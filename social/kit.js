@@ -1,13 +1,20 @@
-// Shared pieces for the edit-style Reels (loot, tierlist, bold, boss, rarer, chat): the 150 BPM beat
-// grid, our own hardstyle beat as sound cues, the "slam" that brings words in on a beat, and the
-// looks that keep two Reels of one format from matching.
+// Shared pieces for the edit-style Reels (loot, tierlist, bold, boss, rarer, chat): the 100 BPM beat
+// grid, our own beat as sound cues (only when a Reel has no library track), the "slam" that brings
+// words in on a beat, and the looks that keep two Reels of one format from matching.
+// Pranav (Dec 5): the Reels were "a bit too fast"; make them "slow enough that you can actually
+// understand what's going on". So the grid runs at 100 BPM (it was 150) and the pages hold each
+// answer on screen for about two seconds.
 // Like every Reel page, nothing moves on its own: render-posts.js calls REEL.seek(t) per frame.
 (function () {
   const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
   const outCubic = (x) => 1 - Math.pow(1 - x, 3);
   const outBack = (x) => { const c = 2.2; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const BPM = 150, B = 60 / BPM; // one beat = 0.4 s, hardstyle's tempo
+  const BPM = 100, B = 60 / BPM; // one beat = 0.6 s
+  // A Reel posted with a track from Instagram's library (every queued Reel, so no two share a
+  // sound) leaves our own beat out and keeps only the hits; render-posts.js sets beat: false.
+  const DATA = (() => { try { return JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch (e) { return {}; } })();
+  const BEAT = DATA.beat !== false;
 
   function makeHash(seed) {
     const S = (seed || 7) * 97;
@@ -19,19 +26,25 @@
   }
 
   // A beat grid with a muffled build, a snare roll into the drop, then kick / bass / hat / clap
-  // until `last`, and impacts on the given beats. Used only when a Reel carries our own beat.
+  // until `last`, and impacts on the given beats. Without our beat (a library track plays instead)
+  // only the riser and the impacts are left, and the picture punches on the impacts rather than
+  // on every kick, so nothing pulses against the music.
   function grid(drop, last, hits = []) {
     const at = (beat) => beat * B, sfx = [];
     const cue = (beat, kind, n = 0) => sfx.push({ t: +at(beat).toFixed(3), kind, n });
+    const marks = [drop, ...hits, last].map(at).sort((a, b) => a - b);
     cue(0, "impact");
-    for (let b = 2; b < drop; b++) cue(b, "kick", 1);
     cue(drop - 4, "riser", +(4 * B).toFixed(2));
-    for (let i = 0; i < 8; i++) cue(drop - 2 + i * 0.25, "snare", i / 8);
-    for (let b = drop; b < last; b++) { cue(b, "kick"); cue(b + 0.5, "rbass"); cue(b + 0.5, "hat"); if ((b - drop) % 2 === 1) cue(b, "clap"); }
+    if (BEAT) {
+      for (let b = 2; b < drop; b++) cue(b, "kick", 1);
+      for (let i = 0; i < 8; i++) cue(drop - 2 + i * 0.25, "snare", i / 8);
+      for (let b = drop; b < last; b++) { cue(b, "kick"); cue(b + 0.5, "rbass"); cue(b + 0.5, "hat"); if ((b - drop) % 2 === 1) cue(b, "clap"); }
+    }
     [drop, ...hits, last].forEach((b) => cue(b, "impact"));
-    const kickPhase = (t) => { const b = t / B; return b < 2 ? 9 : (b - Math.floor(b)) * B; };
+    const sinceMark = (t) => { let s = 9; for (const m of marks) if (t >= m) s = t - m; return s; };
+    const kickPhase = (t) => { if (!BEAT) return sinceMark(t); const b = t / B; return b < 2 ? 9 : (b - Math.floor(b)) * B; };
     const inDrop = (t) => t >= at(drop) && t < at(last) + 0.2;
-    const punch = (t) => (inDrop(t) ? Math.exp(-kickPhase(t) * 12) : 0);
+    const punch = (t) => (inDrop(t) ? Math.exp(-kickPhase(t) * (BEAT ? 12 : 7)) : 0);
     return { at, sfx, kickPhase, inDrop, punch };
   }
 
@@ -74,5 +87,5 @@
     <div style="font-family:'Jersey 10',monospace;font-weight:400;font-size:66px;color:#f3e7c9;margin-top:56px;text-shadow:4px 4px 0 ${ink}">free. no app. no sign-up.</div>`;
   const handle = (ink = "#120e1f") => `<div style="position:absolute;left:0;right:0;top:1470px;text-align:center;font-family:'Jersey 10',monospace;font-size:52px;color:#fbf6e9;opacity:.85;text-shadow:4px 4px 0 ${ink}">@playdeepshelf</div>`;
 
-  window.Kit = { clamp, outCubic, outBack, esc, B, makeHash, grid, slam, pick, PALETTES, outro, card, handle };
+  window.Kit = { clamp, outCubic, outBack, esc, B, BEAT, makeHash, grid, slam, pick, PALETTES, outro, card, handle };
 })();

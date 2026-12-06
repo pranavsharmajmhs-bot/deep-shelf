@@ -8,7 +8,8 @@
      fields that flip with each rarity tier. Two modes:
        reveal: yesterday's prompt, from what everyone said up to what almost nobody said;
        today:  today's prompt, everyone's answer, then the five editions to beat it.
-     Drop at 4.0 s on a 150 BPM grid. Words sit between y 240 and 1520. */
+     Drop at 6.0 s on a 100 BPM grid; each answer holds about two seconds under its label.
+     Words sit between y 240 and 1520. */
   :root{--ink:#120e1f;--gold:#f2c14e;--white:#fbf6e9;--paper:#f3e7c9}
   *{box-sizing:border-box}
   html,body{margin:0}
@@ -51,7 +52,8 @@ const W = D.mode === "today" ? {
   ask: Kit.pick(["would you?", "be honest.", "which one's you?", "you'd say it?"], LOOK, 2),
 };
 
-const DROP = 10, END = 24, LAST = OUTRO === "card" ? 30 : 24;
+const DROP = 10, END = 28, LAST = OUTRO === "card" ? 34 : 28;
+const RARE = D.mode === "today" ? 16 : 20; // the beat the rarest word lands on
 const INK = PAL.ink, T = ["#e08a2e", "#3f9a5b", "#3f6fb5", "#c8423b", Kit.pick(["#3a2363", "#7a1d34", "#0f5a54", "#21408f", "#8a3b12"], LOOK, 2)];
 const q = D.q.replace(/\.$/, "").toLowerCase();
 // sized so a word fits the width at rest (Pixelify letters are about 0.62 em wide); longer ones wrap
@@ -61,36 +63,36 @@ let LINES;
 if (D.mode === "today") {
   LINES = [
     [-1, 4, q, q.length < 30 ? 110 : 90, "#fbf6e9", INK, 700],
-    [4, 5, W.says, size(W.says, 96), "#f3e7c9", INK, 820],
-    [5, 8, D.common, size(D.common, 200), "#f2c14e", INK, 760],
+    [4, 8, W.says, size(W.says, 96), "#f3e7c9", INK, 600],
+    [4.5, 8, D.common, size(D.common, 200), "#f2c14e", INK, 840],
     [8, DROP, W.meh, size(W.meh, 170), "#fbf6e9", INK, 820],
-    [10, 11, "paperback", 150, "#fbf6e9", T[0], 820],
-    [11, 12, "library copy", 140, "#fbf6e9", T[1], 820],
-    [12, 13, "hardcover", 150, "#fbf6e9", T[2], 820],
-    [13, 14, "signed copy", 140, "#fbf6e9", T[3], 820],
-    [14, 17, "first edition", 150, "#f2c14e", T[4], 760],
-    [17, 20, W.live, size(W.live, 110), "#fbf6e9", INK, 740],
-    [20, OUTRO === "card" ? END : LAST + 4, W.go, size(W.go, 190), "#f2c14e", INK, 800],
+    [10, 11.5, "paperback", 150, "#fbf6e9", T[0], 820],
+    [11.5, 13, "library copy", 140, "#fbf6e9", T[1], 820],
+    [13, 14.5, "hardcover", 150, "#fbf6e9", T[2], 820],
+    [14.5, 16, "signed copy", 140, "#fbf6e9", T[3], 820],
+    [16, 19, "first edition", 150, "#f2c14e", T[4], 760],
+    [19, 22, W.live, size(W.live, 110), "#fbf6e9", INK, 740],
+    [22, OUTRO === "card" ? END : LAST + 4, W.go, size(W.go, 190), "#f2c14e", INK, 800],
   ];
 } else {
   const [p0, p1, p2, p3, p4] = D.picks;
   LINES = [
     [-1, 4, q, q.length < 30 ? 110 : 90, "#fbf6e9", INK, 700],
-    [4, 5, W.said, size(W.said, 96), "#f3e7c9", INK, 820],
-    [5, 8, p0, size(p0, 200), "#f2c14e", INK, 760],
+    [4, 8, W.said, size(W.said, 96), "#f3e7c9", INK, 600],
+    [4.5, 8, p0, size(p0, 200), "#f2c14e", INK, 840],
     [8, DROP, W.meh, size(W.meh, 200), "#fbf6e9", INK, 800],
-    [10, 11, W.some, size(W.some, 120), "#fbf6e9", T[1], 820],
-    [11, 12, p1, size(p1, 190), "#fbf6e9", T[1], 780],
-    [12, 13, W.few, size(W.few, 120), "#fbf6e9", T[2], 820],
-    [13, 14, p2, size(p2, 190), "#fbf6e9", T[2], 780],
-    [14, 15, W.barely, size(W.barely, 110), "#fbf6e9", T[3], 780],
-    [15, 16, p3, size(p3, 190), "#fbf6e9", T[3], 780],
-    [16, 17, W.nobody, size(W.nobody, 110), "#f2c14e", T[4], 780],
-    [17, 20, p4, size(p4, 210), "#f2c14e", T[4], 740],
-    [20, OUTRO === "card" ? END : LAST + 4, W.ask, size(W.ask, 170), "#fbf6e9", INK, 800],
+    [10, 13, W.some, size(W.some, 100), "#fbf6e9", T[1], 600],
+    [10.5, 13, p1, size(p1, 190), "#fbf6e9", T[1], 840],
+    [13, 16, W.few, size(W.few, 100), "#fbf6e9", T[2], 600],
+    [13.5, 16, p2, size(p2, 190), "#fbf6e9", T[2], 840],
+    [16, 19, W.barely, size(W.barely, 100), "#fbf6e9", T[3], 600],
+    [16.5, 19, p3, size(p3, 190), "#fbf6e9", T[3], 840],
+    [19, 24, W.nobody, size(W.nobody, 100), "#f2c14e", T[4], 600],
+    [20, 24, p4, size(p4, 210), "#f2c14e", T[4], 840],
+    [24, OUTRO === "card" ? END : LAST + 4, W.ask, size(W.ask, 170), "#fbf6e9", INK, 800],
   ];
 }
-const g = Kit.grid(DROP, LAST, [17]);
+const g = Kit.grid(DROP, LAST, [RARE]);
 const at = g.at, DURATION = at(LAST) + 1.0;
 // a darker shade of the background, for the 3D extrusion of the letters
 const shade = (hex, k) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("");
@@ -124,9 +126,9 @@ function drawBg(t) {
 function seekWords(t) {
   LINES.forEach(([a, b], i) => {
     const el = $("w" + i);
-    if (!slam(el, t, g, a, b, a === 17 || (D.mode === "today" && a === 14) ? 2.6 : 1.9)) return;
+    if (!slam(el, t, g, a, b, a === RARE ? 2.6 : 1.9)) return;
     // the rarest one shakes
-    if (a === 17 || (D.mode === "today" && a === 14)) el.style.transform += ` translate(${Math.round((h3(Math.floor(t * 30), 2, 2) - 0.5) * 14)}px,${Math.round((h3(Math.floor(t * 30), 3, 3) - 0.5) * 14)}px)`;
+    if (a === RARE) el.style.transform += ` translate(${Math.round((h3(Math.floor(t * 30), 2, 2) - 0.5) * 14)}px,${Math.round((h3(Math.floor(t * 30), 3, 3) - 0.5) * 14)}px)`;
   });
   if (OUTRO === "card") slam($("end"), t, g, END, LAST + 4, 1.4);
   // once the question has gone, it stays up small at the top, so every frame says what the answers are for
@@ -139,7 +141,7 @@ function seekWords(t) {
 
 window.REEL = {
   duration: DURATION,
-  cover: D.mode === "today" ? at(21.5) : at(18.5), // the closing dare, or the rarest answer on its field, under the question
+  cover: D.mode === "today" ? at(23.5) : at(21.5), // the closing dare, or the rarest answer on its field, under the question
   sfx: g.sfx,
   peak: 0.5,
   seek(t) { drawBg(t); seekWords(t); return true; },
