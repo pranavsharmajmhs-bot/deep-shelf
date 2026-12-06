@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
+<style>
+  /* "Appraisal": an edit-style bit (1080 x 1920). A pixel shopkeeper with a jeweller's loupe
+     appraises yesterday's answers one by one as books slammed on the counter. The Paperback gets
+     store credit and a dead stare; each rarer answer gets a better price and a bigger reaction.
+     Then either the First Edition lands and the shopkeeper loses it ("priceless."), or the last
+     book stays under a cloth and the viewer is told to name one. Drop at 6.0 s on the 100 BPM
+     grid; every item holds about 2.4 s. Words sit between y 240 and 1520 (the apps cover the
+     top 220 px and the bottom 380 px). Nothing moves on its own: render-posts.js calls
+     REEL.seek(t) per frame. */
+  :root{--ink:#120e1f;--gold:#f2c14e;--white:#fbf6e9;--paper:#fbf6e9;--paper-3:#d9cba6}
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{width:1080px;height:1920px;overflow:hidden;background:var(--ink);color:var(--white);font:400 48px/1.2 "Jersey 10",monospace;-webkit-font-smoothing:none;font-variant-ligatures:none;position:relative}
+  canvas{position:absolute;left:0;top:0;width:1080px;height:1920px;image-rendering:pixelated}
+  #flash{position:absolute;inset:0;background:#fff6dc;opacity:0}
+  #shade{position:absolute;inset:0;background:var(--ink);opacity:0}
+  .t{position:absolute;left:40px;right:40px;text-align:center;font-family:"Pixelify Sans",monospace;font-weight:700;line-height:1.02;opacity:0;
+    text-shadow:6px 6px 0 var(--ink),12px 12px 0 rgba(0,0,0,.45)}
+  .lo{font-family:"Jersey 10",monospace;font-weight:400}
+  #sign{position:absolute;left:50%;top:440px;transform:translateX(-50%);white-space:nowrap;font-family:"Jersey 10",monospace;font-size:62px;line-height:1;padding:12px 36px 18px;opacity:0;
+    box-shadow:0 0 0 8px var(--ink),inset 0 -8px 0 rgba(0,0,0,.25),14px 18px 0 0 rgba(0,0,0,.5)}
+  #bub{position:absolute;left:560px;top:600px;width:470px;background:var(--paper);color:var(--ink);padding:20px 30px 28px;font-family:"Jersey 10",monospace;font-size:70px;line-height:1.0;opacity:0;
+    box-shadow:0 0 0 8px var(--ink),inset 0 -8px 0 var(--paper-3),14px 18px 0 0 rgba(0,0,0,.5);overflow-wrap:break-word}
+  #bub:before{content:"";position:absolute;left:-42px;top:64px;border-top:20px solid transparent;border-bottom:20px solid transparent;border-right:34px solid var(--ink)}
+  #bub:after{content:"";position:absolute;left:-24px;top:72px;border-top:12px solid transparent;border-bottom:12px solid transparent;border-right:20px solid var(--paper)}
+  .tag{display:inline-block;font-family:"Jersey 10",monospace;font-weight:400;font-size:58px;color:var(--ink);padding:4px 26px 8px;text-shadow:none;box-shadow:0 0 0 6px var(--ink),8px 10px 0 0 rgba(0,0,0,.5)}
+  .stamp{position:absolute;left:0;right:0;top:1305px;text-align:center;opacity:0}
+  .stamp span{display:inline-block;font-family:"Pixelify Sans",monospace;font-weight:700;padding:6px 34px 14px;line-height:1;background:var(--ink);box-shadow:0 0 0 8px currentColor,16px 20px 0 0 rgba(0,0,0,.5)}
+</style>
+</head>
+<body>
+<canvas id="bg" width="216" height="384"></canvas>
+<canvas id="fx" width="90" height="160"></canvas>
+<div id="shade"></div>
+<div id="flash"></div>
+<div id="stage"></div>
+<script src="kit.js"></script>
+<script>
+// Data arrives as JSON in the URL hash:
+//   { kind: "appraisal", q, picks: [paperback, library, hardcover, signed, firstEdition], look, seed }
+const D = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+const { clamp, outCubic, outBack, esc, slam, pick } = Kit;
+const $ = (id) => document.getElementById(id);
+const h3 = Kit.makeHash(D.seed);
+const LOOK = D.look ?? D.seed ?? 0, OUTRO = Kit.outro(LOOK);
+const REVEAL = LOOK % 2 === 1;            // odd looks: the First Edition lands; even: it stays under a cloth for the comments
+
+// ---------- the beat ----------
+const DROP = 10, ITEMS = [10, 14, 18, 22], FIN = 26, END = 31, LAST = OUTRO === "card" ? 37 : 32;
+const STAMP = 1.5;                          // the price slams in this many beats after the book lands
+const g = Kit.grid(DROP, LAST, [...ITEMS.slice(1), FIN, ...(REVEAL ? [FIN + STAMP] : [])]);
+const at = g.at, DURATION = at(LAST) + (OUTRO === "card" ? 1.0 : 0.6);
+
+// ---------- this Reel's look: every visible choice comes from it ----------
+const PAL = pick(Kit.PALETTES, LOOK, 5);
+const CUR = pick(["coins", "gold", "gems"], LOOK, 1);
+const SIGN = pick(["pawn & page", "we buy books", "no lowballs*", "rare books bought"], LOOK);
+const SIGNC = pick([["#f2c14e", "#120e1f"], ["#e0523f", "#fbf6e9"], ["#5fe0c8", "#120e1f"], ["#fbf6e9", "#120e1f"]], LOOK, 2);
+const INTRO = pick(["whatcha got?", "let's see it.", "what are we selling?"], LOOK, 1);
+const RULE = pick(["rare stuff pays. common stuff doesn't.", "i only pay for rare.", "the rarer it is, the more you get."], LOOK, 2);
+const NEXT = pick(["go on.", "first one.", "hand it over."], LOOK);
+const SAY = [ // what the shopkeeper says about each book, Paperback first
+  pick(["i have 400 of these.", "that's a coaster.", "everyone sells me this."], LOOK),
+  pick(["ok. not bad.", "huh. decent.", "that's something."], LOOK, 1),
+  pick(["now we're talking.", "ooh. careful with it.", "where'd you find this?"], LOOK, 2),
+  pick(["i need to sit down.", "is this real?", "my hands are shaking."], LOOK),
+];
+const PRICE = [
+  pick(["store credit", `1 ${CUR.replace(/s$/, "")}`, `2 ${CUR}`], LOOK, 1),
+  pick([`40 ${CUR}`, `55 ${CUR}`, `35 ${CUR}`], LOOK),
+  pick([`900 ${CUR}`, `1,200 ${CUR}`, `750 ${CUR}`], LOOK, 2),
+  pick([`15,000 ${CUR}`, `20k ${CUR}`, `12,000 ${CUR}`], LOOK, 1),
+];
+const FINSAY = REVEAL ? pick(["...where did you get this.", "this belongs in a museum.", "ok. i'm crying."], LOOK >> 1)
+                      : pick(["bring me a first edition.", "got anything rarer?", "that's all you got?"], LOOK >> 1);
+const FINAL = REVEAL ? pick(["priceless.", "name your price.", "take the shop."], LOOK >> 1, 1)
+                     : pick(["name one.", "your move.", "comments. go."], LOOK >> 1, 1);
+
+const TIERS = [
+  { name: "paperback", c: "#e08a2e" },
+  { name: "library copy", c: "#3f9a5b" },
+  { name: "hardcover", c: "#3f6fb5" },
+  { name: "signed copy", c: "#c8423b" },
+  { name: "first edition", c: "#f2c14e" },
+];
+
+// ---------- the words ----------
+const q = D.q.replace(/\.$/, "").toLowerCase();
+const qSize = q.length < 24 ? 80 : q.length < 36 ? 68 : 58;
+const ansSize = (s) => (s.length < 14 ? 96 : s.length < 22 ? 80 : s.length < 30 ? 66 : 56);
+const LINES = [ // [from beat, text] in the speech bubble
+  [0.5, INTRO], [4, RULE], [8.5, NEXT],
+  ...ITEMS.map((b, k) => [b + 0.5, SAY[k]]),
+  [FIN + 0.5, FINSAY],
+];
+const lineAt = (t) => [...LINES].reverse().find(([b]) => t >= at(b));
+$("stage").innerHTML = `
+  <div class="t" id="q" style="top:250px;font-size:${qSize}px">${esc(q)}</div>
+  <div id="sign" style="background:${SIGNC[0]};color:${SIGNC[1]}">${esc(SIGN)}</div>
+  <div id="bub"></div>
+  ${[0, 1, 2, 3, 4].map((k) => {
+    const name = k === 4 && !REVEAL ? "???" : D.picks[k];
+    return `<div class="t" id="ans${k}" style="top:1115px">
+      <div style="font-size:${ansSize(name)}px;${k === 4 ? "color:var(--gold)" : ""}">${esc(name)}</div>
+      <div style="margin-top:22px"><span class="tag" style="background:${TIERS[k].c}">${TIERS[k].name}</span></div></div>`;
+  }).join("")}
+  ${PRICE.map((p, k) => `<div class="stamp" id="price${k}"><span style="font-size:${p.length > 11 ? 92 : 110}px;color:${["#c9b383", "#5fd38a", "#7fb0ff", "#ff7aa2"][k]}">${esc(p)}</span></div>`).join("")}
+  <div class="stamp" id="final"><span style="font-size:${FINAL.length > 11 ? 100 : 118}px;color:var(--gold)">${esc(FINAL)}</span></div>
+  ${OUTRO === "card" ? `<div class="t" id="end" style="top:620px">${Kit.card(pick(["a new shelf every day", "bring your rarest", "appraised daily"], LOOK, 1))}</div>` : Kit.handle()}`;
+
+// ---------- the shop: a wall of shelves behind a wooden counter (still, so it costs nothing to encode) ----------
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, k) => a.map((v, j) => Math.round(v + (b[j] - v) * k));
+const WOOD = pick([["#7a4a2a", "#5c3720", "#9a6236"], ["#4f3a2c", "#3a2a1f", "#6c5040"], ["#8f5e3b", "#6b4329", "#b07a4f"]], LOOK, 1).map(hex);
+(function drawShop() {
+  const W = 216, H = 384, ctx = $("bg").getContext("2d"), img = ctx.createImageData(W, H), px = img.data;
+  const ink = hex(PAL.ink), field = hex(PAL.field), hi = hex(PAL.hi);
+  const wall = mix(ink, field, 0.55), shelf = WOOD[1], spines = [hex(PAL.hi), hex("#e0523f"), hex("#f2c14e"), hex("#3f6fb5"), hex("#3f9a5b"), hex("#fbf6e9"), field];
+  const COUNTER = 216, rows = [64, 112, 160, 208]; // shelf boards (bottom of each row of books), in 5x pixels
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let c = wall;
+    if (y < COUNTER) {
+      if ((x + (Math.floor(y / 6) % 2) * 6) % 12 === 0 || y % 6 === 0) c = mix(wall, ink, 0.25); // brick lines
+      for (const r of rows) {
+        if (y >= r && y < r + 3) c = y === r ? WOOD[2] : shelf;
+        if (y >= r - 26 && y < r && x > 6 && x < W - 6) { // books on the shelf, a spine every few pixels
+          let bx = 0, k = 0; const seedRow = r * 13;
+          while (bx < W) { const w = 4 + Math.floor(h3(k, seedRow, 1) * 5), hgt = 16 + Math.floor(h3(k, seedRow, 2) * 10);
+            if (x >= bx && x < bx + w) { if (y >= r - hgt) { const sc = spines[Math.floor(h3(k, seedRow, 3) * spines.length)]; c = x === bx ? ink : mix(sc, ink, 0.35 + 0.25 * h3(k, seedRow, 4)); if (y === r - hgt + 3 && x > bx && x < bx + w - 1) c = mix(sc, [255, 255, 255], 0.3); } break; }
+            bx += w; k++; if (h3(k, seedRow, 5) < 0.08) bx += 6; }
+        }
+      }
+    } else { // the counter: a lit top edge, then planks
+      c = y < COUNTER + 3 ? WOOD[2] : y < COUNTER + 5 ? ink : (x % 36 === 0 ? WOOD[1] : WOOD[0]);
+      if (y > COUNTER + 5 && (y - COUNTER) % 30 === 0) c = WOOD[1];
+    }
+    const i = (y * W + x) * 4; px[i] = c[0]; px[i + 1] = c[1]; px[i + 2] = c[2]; px[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+})();
+
+// ---------- the shopkeeper and the books, on a 90 x 160 canvas (12 screen pixels each) ----------
+const fx = $("fx").getContext("2d"), FW = 90, FH = 160, TOP = 90; // TOP: the counter top (screen y 1080)
+const INK = hex("#120e1f"), SKIN = hex(pick(["#f1c27d", "#c68642", "#8d5524", "#e0ac69"], LOOK, 3)), SKIN2 = mix(SKIN, INK, 0.25);
+const HAIR = hex(pick(["#2b1d14", "#d8d2c4", "#6b3a1e", "#1b1b22", "#b04a2a"], LOOK, 1));
+const SHIRT = hex(pick(["#2f5d8f", "#7a2f4a", "#2f6b46", "#5a3f8a", "#8a5a2a"], LOOK, 2)), SHIRT2 = mix(SHIRT, INK, 0.35);
+const HAT = pick(["none", "beanie", "cap", "bald"], LOOK, 2), FACE = pick(["mustache", "beard", "none"], LOOK, 1);
+const HATC = hex(pick(["#e0523f", "#f2c14e", "#5fe0c8", "#b98cff"], LOOK));
+const WHITE = hex("#fbf6e9"), GLASS = hex("#9fe3ff"), BRASS = hex("#c9a23a"), GOLD = hex("#f2c14e"), MOUTH = hex("#3a0b14");
+const buf = new Uint8ClampedArray(FW * FH * 4), mask = new Uint8Array(FW * FH);
+function put(x, y, c, m = 1) { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= FW || y >= FH) return; const i = (y * FW + x) * 4; buf[i] = c[0]; buf[i + 1] = c[1]; buf[i + 2] = c[2]; buf[i + 3] = 255; mask[y * FW + x] = m; }
+function rect(x0, y0, w, h, c, m = 1) { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) put(x, y, c, m); }
+
+// which face the shopkeeper pulls at time t
+function moodAt(t) {
+  if (t >= at(FIN)) return REVEAL ? "shock" : "smug";
+  for (let k = 3; k >= 0; k--) if (t >= at(ITEMS[k] + 0.5)) return ["meh", "ok", "ooh", "wow"][k];
+  return "ok";
+}
+function drawKeeper(t) {
+  const mood = moodAt(t), cx = 30, bob = Math.floor(t / Kit.B) % 2;
+  const shock = mood === "shock" ? t - at(FIN) : -1;
+  const sh = shock >= 0 && shock < 0.6 ? Math.round((h3(Math.floor(t * 30), 3, 3) - 0.5) * 2) : 0;
+  const hy = 50 + bob - (shock >= 0 ? 2 : 0), x0 = cx - 10 + sh; // head box: 20 x 20 from (x0, hy)
+  // body and shoulders, cut off by the counter
+  rect(cx - 16, hy + 23, 32, TOP - hy - 23, SHIRT); rect(cx - 16, hy + 23, 32, 1, mix(SHIRT, WHITE, 0.25));
+  rect(cx - 3, hy + 23, 6, 6, WHITE); put(cx, hy + 24, INK); put(cx, hy + 26, INK); // collar, buttons
+  rect(cx - 17, hy + 24, 2, TOP - hy - 24, SHIRT2); rect(cx + 15, hy + 24, 2, TOP - hy - 24, SHIRT2);
+  rect(cx - 3, hy + 20, 6, 3, SKIN2); // neck
+  // the head
+  rect(x0, hy, 20, 20, SKIN); rect(x0, hy + 19, 20, 1, SKIN2); rect(x0 - 1, hy + 8, 1, 4, SKIN); rect(x0 + 20, hy + 8, 1, 4, SKIN); // ears
+  if (HAT !== "bald") rect(x0, hy - 2, 20, 4, HAIR), rect(x0 - 1, hy, 2, 7, HAIR), rect(x0 + 19, hy, 2, 7, HAIR);
+  if (HAT === "beanie") { rect(x0 - 1, hy - 6, 22, 6, HATC); for (let x = x0; x < x0 + 21; x += 2) put(x, hy - 1, mix(HATC, INK, 0.3)); rect(x0 + 8, hy - 8, 4, 2, HATC); }
+  if (HAT === "cap") { rect(x0 - 1, hy - 5, 22, 5, HATC); rect(x0 + 12, hy - 1, 13, 2, mix(HATC, INK, 0.3)); }
+  if (HAT === "bald") { rect(x0 - 1, hy + 4, 2, 5, HAIR); rect(x0 + 19, hy + 4, 2, 5, HAIR); put(x0 + 4, hy + 1, mix(SKIN, WHITE, 0.4)); put(x0 + 5, hy + 1, mix(SKIN, WHITE, 0.4)); }
+  // eyes: the left one bare, the right one behind the loupe (until it pops off in shock)
+  const ey = hy + 8, lx = x0 + 4, rx = x0 + 13;
+  const brow = { meh: 0, ok: 0, ooh: -1, wow: -2, shock: -3, smug: 0 }[mood];
+  const eye = (x, wide) => {
+    if (mood === "meh") { rect(x, ey + 1, 3, 1, INK); rect(x, ey, 3, 1, SKIN2); return; } // half-lidded
+    const blink = mood !== "shock" && Math.floor(t / 0.4) % 11 === 6 && t % 0.4 < 0.1;
+    if (blink) { rect(x, ey + 1, 3, 1, INK); return; }
+    const h = wide ? 4 : 2;
+    rect(x, ey + 1 - (h >> 1), 3, h, WHITE); rect(x + 1, ey + 1 - (h >> 2), 1 + (wide ? 1 : 0), Math.max(1, h >> 1), INK);
+  };
+  eye(lx, mood === "wow" || mood === "shock");
+  rect(lx - 1, ey - 2 + brow, 5, 1, HAIR);
+  if (mood === "smug") rect(rx - 1, ey - 4, 5, 1, HAIR); else rect(rx - 1, ey - 2 + brow, 5, 1, HAIR);
+  eye(rx, mood === "wow" || mood === "shock");
+  // the loupe: a brass ring with blue glass over the right eye, flying off in shock
+  let lpx = rx - 1, lpy = ey - 1;
+  if (shock >= 0) { const u = shock; lpx = rx - 1 + Math.round(u * 40); lpy = ey - 1 - Math.round(u * 30 - u * u * 60); }
+  if (lpy < FH) { rect(lpx, lpy, 5, 5, BRASS, 2); rect(lpx + 1, lpy + 1, 3, 3, GLASS, 2); put(lpx + 1, lpy + 1, WHITE, 2); }
+  // nose, facial hair, mouth
+  rect(x0 + 9, ey + 2, 2, 4, SKIN2);
+  const talking = (() => { const l = lineAt(t); if (!l) return false; const typed = (t - at(l[0])) * 24; return typed < l[1].length && Math.floor(t * 12) % 2 === 0; })();
+  const my = hy + 15;
+  if (FACE === "beard") { rect(x0, hy + 12, 20, 8, HAIR); rect(x0 + 2, hy + 20, 16, 2, HAIR); }
+  const open = mood === "shock" ? 4 : mood === "wow" ? 3 : mood === "ooh" ? 2 : talking ? 2 : 0;
+  if (mood === "smug" && !talking) { rect(x0 + 7, my, 6, 1, INK); put(x0 + 13, my - 1, INK); }
+  else if (open) { const w = mood === "ooh" ? 3 : 6; rect(x0 + 10 - (w >> 1), my, w, open, MOUTH); rect(x0 + 10 - (w >> 1), my, w, 1, INK); }
+  else if (mood === "meh") rect(x0 + 7, my, 6, 1, INK);
+  else { rect(x0 + 7, my, 6, 1, INK); put(x0 + 6, my - 1, INK); put(x0 + 13, my - 1, INK); }
+  if (FACE === "mustache") { rect(x0 + 5, my - 2, 10, 2, HAIR); put(x0 + 4, my - 1, HAIR); put(x0 + 15, my - 1, HAIR); }
+  if (FACE === "beard") rect(x0 + 5, my - 2, 10, 1, HAIR);
+  // arms resting on the counter, hands toward the book
+  rect(cx - 18, TOP - 6, 14, 5, SHIRT); rect(cx + 4, TOP - 6, 16, 5, SHIRT);
+  rect(cx - 6, TOP - 6, 4, 4, SKIN); rect(cx + 20, TOP - 6, 4, 4, SKIN);
+}
+
+// a book lying on the counter: k is the tier, u (0 to 1) how far it has slammed down, out (0 to 1) how far it has slid away
+function drawBook(k, t, land, leave) {
+  const fall = clamp((t - land) / 0.16), slide = leave ? clamp((t - leave) / 0.2) : 0;
+  if (t < land || slide >= 1) return;
+  const bx = 56 + Math.round(outCubic(slide) * 50), by = TOP - 9 - Math.round((1 - fall) * 26);
+  const tier = TIERS[k], C = hex(tier.c), D2 = mix(C, INK, 0.4), L = mix(C, WHITE, 0.3);
+  if (k === 4 && !REVEAL) { // under a cloth: a lumpy grey sheet
+    const cloth = hex("#8a8496"), cl2 = mix(cloth, INK, 0.3);
+    rect(bx - 1, by - 1, 26, 10, cloth); rect(bx + 3, by - 3, 18, 2, cloth); rect(bx - 2, by + 8, 28, 2, cl2);
+    for (let x = bx + 2; x < bx + 24; x += 5) rect(x, by + 1, 1, 7, cl2);
+    return;
+  }
+  rect(bx, by, 24, 3, C); rect(bx, by, 24, 1, L);              // top cover
+  rect(bx + 1, by + 3, 22, 4, WHITE); for (let y = by + 4; y < by + 7; y += 2) rect(bx + 1, y, 22, 1, hex("#d9cba6")); // pages
+  rect(bx, by + 7, 24, 2, D2); rect(bx, by, 2, 9, D2);           // back cover and spine
+  if (k >= 2) { rect(bx + 20, by, 2, 3, GOLD); }                  // a gilt corner on the nicer copies
+  if (k === 3) { rect(bx + 6, by + 1, 6, 1, WHITE); put(bx + 12, by + 2, WHITE); } // a signature
+  if (k === 4) { // gold, with sparkles twinkling around it
+    rect(bx + 4, by + 1, 16, 1, WHITE);
+    for (let s = 0; s < 6; s++) { const ph = (t * 3 + s * 0.37) % 1, sx = bx + Math.round(h3(s, 9, 1) * 30) - 3, sy = by - 4 - Math.round(h3(s, 9, 2) * 10);
+      if (ph < 0.5) { put(sx, sy, GOLD, 3); if (ph < 0.25) { put(sx - 1, sy, GOLD, 3); put(sx + 1, sy, GOLD, 3); put(sx, sy - 1, GOLD, 3); put(sx, sy + 1, GOLD, 3); } } }
+  }
+}
+
+function drawFx(t) {
+  buf.fill(0); mask.fill(0);
+  drawKeeper(t);
+  ITEMS.forEach((b, k) => drawBook(k, t, at(b), at(k < 3 ? ITEMS[k + 1] : FIN) - 0.22));
+  drawBook(4, t, at(FIN), OUTRO === "card" ? at(END) : null);
+  // an ink outline, like the game's sprites (not around sparkles)
+  for (let y = 1; y < FH - 1; y++) for (let x = 1; x < FW - 1; x++) {
+    const m = y * FW + x; if (mask[m]) continue;
+    const n = [mask[m - 1], mask[m + 1], mask[m - FW], mask[m + FW]];
+    if (n.some((v) => v && v !== 3)) { const i = m * 4; buf[i] = INK[0]; buf[i + 1] = INK[1]; buf[i + 2] = INK[2]; buf[i + 3] = 255; }
+  }
+  fx.putImageData(new ImageData(buf, FW, FH), 0, 0);
+  // the room jolts when a book slams down, by whole pixels
+  const lands = [...ITEMS, FIN].map((b) => at(b) + 0.16);
+  const since = Math.min(...lands.map((h) => (t >= h ? t - h : 9)));
+  const s = since < 0.2 ? 12 * Math.round((h3(Math.floor(t * 30), 8, 8) - 0.5) * 2) : 0;
+  $("bg").style.transform = $("fx").style.transform = `translate(0px,${s}px)`;
+}
+
+// ---------- the words, on the beat ----------
+function seekWords(t) {
+  const end = t >= at(END) && OUTRO === "card";
+  slam($("q"), t, g, -0.4, OUTRO === "card" ? END : LAST + 4, 1.6);
+  if (slam($("sign"), t, g, 1, OUTRO === "card" ? END : LAST + 4, 1.5)) $("sign").style.transform = "translateX(-50%) " + $("sign").style.transform;
+  // the speech bubble types each line out at about 24 characters a second
+  const bub = $("bub"), line = lineAt(t);
+  if (line && !end) {
+    const n = Math.max(1, Math.ceil(clamp((t - at(line[0])) * 24 / line[1].length) * line[1].length));
+    bub.textContent = line[1].slice(0, n); bub.style.opacity = 1;
+    const pop = clamp((t - at(line[0])) / 0.12); bub.style.transform = `scale(${(0.85 + 0.15 * outBack(pop)).toFixed(3)})`;
+  } else bub.style.opacity = 0;
+  // each book's answer and tier, then its price stamp
+  [0, 1, 2, 3, 4].forEach((k) => {
+    const from = k < 4 ? ITEMS[k] : FIN, until = k < 4 ? (k < 3 ? ITEMS[k + 1] : FIN) : (OUTRO === "card" ? END : LAST + 4);
+    slam($("ans" + k), t, g, from + 0.25, until, 1.5);
+    if (k < 4) slam($("price" + k), t, g, from + STAMP, until, 2.6);
+  });
+  slam($("final"), t, g, FIN + STAMP, OUTRO === "card" ? END : LAST + 4, 2.8);
+  [...document.querySelectorAll(".stamp")].forEach((el, i) => { if (el.style.opacity > 0) el.style.transform += ` rotate(${i % 2 ? 4 : -5}deg)`; });
+  if (OUTRO === "card") slam($("end"), t, g, END, LAST + 4, 1.4);
+  $("shade").style.opacity = end ? 0.55 : 0;
+  $("fx").style.opacity = end ? 0 : 1;
+  const hits = [...ITEMS, FIN].map((b) => at(b) + 0.16).concat(REVEAL ? [at(FIN + STAMP)] : [], [at(END)]);
+  const since = Math.min(...hits.map((h) => (t >= h ? t - h : 9)));
+  $("flash").style.opacity = since < 0.3 ? (0.45 * Math.exp(-since * 12)).toFixed(3) : 0;
+}
+
+// sound: a thud as each book lands, a register chime (higher each time) on each price, a sparkle for the First Edition
+const sfx = g.sfx.slice();
+ITEMS.forEach((b, k) => { sfx.push({ t: +(at(b) + 0.12).toFixed(3), kind: "thud", n: 0 }, { t: +at(b + STAMP).toFixed(3), kind: "chime", n: k }); if (k) sfx.push({ t: +(at(b) - 0.22).toFixed(3), kind: "whoosh", n: 0 }); });
+sfx.push({ t: +(at(FIN) + 0.12).toFixed(3), kind: "thud", n: 0 }, { t: +(at(FIN) - 0.22).toFixed(3), kind: "whoosh", n: 0 });
+if (REVEAL) sfx.push({ t: +at(FIN + 0.3).toFixed(3), kind: "sparkle", n: 0 }, { t: +at(FIN + STAMP).toFixed(3), kind: "chime", n: 4 });
+sfx.sort((a, b) => a.t - b.t);
+
+window.REEL = {
+  duration: DURATION,
+  cover: at(FIN + STAMP) + 0.9, // the last book on the counter, the shopkeeper's face, and "priceless." or "name one."
+  sfx,
+  peak: 0.5,
+  seek(t) { drawFx(t); seekWords(t); return true; },
+};
+document.fonts.ready.then(() => { REEL.seek(0); document.body.dataset.ready = "1"; });
+</script>
+</body>
+</html>
