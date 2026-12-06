@@ -90,7 +90,7 @@ async function shoot(page, data, file, type = "png") {
 // Which page draws each kind of Reel; everything else is social/reel.html.
 // the settings skit.html can play in, for each slot (see sceneFor in main)
 const SKIT_SCENES = { today: ["kitchen", "class", "bedroom"], reveal: ["class", "bedroom", "lockers", "office"] };
-const PAGES = { loot: "loot.html", tierlist: "tierlist.html", bold: "bold.html", boss: "boss.html", rarer: "rarer.html", chat: "chat.html", skit: "skit.html" };
+const PAGES = { loot: "loot.html", tierlist: "tierlist.html", bold: "bold.html", boss: "boss.html", rarer: "rarer.html", chat: "chat.html", skit: "skit.html", appraisal: "appraisal.html" };
 
 // A Reel (social/reel.html, or one of the edit-style pages above): every frame
 // screenshotted, the sound effects synthesized, then joined by ffmpeg into an MP4 that meets
@@ -257,6 +257,19 @@ const FORMATS = {
         `pov: you know ${picks[4]} exists. ${lowerFirst(p.q)} 👇`,
         `${lowerFirst(p.q)}: ${picks[0]} or ${picks[4]}? be honest 👇`,
       ], look), ...soft(look + 6), ``, "#deepshelf #booktok #bookstagram #skit"] };
+  } },
+  // Dec 6: a shopkeeper with a jeweller's loupe prices yesterday's answers (social/appraisal.html);
+  // the Paperback gets store credit, and either the First Edition lands ("priceless.") or it
+  // stays under a cloth for the comments.
+  appraisal: { slot: "reveal", moods: ["funny", "groove"], ok: full, make: (p, iso, look) => {
+    const picks = picksOf(p, look + 3);
+    return { title: look % 2 === 1 ? "appraisal (the First Edition is priceless)" : "appraisal (First Edition under a cloth)",
+      data: { kind: "appraisal", seed: numberOf(iso) + 95, look, q: p.q, picks },
+      caption: [pickL([
+        `took yesterday's answers to the appraiser. ${lowerFirst(p.q)}. ${picks[0]} got a dead stare 💀`,
+        `${lowerFirst(p.q)}. ${picks[0]} is worth basically nothing. ${picks[3]}? different story 👇`,
+        `appraisal day: ${lowerFirst(p.q)}. what's your rarest one worth? 👇`,
+      ], look), ...soft(look + 7), ``, "#deepshelf #booktok #bookstagram #booktrivia"] };
   } },
   rarer: { slot: "reveal", moods: ["game", "groove"], ok: full, make: (p, iso, look) => ({
     title: "which is rarer? (3 rounds)",

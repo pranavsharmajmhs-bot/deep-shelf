@@ -679,6 +679,183 @@
     "chill"
    ],
    "from": "library"
+  },
+  {
+   "id": "147372449507670",
+   "title": "Shooting Stars",
+   "artist": "Bag Raiders",
+   "moods": [
+    "trending",
+    "hype"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "2387834618643651",
+   "title": "VOGUE (feat. Tame Impala & FKA Twigs)",
+   "artist": "Don Toliver",
+   "moods": [
+    "trending",
+    "pop"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "1896666781788837",
+   "title": "crushed",
+   "artist": "Freya Skye",
+   "moods": [
+    "trending",
+    "pop"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "2154716478776379",
+   "title": "Funk Street Strut",
+   "artist": "Fellow Travelers",
+   "moods": [
+    "groove"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "1010711630834055",
+   "title": "Funk Punks",
+   "artist": "Global Genius",
+   "moods": [
+    "groove",
+    "hype"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "1058517463708057",
+   "title": "Cup Of Fun",
+   "artist": "Jim Hustwit",
+   "moods": [
+    "funny",
+    "game"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "375041336265506",
+   "title": "Fizzle Dizzle",
+   "artist": "Global Genius",
+   "moods": [
+    "funny"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "1108169820016207",
+   "title": "Goof Town",
+   "artist": "Global Genius",
+   "moods": [
+    "funny",
+    "game"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "337614023312074",
+   "title": "Megamen",
+   "artist": "Man DeLorean",
+   "moods": [
+    "game",
+    "hype"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "737330485256927",
+   "title": "Squish It",
+   "artist": "PiNKSHGRFNGR",
+   "moods": [
+    "game",
+    "funny"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "374356173129583",
+   "title": "Neon Laser Corvette",
+   "artist": "Man DeLorean",
+   "moods": [
+    "game",
+    "hype"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "1068592065620532",
+   "title": "Legendary",
+   "artist": "LAVLO",
+   "moods": [
+    "epic",
+    "hype"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "1513270015767432",
+   "title": "Game Show",
+   "artist": "Global Genius",
+   "moods": [
+    "game",
+    "funny"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "1583825469924235",
+   "title": "Masterpiece",
+   "artist": "LAVLO",
+   "moods": [
+    "epic",
+    "hype"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "1577747737223798",
+   "title": "On It",
+   "artist": "LAVLO",
+   "moods": [
+    "hype",
+    "pop"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "5301582899854512",
+   "title": "Epic Battles",
+   "artist": "Trout Recording",
+   "moods": [
+    "epic"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "833018958171774",
+   "title": "Neon Circuit",
+   "artist": "Adam Griffith",
+   "moods": [
+    "hype",
+    "pop"
+   ],
+   "from": "library"
+  },
+  {
+   "id": "577257377106054",
+   "title": "House Party",
+   "artist": "Chela Rivas",
+   "moods": [
+    "pop",
+    "groove"
+   ],
+   "from": "library"
   }
  ],
  "used": {
@@ -705,6 +882,28 @@
   "2181982885402100": "2026-12-11-3-boss",
   "614951889931788": "2026-12-12-1-bold-today",
   "944801571982104": "2026-12-12-2-tierlist",
-  "1130375707604333": "2026-12-12-3-loot"
+  "1130375707604333": "2026-12-12-3-loot",
+  "147372449507670": "2026-12-13-1-chat",
+  "2477944699150252": "2026-12-13-2-passage",
+  "7386171101395182": "2026-12-13-2-skit",
+  "2387834618643651": "2026-12-13-3-bold",
+  "3060532450855920": "2026-12-14-1-countdown",
+  "393346947799822": "2026-12-14-2-ladder",
+  "1058517463708057": "2026-12-14-3-appraisal",
+  "3679159392392793": "2026-12-15-1-bold-today",
+  "737330485256927": "2026-12-15-2-rarer",
+  "1513270015767432": "2026-12-15-3-skit",
+  "1896666781788837": "2026-12-16-1-chat",
+  "774126508789756": "2026-12-16-2-bold",
+  "1066877225925121": "2026-12-16-3-ladder",
+  "1108169820016207": "2026-12-17-1-skit-today",
+  "1804932633795858": "2026-12-17-2-loot",
+  "1929680324347283": "2026-12-17-3-tierlist",
+  "337614023312074": "2026-12-18-1-countdown",
+  "375041336265506": "2026-12-18-2-skit",
+  "1583825469924235": "2026-12-18-3-boss",
+  "1136668779282149": "2026-12-19-1-chat",
+  "211597126285821": "2026-12-19-2-appraisal",
+  "585527483942549": "2026-12-19-3-rarer"
  }
 }

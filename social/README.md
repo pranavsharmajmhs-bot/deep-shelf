@@ -29,6 +29,7 @@ Pranav asked (Dec 3, 2026) for every Reel to be a new idea rather than the same 
 | `bold` | noon/evening | `bold.html` | kinetic type: "everyone said X ... almost nobody said Y" |
 | `boss` | noon/evening | `boss.html` | boss fight: a pixel book monster with an HP bar; a Paperback does 1 damage, and either it's left on 1 HP ("finish it.") or a First Edition crits it |
 | `rarer` | noon/evening | `rarer.html` | "which is rarer?": three rounds of two answers on a split screen, then the stamp; viewers keep score |
+| `appraisal` | noon/evening | `appraisal.html` | a pixel shopkeeper with a jeweller's loupe prices each answer slammed on the counter: the Paperback gets store credit and a dead stare, each rarer one a better price; then the First Edition is "priceless." or stays under a cloth ("name one.") |
 | `skit-today` | morning | `skit.html` | a short pixel skit (mom in the kitchen, a teacher's question, your own brain) where someone gives today's obvious answer and gets roasted |
 | `skit` | noon/evening | `skit.html` | a pixel skit with speech bubbles and camera punches (class, 3 AM brain, friend group, job interview): yesterday's obvious answer gets clowned, then someone drops a rare one |
 
