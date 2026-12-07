@@ -4413,7 +4413,7 @@
   ]},
   {"date": "2026-12-06", "prompts": [
       {"q": "Name a character in The Lion, the Witch and the Wardrobe", "src": "C. S. Lewis", "rule": "Anyone who appears in that book. Characters from later Narnia books don't count.", "people": true, "a": [
-        [0, "Aslan"],
+        [0, "Aslan", "lion", "the great lion"],
         [0, "Lucy Pevensie", "lucy"],
         [0, "Edmund Pevensie", "edmund"],
         [0, "The White Witch", "jadis", "white witch", "witch"],
@@ -19515,7 +19515,7 @@
         [2, "Captain Widdershins"]
       ]},
       {"q": "Name a fictional wolf or fox", "src": "Books, comics, fables and myths", "rule": "Any wolf or fox from a book, comic, fable or myth, cartoon ones and werewolves included.", "a": [
-        [0, "The Big Bad Wolf", "big bad wolf"],
+        [0, "The Big Bad Wolf", "big bad wolf", "wolf"],
         [0, "Mr. Fox", "fantastic mr fox"],
         [0, "The wolf in Little Red Riding Hood", "little red riding hood wolf"],
         [1, "Akela"],
@@ -19545,7 +19545,7 @@
         [2, "Amaroq"],
         [2, "The Capitoline Wolf", "lupa", "the she-wolf"],
         [2, "The wolf in The Wolf and the Seven Young Goats", "the wolf and the seven little kids"],
-        [2, "Alexander T. Wolf", "a. wolf"],
+        [2, "Alexander T. Wolf", "alexander wolf"],
         [2, "Nymeria"],
         [2, "Summer"],
         [2, "Grey Wind"],
