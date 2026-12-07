@@ -41,9 +41,9 @@ test("referrers and sources are cleaned, our own domain is not a referrer", () =
 });
 
 test("visits, starts, shares and guesses are counted, and returning players are told apart", async () => {
-  const hit = require("../api/hit"), guess = require("../api/guess");
+  const hit = require("../api/stats"), guess = require("../api/guess");
   stats.useStore(fakeStore());
-  const v = (pid, date, extra = {}) => call(hit, "POST", "/api/hit", { e: "visit", date, pid, ...extra }, { "x-vercel-ip-country": "US" });
+  const v = (pid, date, extra = {}) => call(hit, "POST", "/api/stats", { e: "visit", date, pid, ...extra }, { "x-vercel-ip-country": "US" });
   let r = await v("aaaaaaaaaaaa01", "2026-12-01", { ref: "l.instagram.com", src: "ig", mobile: true });
   assert.strictEqual(r.statusCode, 200);
   assert.deepStrictEqual(JSON.parse(r.body), { ok: true, counted: true, returning: false });
@@ -51,9 +51,9 @@ test("visits, starts, shares and guesses are counted, and returning players are 
   await v("bbbbbbbbbbbb02", "2026-12-01", { mobile: false });
   r = await v("aaaaaaaaaaaa01", "2026-12-02");
   assert.strictEqual(JSON.parse(r.body).returning, true);
-  await call(hit, "POST", "/api/hit", { e: "start", date: "2026-12-01", pid: "aaaaaaaaaaaa01" });
-  await call(hit, "POST", "/api/hit", { e: "start", date: "2026-12-01", pid: "aaaaaaaaaaaa01" });
-  await call(hit, "POST", "/api/hit", { e: "share", date: "2026-12-01", pid: "aaaaaaaaaaaa01", how: "copy" });
+  await call(hit, "POST", "/api/stats", { e: "start", date: "2026-12-01", pid: "aaaaaaaaaaaa01" });
+  await call(hit, "POST", "/api/stats", { e: "start", date: "2026-12-01", pid: "aaaaaaaaaaaa01" });
+  await call(hit, "POST", "/api/stats", { e: "share", date: "2026-12-01", pid: "aaaaaaaaaaaa01", how: "copy" });
   await call(guess, "POST", "/api/guess", { date: "2026-12-01", i: 0, guess: "Kitty Bennet" });
   await call(guess, "POST", "/api/guess", { date: "2026-12-01", i: 0, guess: "zzz not a thing" });
   const d1 = await analytics.read("2026-12-01");
@@ -72,19 +72,19 @@ test("visits, starts, shares and guesses are counted, and returning players are 
   const [ret] = await analytics.retention(["2026-12-01"], "2026-12-03");
   assert.deepStrictEqual(ret, { cohort: "2026-12-01", size: 2, d1: 1, d3: null, d7: null, d30: null });
   // bad input
-  assert.strictEqual((await call(hit, "POST", "/api/hit", { e: "visit", date: "2026-12-01", pid: "BAD!" })).statusCode, 400);
-  assert.strictEqual((await call(hit, "POST", "/api/hit", { e: "nope", date: "2026-12-01", pid: "aaaaaaaaaaaa01" })).statusCode, 400);
-  assert.strictEqual((await call(hit, "POST", "/api/hit", { e: "visit", date: "2099-01-01", pid: "aaaaaaaaaaaa01" })).statusCode, 400);
-  assert.strictEqual((await call(hit, "GET", "/api/hit")).statusCode, 405);
+  assert.strictEqual((await call(hit, "POST", "/api/stats", { e: "visit", date: "2026-12-01", pid: "BAD!" })).statusCode, 400);
+  assert.strictEqual((await call(hit, "POST", "/api/stats", { e: "nope", date: "2026-12-01", pid: "aaaaaaaaaaaa01" })).statusCode, 400);
+  assert.strictEqual((await call(hit, "POST", "/api/stats", { e: "visit", date: "2099-01-01", pid: "aaaaaaaaaaaa01" })).statusCode, 400);
+  assert.strictEqual((await call(hit, "PUT", "/api/stats")).statusCode, 405);
   stats.useStore(null);
 });
 
 test("the report endpoint returns days, today and retention", async () => {
-  const report = require("../api/report");
+  const report = require("../api/cron/daily-stats");
   stats.useStore(null);
-  assert.strictEqual((await call(report, "GET", "/api/report", undefined, { "x-real-ip": "10.0.0.9" })).statusCode, 503);
+  assert.strictEqual((await call(report, "GET", "/api/cron/daily-stats", undefined, { "x-real-ip": "10.0.0.9" })).statusCode, 503);
   stats.useStore(fakeStore());
-  const r = await call(report, "GET", "/api/report?days=3", undefined, { "x-real-ip": "10.0.0.9" });
+  const r = await call(report, "GET", "/api/cron/daily-stats?days=3", undefined, { "x-real-ip": "10.0.0.9" });
   assert.strictEqual(r.statusCode, 200);
   const body = JSON.parse(r.body);
   assert.strictEqual(body.days.length, 3);
@@ -99,4 +99,11 @@ test("TikTok and YouTube counts are read from their public pages", () => {
   const yt = socials.parseYouTube('{"content":"1.2K subscribers"},{"content":"34 videos"} "5,678 views"');
   assert.deepStrictEqual(yt, { ok: true, subscribers: 1200, videos: 34, views: 5678 });
   assert.strictEqual(socials.count("3,456"), 3456);
+});
+
+test("the site stays within the Hobby plan's 12 functions per deployment", () => {
+  const fs = require("fs"), path = require("path");
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.name.startsWith("_") ? [] : e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith(".js") ? [e.name] : []));
+  const n = walk(path.join(__dirname, "..", "api")).length;
+  assert.ok(n <= 12, `api/ has ${n} functions; Vercel Hobby refuses more than 12, so fold new endpoints into existing files`);
 });

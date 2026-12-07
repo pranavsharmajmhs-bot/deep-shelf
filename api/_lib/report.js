@@ -2,7 +2,7 @@
 // starts, guesses, finishes, shares) and social media (Instagram followers and each post's likes
 // and comments, plus TikTok and YouTube when their public pages give counts). The cron
 // api/cron/daily-stats.js saves yesterday's every morning as snap:<date>, so the social numbers
-// build up a history; /api/report returns the last few days for the morning rundown.
+// build up a history; GET /api/cron/daily-stats?days=7 returns the last few days for the morning rundown.
 "use strict";
 const store = require("./stats");
 const analytics = require("./analytics");

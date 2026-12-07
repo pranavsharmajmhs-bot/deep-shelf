@@ -46,11 +46,11 @@
     return res.json();
   }
 
-  // Counts for the daily numbers (/api/hit): a page load, a game started, a share click.
+  // Counts for the daily numbers (POST /api/stats): a page load, a game started, a share click.
   // Fire and forget; a failure never affects the game.
   function track(e, extra) {
     try {
-      fetch("/api/hit", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
+      fetch("/api/stats", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
         body: JSON.stringify(Object.assign({ e, date: today, pid: playerId() }, extra)) }).catch(() => {});
     } catch (err) { /* never mind */ }
   }
