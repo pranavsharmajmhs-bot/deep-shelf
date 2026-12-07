@@ -590,7 +590,7 @@ function seekWords(t) {
   }
 }
 
-window.REEL = { duration: DURATION, cover: T_SLAM + 1.3, sfx, peak: 0.5, crf: 26, seek(t) { renderAt(t); seekWords(t); return true; } };
+window.REEL = { duration: DURATION, cover: T_SLAM + 1.3, sfx, peak: 0.5, crf: 27, seek(t) { renderAt(t); seekWords(t); return true; } };
 document.fonts.ready.then(() => {
   document.querySelectorAll(".ans").forEach((el) => fit(el, 260));
   fit($("hdr"), 330);
