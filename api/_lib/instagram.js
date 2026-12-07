@@ -176,16 +176,63 @@ async function run(now = new Date(), queue = QUEUE, pollMs = 8000) {
 }
 
 // Searches Instagram's music library (the tracks it lets apps attach to Reels), for /api/ig-music.
-async function searchMusic(q) {
+// With no query it is Instagram's popular list. `pages` follows the paging cursor when Instagram
+// gives one, for more than one page of results.
+async function searchMusic(q, pages = 1) {
   const tok = token();
   if (!tok) throw new Error("no IG_ACCESS_TOKEN");
   const params = { audio_type: "music", user_id: await userId(tok), access_token: tok };
   if (q) params.search_query = q;
-  const { audio = [] } = await ig("GET", "/ig_audio", params);
-  return audio.map((a) => ({
-    id: String(a.audio_id), title: a.title, artist: a.display_artist,
-    seconds: Math.round((a.duration_in_ms || 0) / 1000), preview: a.on_platform_audio_preview_link || null,
-  }));
+  const out = [], ids = new Set();
+  for (let pg = 0; pg < pages; pg++) {
+    const { audio = [], paging } = await ig("GET", "/ig_audio", params);
+    for (const a of audio) {
+      const id = String(a.audio_id);
+      if (ids.has(id)) continue;
+      ids.add(id);
+      // any explicit-content flag Instagram sends along is passed on, so explicit songs can be skipped
+      const flag = Object.keys(a).find((k) => /explicit/i.test(k));
+      out.push({
+        id, title: a.title, artist: a.display_artist,
+        seconds: Math.round((a.duration_in_ms || 0) / 1000), preview: a.on_platform_audio_preview_link || null,
+        ...(flag ? { explicit: !!a[flag] } : {}),
+      });
+    }
+    const after = paging && paging.cursors && paging.cursors.after;
+    if (!after || !audio.length) break;
+    params.after = after;
+  }
+  return out;
+}
+
+// Pranav (Dec 7): "make sure to only use trending audios". Instagram's popular list holds about 25
+// songs at a time and changes every few days, so every publish run notes what is on it in the
+// Redis hash ig:pop (track id -> {title, artist, seconds, first, last, runs}); the weekly task reads
+// it (GET /api/ig-music?seen=1), picks the catchy, clean ones into social/music.json as
+// "trending" and gives them to the Reels still waiting. Best effort: it never stops a run.
+const POP = "ig:pop";
+async function notePopular(now = new Date()) {
+  try {
+    const list = await searchMusic("", 3);
+    if (!list.length) return 0;
+    const day = now.toISOString().slice(0, 10);
+    const [old] = await store.run([["HMGET", POP, ...list.map((t) => t.id)]]);
+    await store.run(list.map((t, i) => {
+      const o = parse(old && old[i]) || {};
+      return ["HSET", POP, t.id, JSON.stringify({ title: t.title, artist: t.artist, seconds: t.seconds, ...("explicit" in t ? { explicit: t.explicit } : {}),
+        first: o.first || day, last: day, runs: (o.runs || 0) + 1 })];
+    }).concat([["EXPIRE", POP, String(60 * 86400)]]));
+    return list.length;
+  } catch (e) {
+    return 0;
+  }
+}
+// Everything noted in ig:pop, most recently seen first, for /api/ig-music?seen=1.
+async function seenPopular() {
+  const [flat] = await store.run([["HGETALL", POP]]);
+  const out = [];
+  if (Array.isArray(flat)) for (let i = 0; i + 1 < flat.length; i += 2) { const v = parse(flat[i + 1]); if (v) out.push({ id: String(flat[i]), ...v }); }
+  return out.sort((a, b) => String(b.last).localeCompare(String(a.last)) || (b.runs || 0) - (a.runs || 0));
 }
 
 // Which video format a queue entry is, for comparing how formats do. Newer entries say so in
@@ -270,4 +317,4 @@ async function status(now = new Date()) {
   };
 }
 
-module.exports = { plan, run, status, insights, account, formatOf, searchMusic, QUEUE, SITE, MAX_PER_RUN };
+module.exports = { plan, run, status, insights, account, formatOf, searchMusic, notePopular, seenPopular, QUEUE, SITE, MAX_PER_RUN };

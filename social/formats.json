@@ -12,12 +12,16 @@
     "rarer": 1.2,
     "skit-today": 1.5,
     "skit": 2,
-    "appraisal": 1.2
+    "appraisal": 1.2,
+    "build": 2.5,
+    "planets": 2.5,
+    "platform": 2.5
   },
   "history": [
     "2026-12-03: all formats start at 1. countdown and ladder ran Dec 3-4; loot's first post is Dec 4.",
     "2026-12-04: added chat (morning), boss and rarer (reveal) at 1.2 so they get tried soon. Pranav asked that no two Reels look the same or feel copy-pasted and that more be entertainment than ads, so every Reel now also gets a look (colours, backdrop, wording, ending) and two in three end on their punchline instead of the Deep Shelf card. No numbers yet to reweight on.",
     "2026-12-06: Pranav (Dec 5): Reels were too fast and low quality, asked for slower pacing, HD, no reused audio, catchy tracks, and to try skits. Added skit-today (morning) at 1.5 and skit (reveal) at 2 so the skits get tried this week; every Reel now slows to a 100 BPM grid and carries its own never-reused library track. Watch the skits' numbers against the rest before reweighting.",
-    "2026-12-06: no weight changes. Only two Reels are 2+ days old (countdown Dec 4: 22 likes, 8 comments; loot Dec 4: 10 likes, 6 comments), one per format, and views/shares/saves still need the insights permission, so there is nothing to compare yet. Early read on newer posts: bold-today 29 likes, skit 10 likes + 1 comment on day one, boss 11, rarer 5, chat 4. Added appraisal (reveal) at 1.2: a pixel shopkeeper with a loupe prices yesterday's answers, Paperback gets a dead stare, First Edition is priceless or stays under a cloth."
+    "2026-12-06: no weight changes. Only two Reels are 2+ days old (countdown Dec 4: 22 likes, 8 comments; loot Dec 4: 10 likes, 6 comments), one per format, and views/shares/saves still need the insights permission, so there is nothing to compare yet. Early read on newer posts: bold-today 29 likes, skit 10 likes + 1 comment on day one, boss 11, rarer 5, chat 4. Added appraisal (reveal) at 1.2: a pixel shopkeeper with a loupe prices yesterday's answers, Paperback gets a dead stare, First Edition is priceless or stays under a cloth.",
+    "2026-12-07: Pranav asked for Reels made with the claude-animation-skills styles (github.com/artemnovitckii/claude-animation-skills, MIT) to see if they do better, and to keep going if they do. Added three at 2.5 so they get several slots each over the next two weeks: build (reveal, a 3D blocky cottage builds itself from yesterday's answers, the gold block is the First Edition), planets (reveal, flat space planets sized by how many said each answer) and platform (morning, a PS1 low-poly dog waits on a platform named after today's obvious answer). Compare them as a group (\"anim\") against the older formats: if they beat the rest, raise them and keep making formats in these styles; if not, bring them back toward 1.2. Pranav also asked that Reels use only trending audio."
   ]
 }
