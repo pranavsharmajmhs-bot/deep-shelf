@@ -17,6 +17,7 @@ module.exports = async (req, res) => {
   if (!authorized(req)) return send(res, 401, { error: "unauthorized" });
   try {
     const report = await instagram.run();
+    report.popularNoted = await instagram.notePopular(); // what's trending right now, for the weekly task
     console.log("ig-publish", JSON.stringify(report));
     send(res, 200, report);
   } catch (e) {

@@ -49,21 +49,28 @@ const slotFor = (iso) => (numberOf(iso) * 2) % 5;
 const tidy = (s) => s.replace(/--/g, "—").replace(/\.\.\.\.?/g, "…").replace(/_([^_]+)_/g, "$1");
 const lowerFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 // Every Reel gets its own track, never one another Reel has had (Pranav, Dec 5: "dont reuse
-// audios between reels. make them catchy"). A post that already has a track in MUSIC.used keeps
-// it when it is re-rendered; otherwise it takes an unused one, trying the format's moods in order.
-// `taken` holds the tracks given out in this run. --queue records the choices in music.json.
-function trackFor(id, moods, iso, n, taken) {
-  const used = MUSIC.used || {};
+// audios between reels. make them catchy"), and only trending ones (Pranav, Dec 7: "make sure to
+// only use tranding audios"): tracks tagged "trending" come from Instagram's popular list. A post
+// keeps the trending track it already has when it is re-rendered; otherwise it takes an unused
+// trending track, trying the format's moods first. Only when every trending track is taken does it
+// fall back to the rest of the pool, and the weekly task swaps those for new hits before they post
+// (see "Music" in social/README.md). `taken` holds the tracks given out in this run; `release` the
+// posts being re-rendered, whose tracks are free again. --queue records the choices in music.json.
+function trackFor(id, moods, iso, n, taken, release = new Set()) {
+  const used = MUSIC.used || {}, deny = MUSIC.deny || {};
   const mine = Object.keys(used).find((tid) => used[tid] === id);
   const had = mine && MUSIC.tracks.find((t) => t.id === mine);
-  if (had && !taken.has(had.id)) { taken.add(had.id); return had; }
-  const free = (t) => !used[t.id] && !taken.has(t.id);
-  for (const m of [...moods, null]) {
-    const list = MUSIC.tracks.filter((t) => free(t) && (m === null || t.moods.includes(m)));
-    if (!list.length) continue;
-    const t = list[Math.floor(rnd(iso, n, id + (m || "")) * list.length)];
-    taken.add(t.id);
-    return t;
+  const hot = (t) => t.moods.includes("trending");
+  if (had && hot(had) && !taken.has(had.id)) { taken.add(had.id); return had; }
+  const free = (t) => (!used[t.id] || release.has(used[t.id]) || used[t.id] === id) && !taken.has(t.id) && !deny[t.id];
+  for (const pool of [MUSIC.tracks.filter(hot), MUSIC.tracks]) {
+    for (const m of [...moods, null]) {
+      const list = pool.filter((t) => free(t) && (m === null || t.moods.includes(m)));
+      if (!list.length) continue;
+      const t = list[Math.floor(rnd(iso, n, id + (m || "")) * list.length)];
+      taken.add(t.id);
+      return t;
+    }
   }
   throw new Error("every track in social/music.json has been used: add more (GET /api/ig-music, see its _about)");
 }
@@ -90,7 +97,9 @@ async function shoot(page, data, file, type = "png") {
 // Which page draws each kind of Reel; everything else is social/reel.html.
 // the settings skit.html can play in, for each slot (see sceneFor in main)
 const SKIT_SCENES = { today: ["kitchen", "class", "bedroom"], reveal: ["class", "bedroom", "lockers", "office"] };
-const PAGES = { loot: "loot.html", tierlist: "tierlist.html", bold: "bold.html", boss: "boss.html", rarer: "rarer.html", chat: "chat.html", skit: "skit.html", appraisal: "appraisal.html" };
+const PAGES = { loot: "loot.html", tierlist: "tierlist.html", bold: "bold.html", boss: "boss.html", rarer: "rarer.html", chat: "chat.html", skit: "skit.html", appraisal: "appraisal.html",
+  build: "build.html", planets: "planets.html", platform: "platform.html" };
+const GL_PAGES = new Set(["build", "platform"]); // three.js pages (see glBrowser in main)
 
 // A Reel (social/reel.html, or one of the edit-style pages above): every frame
 // screenshotted, the sound effects synthesized, then joined by ffmpeg into an MP4 that meets
@@ -99,7 +108,7 @@ async function shootReel(page, data, mp4, coverJpg) {
   const url = "file://" + path.join(__dirname, PAGES[data.kind] || "reel.html") + "?n=" + (++shots) + "#" + encodeURIComponent(JSON.stringify(data));
   await page.goto(url);
   await page.waitForSelector("body[data-ready]");
-  const { duration, cues, coverAt, top } = await page.evaluate(() => ({ duration: REEL.duration, cues: REEL.sfx, coverAt: REEL.cover, top: REEL.peak }));
+  const { duration, cues, coverAt, top, crf } = await page.evaluate(() => ({ duration: REEL.duration, cues: REEL.sfx, coverAt: REEL.cover, top: REEL.peak, crf: REEL.crf }));
   if (data.silent) cues.length = 0; // a silent track, for a video that gets its sound added by hand in the app
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "reel-"));
   const frames = Math.ceil(duration * FPS);
@@ -114,8 +123,10 @@ async function shootReel(page, data, mp4, coverJpg) {
   // HD (Pranav, Dec 5: "make every single one hd"): full 1080 x 1920 at a high quality setting.
   // Instagram re-encodes every upload, so a rich source survives that far better; at the old
   // setting (CRF 23) the flatter Reels came out near 1.4 Mbps and looked soft once posted.
+  // A 3D page whose whole picture moves every frame (build.html) asks for a slightly higher CRF
+  // through REEL.crf, which keeps it sharp but stops the file running past Instagram-friendly sizes.
   execFileSync("ffmpeg", ["-v", "error", "-y", "-framerate", String(FPS), "-i", path.join(tmp, "%04d.png"), "-i", path.join(tmp, "sfx.wav"),
-    "-c:v", "libx264", "-preset", "slow", "-crf", process.env.X264_CRF || "15", "-tune", "animation", "-pix_fmt", "yuv420p", "-profile:v", "high", "-level", "4.2",
+    "-c:v", "libx264", "-preset", "slow", "-crf", process.env.X264_CRF || String(crf || 15), "-tune", "animation", "-pix_fmt", "yuv420p", "-profile:v", "high", "-level", "4.2",
     "-maxrate", "20M", "-bufsize", "40M", "-g", String(FPS * 2), "-bf", "2", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
     "-shortest", "-movflags", "+faststart", "-use_editlist", "0", mp4]);
   fs.rmSync(tmp, { recursive: true, force: true });
@@ -199,6 +210,17 @@ const FORMATS = {
         `${lowerFirst(p.q)}. not ${c}. go 👇`,
       ], look), ...soft(look + 5), ``, "#deepshelf #booktok #bookstagram #skit"] };
   } },
+  // A low-poly dog waits on a platform named after today's most obvious answer, for someone to say anything else.
+  platform: { slot: "today", moods: ["trending", "funny"], ok: () => true, make: (p, iso, look) => {
+    const common = allOf(p, 0).slice(0, 3), c = common[0];
+    return { title: "low-poly platform (still waiting for anything but the obvious answer)",
+      data: { kind: "platform", seed: numberOf(iso) + 130, look, q: p.q, common },
+      caption: [pickL([
+        `him waiting for one person to not say ${c} 🐕`,
+        `${lowerFirst(p.q)}. every train is the ${c} train. be a different train 👇`,
+        `${lowerFirst(p.q)}. he's been waiting all day for an answer that isn't ${c} 👇`,
+      ], look), ...soft(look + 10), ``, "#deepshelf #booktok #bookstagram #lowpoly"] };
+  } },
   // noon and evening: one of yesterday's prompts, now that its day is over
   ladder: { slot: "reveal", moods: ["pop", "groove"], ok: () => true, make: (p, iso, look) => {
     const tiers = tiersOf(p);
@@ -271,6 +293,31 @@ const FORMATS = {
         `appraisal day: ${lowerFirst(p.q)}. what's your rarest one worth? 👇`,
       ], look), ...soft(look + 7), ``, "#deepshelf #booktok #bookstagram #booktrivia"] };
   } },
+  // Dec 7, Pranav: "make some reels using [claude-animation-skills] and see if they do better, and
+  // if they do keep going". These formats are drawn in that repo's styles (MIT): build is its
+  // blocky 3D build (three.js), planets its flat space explainer, platform its PS1 low-poly shorts.
+  // Each house part is one of yesterday's answers; the gold block on the chimney is the First Edition.
+  build: { slot: "reveal", moods: ["trending", "pop"], ok: full, make: (p, iso, look) => {
+    const picks = picksOf(p, look + 5);
+    return { title: "blocky 3D build (gold block = First Edition)",
+      data: { kind: "build", seed: numberOf(iso) + 110, look, q: p.q, picks },
+      caption: [pickL([
+        `built a house out of yesterday's answers. ${lowerFirst(p.q)}. ${picks[0]} is the floor, ${picks[4]} turned the lights on 🏠`,
+        `every answer is a block. ${lowerFirst(p.q)}. what's your gold block? 👇`,
+        `${lowerFirst(p.q)}: ${picks[0]} holds the house up. ${picks[4]} goes on top 👇`,
+      ], look), ...soft(look + 8), ``, "#deepshelf #booktok #bookstagram #satisfying #booktrivia"] };
+  } },
+  // Yesterday's answers as flat planets sized by how many said them; the First Edition is the tiny gold one.
+  planets: { slot: "reveal", moods: ["trending", "epic"], ok: full, make: (p, iso, look) => {
+    const picks = picksOf(p, look + 6);
+    return { title: look % 3 === 0 ? "answers as planets (card)" : "answers as planets (zoom on the gold one)",
+      data: { kind: "planets", seed: numberOf(iso) + 120, look, q: p.q, picks },
+      caption: [pickL([
+        `if yesterday's answers were planets. ${lowerFirst(p.q)}. ${picks[0]} is the gas giant, ${picks[4]} is the tiny gold one 🪐`,
+        `${lowerFirst(p.q)}, sized by how many people said it. the smallest one wins 👇`,
+        `the answer solar system: ${lowerFirst(p.q)}. what's your tiny planet? 👇`,
+      ], look), ...soft(look + 9), ``, "#deepshelf #booktok #bookstagram #space #booktrivia"] };
+  } },
   rarer: { slot: "reveal", moods: ["game", "groove"], ok: full, make: (p, iso, look) => ({
     title: "which is rarer? (3 rounds)",
     data: { kind: "rarer", seed: numberOf(iso) + 70, look, q: p.q, picks: picksOf(p, look + 1) },
@@ -306,18 +353,23 @@ async function main() {
   const args = process.argv.slice(2);
   const queue = args.includes("--queue");
   const beat = args.includes("--beat"), dry = args.includes("--dry");
-  const pos = args.filter((a) => !["--queue", "--beat", "--dry"].includes(a) && !/^--(look|prompt|only)=/.test(a));
+  const pos = args.filter((a) => !["--queue", "--beat", "--dry"].includes(a) && !/^--(look|prompt|only|days)=/.test(a));
+  const daysArg = args.find((a) => a.startsWith("--days=")), DAYS = daysArg ? Math.max(1, Math.min(21, +daysArg.slice(7) || 7)) : 7; // week mode: how many days from the start date
   const [out, mode] = pos, sampleOf = mode === "sample" ? pos[2] : null, from = mode === "sample" ? pos[3] : pos[2];
   if (!out || !["starter", "week", "loot", "sample"].includes(mode) || (mode !== "starter" && !/^\d{4}-\d{2}-\d{2}$/.test(from || ""))
       || (mode === "sample" && (!FORMATS[sampleOf] || queue))) {
-    console.error("usage: node social/render-posts.js <out-dir> starter | week YYYY-MM-DD [--queue | --dry] | loot YYYY-MM-DD [--beat | --queue]\n" +
+    console.error("usage: node social/render-posts.js <out-dir> starter | week YYYY-MM-DD [--days=N] [--queue | --dry] | loot YYYY-MM-DD [--beat | --queue]\n" +
       "       node social/render-posts.js <out-dir> sample <format> YYYY-MM-DD [--look=N] [--prompt=0-4]   (one Reel of a format, for checking; formats: " + Object.keys(FORMATS).join(", ") + ")");
     process.exit(1);
   }
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1080, height: 1350 }, deviceScaleFactor: 1 });
+  // The 3D pages draw with WebGL, which headless Chromium runs on SwiftShader, and load three.js as a
+  // module from social/vendor, which a file:// page may only do with file access. They get a browser
+  // of their own, so every other page keeps rendering exactly as before.
+  const glBrowser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--allow-file-access-from-files"] });
   const reelPage = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
+  const glPage = await glBrowser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
   const posts = []; // {id, title, data, caption, reel?, music?, at?, until?}
   const taken = new Set(); // tracks given out in this run
   const md = [];
@@ -376,6 +428,8 @@ async function main() {
     const before = fs.existsSync(QUEUE) ? JSON.parse(fs.readFileSync(QUEUE, "utf8")) : [];
     const { formatOf } = require("../api/_lib/instagram");
     const earlier = before.filter((e) => e.at < at(from, 0) && e.video).sort((a, b) => a.at.localeCompare(b.at));
+    // the posts already queued for these days get replaced, so their tracks are free to hand out again
+    const release = new Set(before.filter((e) => e.at >= at(from, 0) && e.at < at(addDays(from, DAYS), 0)).map((e) => e.id));
     const history = earlier.map(formatOf);
     // each format's next look is one more than its last; a format with nothing in the queue starts from the day number
     const looks = {};
@@ -400,9 +454,9 @@ async function main() {
       history.push(f);
       const id = `${iso}-${n}-${f}`;
       posts.push({ id, format: f, look, ...(scene ? { scene } : {}), title: `${weekday(iso)}, ${["", "morning", "noon", "evening"][n]}: ${made.title} (look ${look}${scene ? ", " + scene : ""})`, reel: true,
-        music: trackInfo(trackFor(id, FORMATS[f].moods, iso, n, taken)), ...when, data: { ...made.data, beat: false, ...(scene ? { scene } : {}) }, caption: made.caption });
+        music: trackInfo(trackFor(id, FORMATS[f].moods, iso, n, taken, release)), ...when, data: { ...made.data, beat: false, ...(scene ? { scene } : {}) }, caption: made.caption });
     };
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < DAYS; i++) {
       const iso = addDays(from, i), d = BY_DATE.get(iso), yIso = addDays(iso, -1), y = BY_DATE.get(yIso);
       if (!d) { md.push(`## ${weekday(iso)}`, ``, `No puzzle written for this day yet, so no posts.`, ``); continue; }
       // morning: today's teaser prompt
@@ -411,7 +465,7 @@ async function main() {
       if (fm) add(iso, 1, fm, tp, SLOTS.prompt(iso));
       if (new Date(iso + "T00:00:00Z").getUTCDay() === 0) {
         const ps = PASSAGES[(numberOf(iso) - 1) % PASSAGES.length];
-        posts.push({ id: `${iso}-2-passage`, format: "passage", title: `${weekday(iso)}, noon: passage`, reel: true, music: trackInfo(trackFor(`${iso}-2-passage`, ["chill"], iso, 4, taken)), ...SLOTS.passage(iso),
+        posts.push({ id: `${iso}-2-passage`, format: "passage", title: `${weekday(iso)}, noon: passage`, reel: true, music: trackInfo(trackFor(`${iso}-2-passage`, ["chill"], iso, 4, taken, release)), ...SLOTS.passage(iso),
           data: { kind: "passage", seed: numberOf(iso) + 90, text: tidy(ps.text), author: ps.author, book: ps.book, year: ps.year }, caption: [
           `From the stacks: ${ps.author}, ${ps.book} (${ps.year}).`, ``, ps.note, ``,
           `Finish each day's shelf to unlock a passage like this. Link in bio.`, ``, TAGS] });
@@ -432,15 +486,16 @@ async function main() {
   const only = onlyArg ? new Set(onlyArg.slice(7).split(",")) : null;
   if (only) posts.splice(0, posts.length, ...posts.filter((p) => only.has(p.id)));
   if (dry) { // just the plan: which format and prompt each slot gets
-    for (const p of posts) console.log(p.at || "", p.id.padEnd(28), String(p.look ?? "").padStart(4), (p.data.q || p.data.book || "").slice(0, 50));
+    for (const p of posts) console.log(p.at || "", p.id.padEnd(28), String(p.look ?? "").padStart(4), (p.data.q || p.data.book || "").slice(0, 40).padEnd(40), p.music ? p.music.title + (MUSIC.tracks.find((t) => t.id === p.music.id).moods.includes("trending") ? "" : "  (not trending yet)") : "");
     await browser.close();
+    await glBrowser.close();
     return;
   }
   for (const p of posts) {
     p.caption = p.caption.join("\n");
     if (p.reel) {
       const mp4 = path.join(out, p.id + ".mp4"), cover = path.join(out, p.id + "-cover.jpg");
-      const secs = await shootReel(reelPage, p.data, mp4, cover);
+      const secs = await shootReel(GL_PAGES.has(p.data.kind) ? glPage : reelPage, p.data, mp4, cover);
       md.push(`## ${p.id}.mp4`, `${p.title} · ${secs.toFixed(1)} s · music: ${p.music ? `${p.music.title} by ${p.music.artist} ([listen](https://www.instagram.com/reels/audio/${p.music.id}/))` : "none"}`, "```", p.caption, "```", ``);
       if (queue) {
         fs.mkdirSync(IG_DIR, { recursive: true });
@@ -459,6 +514,7 @@ async function main() {
   }
   fs.writeFileSync(path.join(out, "captions.md"), md.join("\n"));
   await browser.close();
+  await glBrowser.close();
 
   if (queue) {
     let q = fs.existsSync(QUEUE) ? JSON.parse(fs.readFileSync(QUEUE, "utf8")) : [];

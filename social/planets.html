@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Jersey+10&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
+<style>
+  /* "Planets": a flat-vector space Reel (1080 x 1920). Yesterday's answers become planets sized by
+     how many people gave them: the Paperback answer is a gas giant, each rarer one is smaller, and
+     the First Edition is a tiny gold planet that outshines the rest. Sizes go by tier only (no
+     made-up numbers). The look (flat planets lit from one side with a dark crescent and a soft
+     glow, twinkling stars, bright rounded tags) is adapted from the "kurzgesagt" skill in
+     artemnovitckii/claude-animation-skills (MIT, (c) 2026 Artem Novitckii); no affiliation with
+     any channel. 100 BPM grid, drop at 6.0 s. Words sit between y 240 and 1520. */
+  :root{--ink:#120e1f;--gold:#f2c14e}
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:1080px;height:1920px;overflow:hidden;background:#0d0930}
+  body{position:relative;font-family:"Poppins",sans-serif;color:#fff}
+  svg{position:absolute;left:0;top:0}
+  #tags{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0}
+  .tag{position:absolute;max-width:470px;padding:12px 26px 16px;border-radius:22px;color:#fff;opacity:0;box-shadow:0 8px 26px rgba(5,2,25,.45)}
+  .tag small{display:block;font:600 30px/1.1 "Poppins";opacity:.9;margin-bottom:4px}
+  .tag b{display:block;font:700 48px/1.08 "Poppins";text-wrap:balance}
+  .t{position:absolute;left:50px;right:50px;text-align:center;opacity:0;text-wrap:balance;text-shadow:0 3px 18px rgba(8,4,35,.7)}
+  #dim{position:absolute;inset:0;background:var(--ink);opacity:0}
+  #card{position:absolute;left:40px;right:40px;top:600px;text-align:center;font-family:"Pixelify Sans",monospace;font-weight:700;line-height:1.02;opacity:0}
+</style>
+</head>
+<body>
+<svg id="sv" width="1080" height="1920" viewBox="0 0 1080 1920">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" id="bg0"/><stop offset=".55" id="bg1"/><stop offset="1" id="bg2"/></linearGradient>
+    <radialGradient id="haze" cx=".5" cy=".58" r=".62"><stop offset="0" id="hz" stop-opacity=".45"/><stop offset="1" id="hz2" stop-opacity="0"/></radialGradient>
+    <filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="18"/></filter>
+    <filter id="glowBig" x="-2" y="-2" width="5" height="5"><feGaussianBlur stdDeviation="30"/></filter>
+    <filter id="soft" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <rect width="1080" height="1920" fill="url(#bg)"/>
+  <rect width="1080" height="1920" fill="url(#haze)"/>
+  <g id="stars"></g>
+  <g id="scene"><g id="planets"></g></g>
+</svg>
+<div id="tags"></div>
+<div id="words"></div>
+<div id="dim"></div>
+<div id="card"></div>
+<script src="kit.js"></script>
+<script>
+// Data arrives as JSON in the URL hash:
+//   { kind: "planets", q, picks: [paperback, library, hardcover, signed, firstEdition], look, seed }
+const D = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+const { clamp, outBack, outCubic, esc, pick } = Kit;
+const $ = (id) => document.getElementById(id);
+const LOOK = D.look ?? D.seed ?? 0, OUTRO = Kit.outro(LOOK);
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+
+// ---------- the beat ----------
+// the prompt for 6 beats, then a planet every 4 beats (2.4 s each, biggest first), the gold one on
+// beat 22, a hold, then either a zoom onto the gold planet with the punchline or the card
+const LAND = [6, 10, 14, 18, 22], HOLD = 26, LAST = OUTRO === "card" ? 32 : 31;
+const g = Kit.grid(10, LAST, [6, 14, 18, 22]);
+const at = g.at, DURATION = at(LAST) + (OUTRO === "card" ? 1.0 : 0.6);
+
+// ---------- this Reel's look ----------
+const SKY = pick([
+  { bg: ["#140c3f", "#0c0830", "#26103f"], haze: "#3a1f86", star: ["#6f5fd6", "#d9d2ff"], spark: "#b9aaff", night: "#1c1653" },   // violet
+  { bg: ["#04222c", "#03171f", "#0b3340"], haze: "#14646e", star: ["#3fa7a8", "#d2fbf6"], spark: "#9ff0e6", night: "#062a33" },   // teal
+  { bg: ["#2a0b2a", "#1a0620", "#3d1030"], haze: "#7a1f5c", star: ["#b0508e", "#ffd6ee"], spark: "#ffb3dc", night: "#2a0a2c" },   // wine
+  { bg: ["#07163c", "#050f2b", "#0e2254"], haze: "#2048a8", star: ["#4f78d8", "#d6e4ff"], spark: "#a8c4ff", night: "#0a1540" },   // midnight blue
+], LOOK);
+const HEADER = pick(["if yesterday's answers were planets", "yesterday's answers, as planets", "the answer solar system"], LOOK, 1);
+const LEGEND = pick(["size = how many people said it", "bigger = more people said it", "sized by how many people said it"], LOOK, 2);
+const LABELS = pick([
+  ["paperback", "library copy", "hardcover", "signed copy", "first edition"],
+  ["everyone said", "lots said", "some said", "a few said", "almost nobody said"],
+], LOOK, 1);
+const ENTRY = pick(["side", "pop", "drop"], LOOK, 2);
+const LIGHT = LOOK % 2 ? -1 : 1;                   // which side the sun is on
+const PUNCH = pick(["the tiny one carries.", "smallest planet. main character.", "almost nobody said it. that's the point."], LOOK, 1);
+const TIERC = ["#e8892e", "#2fb37a", "#3f7cf0", "#e6474f", "#f2c14e"];
+const PL = [
+  { r: 190, cols: ["#f7cf9b", "#e39b67", "#f8e6c4", "#c97c58"] },              // a banded gas giant
+  { r: 124, cols: ["#8ff0c4", "#4cc795"], rings: true },                       // ringed
+  { r: 82, cols: ["#7da0ff", "#3d5fe0"] },
+  { r: 50, cols: ["#ff8a6a", "#c4433b"] },
+  { r: 20, cols: ["#ffe27a", "#f2b632"], gold: true },
+];
+const XS = [330, 712, 370, 662, 500], GAP = 30;
+let y = 455;
+PL.forEach((p, k) => { p.x = XS[k]; p.y = y + p.r; y += 2 * p.r + GAP; p.side = k % 2 ? -1 : 1; });   // tags sit on the far side
+
+["bg0", "bg1", "bg2"].forEach((id, i) => $(id).setAttribute("stop-color", SKY.bg[i]));
+$("hz").setAttribute("stop-color", SKY.haze); $("hz2").setAttribute("stop-color", SKY.haze);
+
+// ---------- stars (dots and a few 4-point sparkles), twinkling ----------
+const h3 = Kit.makeHash((D.seed || 1) + (LOOK | 0) * 13);
+const stars = [];
+for (let i = 0; i < 170; i++) {
+  const r0 = h3(i, 1, 0) < .85 ? 1 + h3(i, 2, 0) * 2.2 : 3 + h3(i, 3, 0) * 1.5, o = .35 + h3(i, 4, 0) * .6;
+  const c = el("circle", { cx: (h3(i, 5, 0) * 1080).toFixed(1), cy: (h3(i, 6, 0) * 1920).toFixed(1), r: r0.toFixed(1), fill: h3(i, 7, 0) < .6 ? SKY.star[0] : SKY.star[1], opacity: o.toFixed(2) }, $("stars"));
+  stars.push({ c, o, w: i % 4 === 0 ? 3 + h3(i, 8, 0) * 4 : 0, ph: h3(i, 9, 0) * 6.28 });
+}
+for (let i = 0; i < 14; i++) {
+  const x = h3(i, 10, 1) * 1080, yy = h3(i, 11, 1) * 1920, s = 6 + h3(i, 12, 1) * 7;
+  const p = el("path", { d: `M${x},${yy - s} Q${x},${yy} ${x + s},${yy} Q${x},${yy} ${x},${yy + s} Q${x},${yy} ${x - s},${yy} Q${x},${yy} ${x},${yy - s}Z`, fill: SKY.spark, opacity: .7 }, $("stars"));
+  stars.push({ c: p, o: .7, w: 2.5, ph: h3(i, 13, 1) * 6.28 });
+}
+
+// ---------- planets ----------
+let uid = 0;
+function planet(p) {
+  const { x: cx, y: cy, r, cols } = p;
+  const gr = el("g", {}, $("planets"));
+  const id = "cp" + (uid++);
+  const cp = el("clipPath", { id }, gr); el("circle", { cx, cy, r }, cp);
+  p.halo = el("circle", { cx, cy, r: r * (p.gold ? 2.4 : 1.12), fill: cols[0], opacity: p.gold ? .85 : .5, filter: p.gold ? "url(#glowBig)" : "url(#glow)" }, gr);
+  const tilt = -14 * LIGHT;
+  if (p.rings) el("ellipse", { cx, cy, rx: r * 2.05, ry: r * .4, fill: "none", stroke: "#c8f5df", "stroke-width": r * .17, opacity: .8, transform: `rotate(${tilt} ${cx} ${cy})` }, gr);
+  const body = el("g", { "clip-path": `url(#${id})` }, gr);
+  el("circle", { cx, cy, r, fill: cols[0] }, body);
+  if (cols.length > 2) {
+    for (let k = 0; k < 7; k++) {
+      const yy = cy - r + (k + .5) * (2 * r / 7);
+      el("rect", { x: cx - r, y: yy - r * .06 - (k % 2) * r * .03, width: 2 * r, height: r * (.1 + (k % 3) * .05), fill: cols[1 + (k % (cols.length - 1))], opacity: .8 }, body);
+    }
+  } else if (!p.gold) {
+    for (let k = 0; k < 5; k++) el("ellipse", { cx: cx + (h3(k, uid, 2) - .3) * r * 1.2 * LIGHT, cy: cy + (h3(k, uid, 3) - .5) * r * 1.4, rx: r * (.18 + h3(k, uid, 4) * .2), ry: r * (.1 + h3(k, uid, 5) * .12), fill: cols[1], opacity: .75 }, body);
+  }
+  el("ellipse", { cx: cx - LIGHT * r * .55, cy, rx: r * 1.02, ry: r * 1.25, fill: SKY.night, opacity: p.gold ? .35 : .78 }, body);   // night side
+  el("circle", { cx: cx + LIGHT * r * .35, cy: cy - r * .38, r: r * .22, fill: "#fff", opacity: p.gold ? .5 : .16, filter: "url(#soft)" }, body);
+  if (p.rings) el("path", { d: `M${cx - r * 2.05},${cy} A${r * 2.05},${r * .4} 0 0 0 ${cx + r * 2.05},${cy}`, fill: "none", stroke: "#e6fff2", "stroke-width": r * .17, opacity: .95, transform: `rotate(${tilt} ${cx} ${cy})` }, gr);
+  if (p.gold) { // 4-point glints round the gold one
+    p.glints = [[-1.9, -1.4, 22], [2.1, -.6, 16], [-1.2, 1.9, 14], [1.5, 1.7, 19]].map(([dx, dy, s]) => {
+      const gx = cx + dx * r, gy = cy + dy * r;
+      return el("path", { d: `M${gx},${gy - s} Q${gx},${gy} ${gx + s},${gy} Q${gx},${gy} ${gx},${gy + s} Q${gx},${gy} ${gx - s},${gy} Q${gx},${gy} ${gx},${gy - s}Z`, fill: "#fff3c4", opacity: 0 }, gr);
+    });
+  }
+  p.g = gr;
+}
+PL.forEach(planet);
+
+// ---------- words ----------
+const q = D.q.charAt(0).toLowerCase() + D.q.slice(1);
+$("tags").innerHTML = PL.map((p, k) => `<div class="tag" id="tag${k}" style="background:${TIERC[k]};${k === 4 ? "color:#2a1250;" : ""}"><small>${esc(LABELS[k])}</small><b>${esc(D.picks[k])}</b></div>`).join("");
+$("words").innerHTML = `
+  <div class="t" id="hdr" style="top:330px;font:700 84px/1.1 'Poppins'">${esc(HEADER)}</div>
+  <div class="t" id="qbig" style="top:640px;font:500 56px/1.2 'Poppins';color:#e6defc">“${esc(q)}”</div>
+  <div class="t" id="qs" style="top:248px;font:600 46px/1.15 'Poppins'">${esc(q)}</div>
+  <div class="t" id="leg" style="top:${248 + 64}px;font:500 36px/1.2 'Poppins';color:#cfc6f5">${esc(LEGEND)}</div>
+  ${OUTRO === "card" ? "" : `<div class="t" id="punch" style="top:290px;font:700 86px/1.1 'Poppins';color:var(--gold)">${esc(PUNCH)}</div>
+  <div class="t" id="fe" style="top:1250px"><span style="display:inline-block;background:${TIERC[4]};color:#2a1250;border-radius:22px;padding:12px 30px 16px;font:700 60px/1.1 'Poppins'">${esc(D.picks[4])}</span></div>
+  <div class="t" id="hnd" style="top:1470px;font:600 44px/1 'Poppins';color:#fff;opacity:0">@playdeepshelf</div>`}`;
+if (OUTRO === "card") $("card").innerHTML = Kit.card(pick(["today's planets are waiting", "new prompts every day", "find a tiny one today"], LOOK, 2));
+// place each tag beside its planet, on the side with room, and shrink long answers to fit
+function placeTags() {
+  PL.forEach((p, k) => {
+    const t = $("tag" + k), b = t.querySelector("b");
+    let s = 48; while (s > 30 && t.offsetHeight > 190) { s -= 3; b.style.fontSize = s + "px"; }
+    const ring = p.rings ? 2.05 : 1, x = p.side > 0 ? Math.min(p.x + p.r * ring * 0.86 + 40, 1040 - t.offsetWidth) : Math.max(p.x - p.r * ring * 0.86 - 40 - t.offsetWidth, 40);
+    t.style.left = x + "px"; t.style.top = (p.y - t.offsetHeight / 2) + "px";
+    t.style.transformOrigin = p.side > 0 ? "0 50%" : "100% 50%";
+  });
+}
+
+// ---------- time ----------
+const sfx = g.sfx.slice();
+LAND.forEach((b, k) => sfx.push({ t: +(at(b) - 0.28).toFixed(3), kind: "whoosh", n: 0 }, { t: +at(b).toFixed(3), kind: "chime", n: k }, { t: +(at(b) + 0.2).toFixed(3), kind: "pop", n: 0 }));
+sfx.push({ t: +(at(22) + 0.05).toFixed(3), kind: "sparkle", n: 0 });
+if (OUTRO !== "card") sfx.push({ t: +at(HOLD).toFixed(3), kind: "whoosh", n: 0 }, { t: +(at(HOLD) + 0.7).toFixed(3), kind: "sparkle", n: 0 });
+
+function seekScene(t) {
+  stars.forEach((s) => { if (s.w) s.c.setAttribute("opacity", (s.o * (0.55 + 0.45 * Math.cos(t * s.w + s.ph))).toFixed(2)); });
+  PL.forEach((p, k) => {
+    const a = at(LAND[k]), u = clamp((t - (a - 0.34)) / 0.34);
+    if (t < a - 0.34) { p.g.setAttribute("opacity", 0); return; }
+    p.g.setAttribute("opacity", 1);
+    const e = outBack(u), q1 = 1 - e;
+    let tr = "";
+    if (ENTRY === "side") tr = `translate(${(p.side * -1) * 760 * q1} 0) rotate(${(p.side * -1) * 40 * q1} ${p.x} ${p.y})`;
+    else if (ENTRY === "pop") tr = `translate(${p.x} ${p.y}) scale(${Math.max(1e-3, e)}) translate(${-p.x} ${-p.y})`;
+    else tr = `translate(0 ${-(p.y + p.r * 2.2) * (1 - outCubic(u))})`;
+    if (k === 4 && t >= a) { const pulse = 1 + 0.35 * Math.exp(-(t - a) * 5) * Math.cos((t - a) * 18); tr += ` translate(${p.x} ${p.y}) scale(${pulse.toFixed(3)}) translate(${-p.x} ${-p.y})`; }
+    p.g.setAttribute("transform", tr);
+    if (p.gold) {
+      p.halo.setAttribute("opacity", (0.6 + 0.3 * Math.sin(t * 3.1) + (t >= a ? 0.6 * Math.exp(-(t - a) * 2.5) : 0)).toFixed(2));
+      p.glints.forEach((gl, i) => gl.setAttribute("opacity", t < a ? 0 : (0.5 + 0.5 * Math.sin(t * 4 + i * 1.7)).toFixed(2)));
+    }
+    const tg = $("tag" + k), v = clamp((t - a - 0.12) / 0.22);
+    tg.style.opacity = t >= a + 0.12 ? 1 : 0;
+    tg.style.transform = `scale(${(0.3 + 0.7 * outBack(v)).toFixed(3)})`;
+  });
+  // the column bumps when the gold one lands
+  const ag = t - at(22), bump = ag > 0 ? 0.03 * Math.exp(-ag * 6) * Math.cos(ag * 14) : 0;
+  // the punch ending zooms onto the gold planet
+  const P4 = PL[4], S = 4.6, cx = 540, cy = 900;
+  const e = OUTRO === "card" ? 0 : Kit.outCubic(clamp((t - at(HOLD)) / 0.9));
+  const k = (1 - e) + e * S + bump, tx = e * (cx - S * P4.x) - bump * 540, ty = e * (cy - S * P4.y) - bump * 980;
+  $("scene").setAttribute("transform", `matrix(${k} 0 0 ${k} ${tx} ${ty})`);
+  $("tags").style.transform = `matrix(${k},0,0,${k},${tx},${ty})`;
+  $("tags").style.opacity = 1 - clamp((t - at(HOLD)) / 0.25) * (OUTRO === "card" ? 0 : 1);
+}
+function seekWords(t) {
+  const pop = (id, a, b) => { const x = clamp((t - a) / 0.2), out = clamp((t - (b - 0.12)) / 0.12), on = t >= a && t < b; $(id).style.opacity = on ? 1 - out : 0; $(id).style.transform = `scale(${(0.7 + 0.3 * outBack(x)).toFixed(3)})`; };
+  pop("hdr", 0.1, at(LAND[0]) - 0.1);
+  pop("qbig", 0.7, at(LAND[0]) - 0.1);
+  const mid = t >= at(LAND[0]) - 0.1 && t < at(HOLD) ? 1 : 0;
+  $("qs").style.opacity = mid; $("leg").style.opacity = mid * 0.95;
+  if (OUTRO === "card") {
+    const x = clamp((t - at(HOLD)) / 0.3);
+    $("dim").style.opacity = 0.82 * x;
+    $("card").style.opacity = t >= at(HOLD) + 0.1 ? 1 : 0;
+    $("card").style.transform = `scale(${(0.6 + 0.4 * outBack(clamp((t - at(HOLD) - 0.1) / 0.16))).toFixed(3)})`;
+  } else {
+    pop("punch", at(HOLD) + 0.5, 999);
+    pop("fe", at(HOLD) + 0.8, 999);
+    $("hnd").style.opacity = clamp((t - at(HOLD) - 1.2) / 0.3) * 0.85;
+  }
+}
+
+window.REEL = { duration: DURATION, cover: at(22) + 1.4, sfx, peak: 0.5, seek(t) { seekScene(t); seekWords(t); return true; } };
+document.fonts.ready.then(() => { placeTags(); REEL.seek(0); document.body.dataset.ready = "1"; });
+</script>
+</body>
+</html>

@@ -118,6 +118,12 @@ test("every Reel from Dec 6 on has its own library track, never reused", () => {
     assert.ok(Array.isArray(t.moods) && t.moods.length && t.moods.every((m) => m in MUSIC.moods), "music.json track " + t.id + " moods");
   }
   assert.strictEqual(new Set(MUSIC.tracks.map((t) => t.id)).size, MUSIC.tracks.length, "music.json lists a track twice");
+  // Dec 7: popular tracks that must never go on a Reel (explicit, sad), with the reason
+  for (const [id, why] of Object.entries(MUSIC.deny || {})) {
+    assert.ok(/^\d+$/.test(id) && typeof why === "string" && why, "music.json deny entry " + id + " needs a reason");
+    const p = QUEUE.find((e) => e.music && e.music.id === id);
+    assert.ok(!p, p && p.id + " has a denied track: " + why);
+  }
 });
 
 test("every file in public/ig is used by the queue", () => {
@@ -153,6 +159,11 @@ function harness(script) {
       if (op === "MGET") return a.map((k) => (kv.has(k) ? kv.get(k) : null));
       if (op === "SET") { if (a.includes("NX") && kv.has(a[0])) return null; kv.set(a[0], a[1]); return "OK"; }
       if (op === "DEL") { kv.delete(a[0]); return 1; }
+      const h = () => { if (!kv.has(a[0])) kv.set(a[0], new Map()); return kv.get(a[0]); };
+      if (op === "HSET") { h().set(a[1], a[2]); return 1; }
+      if (op === "HMGET") return a.slice(1).map((f) => (kv.has(a[0]) ? kv.get(a[0]).get(f) ?? null : null));
+      if (op === "HGETALL") return kv.has(a[0]) ? [...kv.get(a[0])].flat() : [];
+      if (op === "EXPIRE") return 1;
       return null;
     }),
   } };
@@ -239,6 +250,26 @@ test("a reel still processing is left for the next run, which publishes it witho
     assert.deepStrictEqual(r2.posted, ["r1"]);
     assert.strictEqual(h.calls.filter((c) => c.path === "/17/media").length, 1);
   } finally { h.restore(); }
+});
+
+test("each run notes Instagram's popular list, so Reels can stick to trending tracks", async () => {
+  const h = harness((c) => {
+    if (c.path === "/me/assigned_instagram_accounts") return { data: [{ id: "17", username: "playdeepshelf" }] };
+    if (c.path === "/ig_audio" && !c.body.after) return { audio: [{ audio_id: 11, title: "Hit", display_artist: "A", duration_in_ms: 150000 }], paging: { cursors: { after: "p2" } } };
+    if (c.path === "/ig_audio") return { audio: [{ audio_id: 12, title: "Other Hit", display_artist: "B", duration_in_ms: 90000, is_explicit: true }] };
+    return { error: { message: "unexpected " + c.path } };
+  });
+  try {
+    assert.strictEqual(await h.ig.notePopular(new Date("2026-12-07T13:00:00Z")), 2);
+    assert.strictEqual(await h.ig.notePopular(new Date("2026-12-08T13:00:00Z")), 2);
+    const seen = await h.ig.seenPopular();
+    assert.deepStrictEqual(seen.map((t) => t.id).sort(), ["11", "12"]);
+    const hit = seen.find((t) => t.id === "11");
+    assert.deepStrictEqual([hit.title, hit.first, hit.last, hit.runs], ["Hit", "2026-12-07", "2026-12-08", 2]);
+    assert.strictEqual(seen.find((t) => t.id === "12").explicit, true);
+  } finally { h.restore(); }
+  const broken = harness(() => ({ error: { message: "down" } }));
+  try { assert.strictEqual(await broken.ig.notePopular(), 0); } finally { broken.restore(); } // never stops a run
 });
 
 test("formatOf names each post's video format", () => {
