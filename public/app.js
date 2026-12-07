@@ -46,6 +46,22 @@
     return res.json();
   }
 
+  // Counts for the daily numbers (/api/hit): a page load, a game started, a share click.
+  // Fire and forget; a failure never affects the game.
+  function track(e, extra) {
+    try {
+      fetch("/api/hit", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.assign({ e, date: today, pid: playerId() }, extra)) }).catch(() => {});
+    } catch (err) { /* never mind */ }
+  }
+  function trackVisit() {
+    let ref = "", src = "";
+    try { ref = document.referrer ? new URL(document.referrer).hostname : ""; } catch (e) {}
+    try { const q = new URLSearchParams(location.search); src = q.get("utm_source") || q.get("src") || ""; } catch (e) {}
+    const mobile = window.matchMedia ? window.matchMedia("(pointer: coarse)").matches : null;
+    track("visit", { ref, src, mobile });
+  }
+
   // ---------- state ----------
   let day = null; // {date, number, prompts}
   let state = store.get("ds-" + today, null) || { results: [], done: false };
@@ -144,6 +160,7 @@
   function startPrompt() {
     cur = state.results.length;
     if (cur >= day.prompts.length) return finish(false);
+    if (cur === 0 && !state.started) { state.started = true; save(); track("start"); }
     const p = day.prompts[cur];
     tries = []; busy = false; locked = false;
     show("s-play");
@@ -559,12 +576,14 @@
   }
 
   $("copy").onclick = async () => {
+    track("share", { how: "copy" });
     try { await navigator.clipboard.writeText(shareText()); toast("Copied! Paste it anywhere."); }
     catch (e) { toast("Couldn't copy here. Try Share instead."); }
   };
   if (navigator.share) {
     $("share").hidden = false;
     $("share").onclick = async () => {
+      track("share", { how: "share" });
       try { await navigator.share({ text: shareText() }); } catch (e) { /* closing the share sheet is fine */ }
     };
   }
@@ -573,4 +592,5 @@
   Scene.init($("scene"));
   setDepth(-1, false);
   load();
+  trackVisit();
 })();
