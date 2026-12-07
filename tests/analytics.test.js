@@ -4,6 +4,9 @@ const stats = require("../api/_lib/stats");
 const analytics = require("../api/_lib/analytics");
 const socials = require("../api/_lib/socials");
 
+// Vercel runs these tests while building a preview, where real counting is switched off.
+delete process.env.VERCEL_ENV;
+
 // In-memory stand-in for the Redis commands the analytics code uses.
 function fakeStore() {
   const kv = new Map(), hs = new Map(), sets = new Map();
