@@ -64,7 +64,7 @@ async function snapshot(date, { withSocial = true, save = true, now = new Date()
 }
 
 // The last `days` finished days (newest first), today so far, and retention by first-visit day.
-async function report(days = 7, now = new Date()) {
+async function report(days = 7, now = new Date(), live = false) {
   const today = utcToday(now);
   const dates = Array.from({ length: days }, (_, i) => shift(today, -1 - i));
   const [saved] = await store.run([["MGET", ...dates.map((d) => "snap:" + d)]]);
@@ -79,7 +79,9 @@ async function report(days = 7, now = new Date()) {
   });
   const cohorts = Array.from({ length: 31 }, (_, i) => shift(today, -1 - i));
   const retention = (await analytics.retention(cohorts, today)).filter((r) => r.size);
-  return { ok: true, at: now.toISOString(), today: { date: today, ...(await site(today)) }, days: daysOut, retention, trackingSince: "2026-12-07" };
+  const out = { ok: true, at: now.toISOString(), today: { date: today, ...(await site(today)) }, days: daysOut, retention, trackingSince: "2026-12-07" };
+  if (live) out.socialNow = await social(); // social totals right now, when a snapshot is missing or stale
+  return out;
 }
 
 module.exports = { snapshot, report, site, social, shift, utcToday, isoDay };
