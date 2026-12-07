@@ -6,6 +6,7 @@
 // carries no tier, so it scores nothing until the player sends the name itself.
 const { dayIndex, isoDay, puzzleFor, judge, whyNot, norm, send, readJson, rateLimited, cleanGuess } = require("./_lib/game");
 const stats = require("./_lib/stats");
+const analytics = require("./_lib/analytics");
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") return send(res, 405, { error: "method" });
@@ -21,16 +22,18 @@ module.exports = async (req, res) => {
   if (guess === null) return send(res, 400, { error: "guess" });
 
   const r = judge(p[i], guess);
-  if (r.kind === "hit") { const [tier, answer] = p[i].a[r.i]; return send(res, 200, { result: "hit", tier, answer }); }
-  if (r.kind === "suggest") return send(res, 200, { result: "suggest", answer: p[i].a[r.i][1] });
+  const date = isoDay(idx);
+  if (r.kind === "hit") { const [tier, answer] = p[i].a[r.i]; await noteGuess(date, "hit"); return send(res, 200, { result: "hit", tier, answer }); }
+  if (r.kind === "suggest") { await noteGuess(date, "suggest"); return send(res, 200, { result: "suggest", answer: p[i].a[r.i][1] }); }
   if (r.kind === "choose") {
+    await noteGuess(date, r.list.length ? "choose" : "ambiguous");
     if (!r.list.length) return send(res, 200, { result: "ambiguous" });
     return send(res, 200, { result: "choose", answers: r.list.map((n) => p[i].a[n][1]) });
   }
   // a known near-miss gets its reason; anything else is saved for the daily answer review
   const why = whyNot(p[i], guess);
-  if (why) return send(res, 200, { result: "miss", why });
-  await noteMiss(isoDay(idx), i, guess);
+  if (why) { await noteGuess(date, "why"); return send(res, 200, { result: "miss", why }); }
+  await Promise.all([noteMiss(date, i, guess), noteGuess(date, "miss")]);
   send(res, 200, { result: "miss" });
 };
 
@@ -41,4 +44,11 @@ async function noteMiss(date, i, guess) {
   const text = norm(guess);
   if (text.length < 2 || text.length > 40 || !/[a-z]/.test(text)) return;
   await Promise.race([stats.recordMiss(date, i, text).catch(() => {}), new Promise((r) => setTimeout(r, 700))]);
+}
+
+// Counts the guess toward the day's numbers (hits, misses, ...) for the morning rundown.
+// Like noteMiss, it never holds a reply up for long and never turns into an error.
+async function noteGuess(date, result) {
+  if (!stats.enabled() || (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production")) return;
+  await Promise.race([analytics.guess(date, result).catch(() => {}), new Promise((r) => setTimeout(r, 500))]);
 }

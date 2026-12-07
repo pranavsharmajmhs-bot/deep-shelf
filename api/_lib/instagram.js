@@ -234,6 +234,15 @@ async function insights(now = new Date(), queue = QUEUE) {
   return out;
 }
 
+// The account's own totals (followers, following, posts) for the daily numbers.
+async function account() {
+  const tok = token();
+  if (!tok || !store.enabled()) return { ok: false, why: !tok ? "no IG_ACCESS_TOKEN" : "no store" };
+  const uid = await userId(tok);
+  const a = await ig("GET", "/" + uid, { fields: "username,followers_count,follows_count,media_count", access_token: tok });
+  return { ok: true, username: a.username, followers: a.followers_count, following: a.follows_count, posts: a.media_count };
+}
+
 // What's queued, what went up, and what failed, for /api/ig-status. Never includes the token.
 async function status(now = new Date()) {
   const configured = !!(process.env.IG_ACCESS_TOKEN || "").trim();
@@ -261,4 +270,4 @@ async function status(now = new Date()) {
   };
 }
 
-module.exports = { plan, run, status, insights, formatOf, searchMusic, QUEUE, SITE, MAX_PER_RUN };
+module.exports = { plan, run, status, insights, account, formatOf, searchMusic, QUEUE, SITE, MAX_PER_RUN };

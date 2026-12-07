@@ -1,0 +1,87 @@
+// The daily numbers: one snapshot per game day with the site (visitors, where they came from,
+// starts, guesses, finishes, shares) and social media (Instagram followers and each post's likes
+// and comments, plus TikTok and YouTube when their public pages give counts). The cron
+// api/cron/daily-stats.js saves yesterday's every morning as snap:<date>, so the social numbers
+// build up a history; GET /api/cron/daily-stats?days=7 returns the last few days for the morning rundown.
+"use strict";
+const store = require("./stats");
+const analytics = require("./analytics");
+const instagram = require("./instagram");
+const socials = require("./socials");
+const { dayIndex, isoDay, puzzleFor } = require("./game");
+
+const DAY = 86400000;
+const shift = (date, n) => new Date(Date.parse(date) + n * DAY).toISOString().slice(0, 10);
+const utcToday = (now = new Date()) => now.toISOString().slice(0, 10);
+const parse = (s) => { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } };
+const settle = async (p) => { try { return await p; } catch (e) { return { ok: false, why: String(e.message || e).slice(0, 160) }; } };
+
+async function site(date) {
+  const idx = dayIndex(date);
+  const n = idx === null ? 5 : puzzleFor(idx).length;
+  const [a, g] = await Promise.all([analytics.read(date), store.read(date, n)]);
+  const total = g.scores.reduce((s, c) => s + c, 0);
+  const sum = g.scores.reduce((s, c, v) => s + c * v, 0);
+  let best = 0; g.scores.forEach((c, v) => { if (c) best = v; });
+  const guesses = Object.values(a.guesses).reduce((s, c) => s + c, 0);
+  return {
+    ...a,
+    finished: g.players,
+    avgShelves: total ? Math.round((sum / total) * 10) / 10 : null,
+    bestShelves: total ? best : null,
+    guessTotal: guesses,
+    hitRate: guesses ? Math.round(((a.guesses.hit || 0) / guesses) * 100) : null,
+    finishRate: a.started ? Math.round((g.players / a.started) * 100) : null,
+  };
+}
+
+async function social() {
+  const [acct, ins, tiktok, youtube] = await Promise.all([settle(instagram.account()), settle(instagram.insights()), settle(socials.tiktok()), settle(socials.youtube())]);
+  const posts = (ins.posts || []).filter((p) => !p.error).map((p) => {
+    const row = { id: p.id, format: p.format, posted: p.posted, link: p.link, likes: p.likes, comments: p.comments };
+    for (const k of ["views", "reach", "shares", "saved"]) if (p[k] != null) row[k] = p[k];
+    return row;
+  });
+  const sum = (k) => posts.reduce((s, p) => s + (Number(p[k]) || 0), 0);
+  return {
+    instagram: {
+      ...(acct.ok ? { followers: acct.followers, following: acct.following, posts: acct.posts } : { accountError: acct.why }),
+      likes: sum("likes"), comments: sum("comments"),
+      ...(posts.some((p) => p.views != null) ? { views: sum("views"), shares: sum("shares"), saved: sum("saved") } : { viewsMissing: "token lacks the insights permission" }),
+      perPost: posts,
+      ...(ins.ok === false ? { insightsError: ins.why } : {}),
+    },
+    tiktok, youtube,
+  };
+}
+
+// Builds (and with save, stores) the snapshot for one day.
+async function snapshot(date, { withSocial = true, save = true, now = new Date() } = {}) {
+  const snap = { date, at: now.toISOString(), site: await site(date) };
+  if (withSocial) Object.assign(snap, await social());
+  if (save) await store.run([["SET", "snap:" + date, JSON.stringify(snap), "EX", analytics.KEEP]]);
+  return snap;
+}
+
+// The last `days` finished days (newest first), today so far, and retention by first-visit day.
+async function report(days = 7, now = new Date(), live = false) {
+  const today = utcToday(now);
+  const dates = Array.from({ length: days }, (_, i) => shift(today, -1 - i));
+  const [saved] = await store.run([["MGET", ...dates.map((d) => "snap:" + d)]]);
+  const daysOut = await Promise.all(dates.map(async (d, i) => parse(saved && saved[i]) || { ...(await snapshot(d, { withSocial: false, save: false, now })), note: "no morning snapshot; site numbers only" }));
+  // day-over-day change in the running social totals
+  daysOut.forEach((s, i) => {
+    const prev = daysOut.slice(i + 1).find((p) => p.instagram && p.instagram.followers != null);
+    if (s.instagram && prev) {
+      s.instagram.change = {};
+      for (const k of ["followers", "likes", "comments", "views"]) if (s.instagram[k] != null && prev.instagram[k] != null) s.instagram.change[k] = s.instagram[k] - prev.instagram[k];
+    }
+  });
+  const cohorts = Array.from({ length: 31 }, (_, i) => shift(today, -1 - i));
+  const retention = (await analytics.retention(cohorts, today)).filter((r) => r.size);
+  const out = { ok: true, at: now.toISOString(), today: { date: today, ...(await site(today)) }, days: daysOut, retention, trackingSince: "2026-12-07" };
+  if (live) out.socialNow = await social(); // social totals right now, when a snapshot is missing or stale
+  return out;
+}
+
+module.exports = { snapshot, report, site, social, shift, utcToday, isoDay };
