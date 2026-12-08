@@ -198,6 +198,8 @@ const pickL = (list, look, salt = 0) => list[(((look + salt) % list.length) + li
 const EDIT_TAGS = "#deepshelf #booktok #bookstagram #booktrivia";
 // the last line of an edit-style caption: often nothing, since these are meant to play like clips rather than ads
 const soft = (look) => { const line = pickL(["", `new shelf daily, link in bio`, "", `play it free at ${SITE}`, `the game's in bio`], look); return line ? ["", line] : []; };
+// "the The Big Bad Wolf train" reads wrong: drop a leading "The" inside a sentence
+const bare = (s) => String(s).replace(/^the /i, "");
 const FORMATS = {
   // morning: today's prompt (only its Paperback answers are ever shown)
   countdown: { slot: "today", moods: ["game", "hype", "pop"], ok: () => true, make: (p, iso, look) => ({
@@ -221,7 +223,7 @@ const FORMATS = {
     return { title: "live chat spams the obvious answer",
       data: { kind: "chat", seed: numberOf(iso) + 40, look, q: p.q, common },
       caption: [pickL([
-        `asked chat to ${lowerFirst(p.q)}. chat said ${c}. chat said ${c} again 💀`,
+        `asked chat to ${lowerFirst(p.q)}. chat said ${c}. chat said ${c} again 💀\n\nchat needs help. rarest one you can name? 👇`,
         `${lowerFirst(p.q)}. chat, we know about ${c}. say something else 👇`,
         `${lowerFirst(p.q)}. everyone types ${c}. be the one who doesn't 👇`,
       ], look), ...soft(look), ``, EDIT_TAGS] };
@@ -244,8 +246,8 @@ const FORMATS = {
     return { title: "low-poly platform (still waiting for anything but the obvious answer)",
       data: { kind: "platform", seed: numberOf(iso) + 130, look, q: p.q, common },
       caption: [pickL([
-        `him waiting for one person to not say ${c} 🐕`,
-        `${lowerFirst(p.q)}. every train is the ${c} train. be a different train 👇`,
+        `him waiting for one person to not say ${c} 🐕\n\nbe that person 👇`,
+        `${lowerFirst(p.q)}. every train is the ${bare(c)} train. be a different train 👇`,
         `${lowerFirst(p.q)}. he's been waiting all day for an answer that isn't ${c} 👇`,
       ], look), ...soft(look + 10), ``, "#deepshelf #booktok #bookstagram #lowpoly"] };
   } },
@@ -271,7 +273,7 @@ const FORMATS = {
     const tiers = tiersOf(p);
     return { title: "answers ladder",
       data: { kind: "reveal", seed: numberOf(iso) + 50, look, number: numberOf(iso) - 1, q: p.q, tiers, total: p.a.length },
-      caption: [pickL([`Yesterday's shelf: ${lowerFirst(p.q)}. Here's how rare it got.`, `The answers are in: ${lowerFirst(p.q)}.`, `${p.q}: from what everyone said to what almost nobody did.`], look), ``,
+      caption: [pickL([`Yesterday's shelf: ${lowerFirst(p.q)}. Here's how rare it got. What did you say? 👇`, `The answers are in: ${lowerFirst(p.q)}. Where did yours land? 👇`, `${p.q}: from what everyone said to what almost nobody did. Which tier are you? 👇`], look), ``,
         ...tiers.map((names, t) => `${NAMES[t]}: ${names.join(", ")}`), ``,
         `${p.a.length} right answers in all. Which one did you get? A new shelf every day, link in bio.`, ``, TAGS] };
   } },
@@ -308,7 +310,7 @@ const FORMATS = {
     return { title: finish ? "boss fight (First Edition finishes it)" : "boss fight (left on 1 HP)",
       data: { kind: "boss", seed: numberOf(iso) + 60, look, q: p.q, picks },
       caption: [finish ? pickL([
-        `boss fight: ${lowerFirst(p.q)}. ${picks[0]} did 1 damage. ${picks[4]} did the rest 💥`,
+        `boss fight: ${lowerFirst(p.q)}. ${picks[0]} did 1 damage. ${picks[4]} did the rest 💥\n\nwhat's your finisher? 👇`,
         `${lowerFirst(p.q)}. it took a first edition to finish it. what would your finisher be? 👇`,
       ], look >> 1) : pickL([
         `boss fight: ${lowerFirst(p.q)}. it's on 1 hp and only a first edition finishes it 👇`,
@@ -320,7 +322,7 @@ const FORMATS = {
     return { title: "skit (the rarest answer is the punchline)",
       data: { kind: "skit", mode: "reveal", seed: numberOf(iso) + 85, look, q: p.q, picks },
       caption: [pickL([
-        `${lowerFirst(p.q)}. everyone says ${picks[0]}. somebody always says ${picks[4]} 💀`,
+        `${lowerFirst(p.q)}. everyone says ${picks[0]}. somebody always says ${picks[4]} 💀\n\nwhich one are you? 👇`,
         `pov: you know ${picks[4]} exists. ${lowerFirst(p.q)} 👇`,
         `${lowerFirst(p.q)}: ${picks[0]} or ${picks[4]}? be honest 👇`,
       ], look), ...soft(look + 6), ``, "#deepshelf #booktok #bookstagram #skit"] };
@@ -333,7 +335,7 @@ const FORMATS = {
     return { title: look % 2 === 1 ? "appraisal (the First Edition is priceless)" : "appraisal (First Edition under a cloth)",
       data: { kind: "appraisal", seed: numberOf(iso) + 95, look, q: p.q, picks },
       caption: [pickL([
-        `took yesterday's answers to the appraiser. ${lowerFirst(p.q)}. ${picks[0]} got a dead stare 💀`,
+        `took yesterday's answers to the appraiser. ${lowerFirst(p.q)}. ${picks[0]} got a dead stare 💀\n\nwhat would you bring in? 👇`,
         `${lowerFirst(p.q)}. ${picks[0]} is worth basically nothing. ${picks[3]}? different story 👇`,
         `appraisal day: ${lowerFirst(p.q)}. what's your rarest one worth? 👇`,
       ], look), ...soft(look + 7), ``, "#deepshelf #booktok #bookstagram #booktrivia"] };
@@ -347,7 +349,7 @@ const FORMATS = {
     return { title: "blocky 3D build (gold block = First Edition)",
       data: { kind: "build", seed: numberOf(iso) + 110, look, q: p.q, picks },
       caption: [pickL([
-        `built a house out of yesterday's answers. ${lowerFirst(p.q)}. ${picks[0]} is the floor, ${picks[4]} turned the lights on 🏠`,
+        `built a house out of yesterday's answers. ${lowerFirst(p.q)}. ${picks[0]} is the floor, ${picks[4]} turned the lights on 🏠\n\nwhat's your gold block? 👇`,
         `every answer is a block. ${lowerFirst(p.q)}. what's your gold block? 👇`,
         `${lowerFirst(p.q)}: ${picks[0]} holds the house up. ${picks[4]} goes on top 👇`,
       ], look), ...soft(look + 8), ``, "#deepshelf #booktok #bookstagram #satisfying #booktrivia"] };
@@ -358,7 +360,7 @@ const FORMATS = {
     return { title: look % 3 === 0 ? "answers as planets (card)" : "answers as planets (zoom on the gold one)",
       data: { kind: "planets", seed: numberOf(iso) + 120, look, q: p.q, picks },
       caption: [pickL([
-        `if yesterday's answers were planets. ${lowerFirst(p.q)}. ${picks[0]} is the gas giant, ${picks[4]} is the tiny gold one 🪐`,
+        `if yesterday's answers were planets. ${lowerFirst(p.q)}. ${picks[0]} is the gas giant, ${picks[4]} is the tiny gold one 🪐\n\nname a tinier one 👇`,
         `${lowerFirst(p.q)}, sized by how many people said it. the smallest one wins 👇`,
         `the answer solar system: ${lowerFirst(p.q)}. what's your tiny planet? 👇`,
       ], look), ...soft(look + 9), ``, "#deepshelf #booktok #bookstagram #space #booktrivia"] };
@@ -513,7 +515,7 @@ async function main() {
         posts.push({ id: `${iso}-2-passage`, format: "passage", title: `${weekday(iso)}, noon: passage`, reel: true, music: trackInfo(trackFor(`${iso}-2-passage`, ["chill"], iso, 4, taken, release)), ...SLOTS.passage(iso),
           data: { kind: "passage", seed: numberOf(iso) + 90, text: tidy(ps.text), author: ps.author, book: ps.book, year: ps.year }, caption: [
           `From the stacks: ${ps.author}, ${ps.book} (${ps.year}).`, ``, ps.note, ``,
-          `Finish each day's shelf to unlock a passage like this. Link in bio.`, ``, TAGS] });
+          `Have you read it? 👇`, ``, `Finish each day's shelf to unlock a passage like this. Link in bio.`, ``, TAGS] });
       }
       if (!y) continue;
       // evening: yesterday's teaser, answered; noon: yesterday's most-answered other prompt
