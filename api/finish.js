@@ -29,6 +29,8 @@ module.exports = async (req, res) => {
     pts += TIERS[p[i].a[m][0]].pts;
   }
   try {
+    // Vercel's preview copies (the practice branch) never count toward real numbers
+    if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production") return send(res, 200, await stats.read(isoDay(idx), p.length));
     send(res, 200, await stats.record(isoDay(idx), body.pid, Math.round(pts / 10), picks));
   } catch (e) {
     send(res, 503, { error: "store" });

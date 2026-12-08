@@ -11,6 +11,9 @@ const socials = require("./socials");
 const { dayIndex, isoDay, puzzleFor } = require("./game");
 
 const DAY = 86400000;
+// Game starts were first counted partway through 2026-12-07, after many games had already been
+// played, so finishes can't be compared with starts until the next day.
+const STARTS_SINCE = "2026-12-08";
 const shift = (date, n) => new Date(Date.parse(date) + n * DAY).toISOString().slice(0, 10);
 const utcToday = (now = new Date()) => now.toISOString().slice(0, 10);
 const parse = (s) => { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } };
@@ -31,7 +34,7 @@ async function site(date) {
     bestShelves: total ? best : null,
     guessTotal: guesses,
     hitRate: guesses ? Math.round(((a.guesses.hit || 0) / guesses) * 100) : null,
-    finishRate: a.started ? Math.round((g.players / a.started) * 100) : null,
+    finishRate: date >= STARTS_SINCE && a.started ? Math.round((g.players / a.started) * 100) : null,
   };
 }
 
@@ -69,6 +72,8 @@ async function report(days = 7, now = new Date(), live = false) {
   const dates = Array.from({ length: days }, (_, i) => shift(today, -1 - i));
   const [saved] = await store.run([["MGET", ...dates.map((d) => "snap:" + d)]]);
   const daysOut = await Promise.all(dates.map(async (d, i) => parse(saved && saved[i]) || { ...(await snapshot(d, { withSocial: false, save: false, now })), note: "no morning snapshot; site numbers only" }));
+  // snapshots saved before STARTS_SINCE existed still carry a rate
+  daysOut.forEach((s) => { if (s.date < STARTS_SINCE && s.site) s.site.finishRate = null; });
   // day-over-day change in the running social totals
   daysOut.forEach((s, i) => {
     const prev = daysOut.slice(i + 1).find((p) => p.instagram && p.instagram.followers != null);

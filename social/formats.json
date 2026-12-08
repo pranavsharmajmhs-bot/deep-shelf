@@ -2,16 +2,16 @@
   "_about": "How often each Reel format gets picked. render-posts.js lets the formats used in the last few picks sit out, then draws among the rest, weighted by these numbers and by how long each has waited; a weight above 1 brings a format back more often, below 1 less, and 0 retires it. The weekly task sets these from /api/ig/insights (views, reach, shares, saves per format; likes and comments while the token lacks the insights permission) and notes why in history.",
   "weights": {
     "countdown": 1,
-    "bold-today": 1,
-    "ladder": 1,
-    "loot": 1,
+    "bold-today": 1.5,
+    "ladder": 0.5,
+    "loot": 1.5,
     "tierlist": 1,
     "bold": 1,
     "chat": 1.2,
     "boss": 1.2,
-    "rarer": 1.2,
-    "skit-today": 1.5,
-    "skit": 2,
+    "rarer": 0.6,
+    "skit-today": 2,
+    "skit": 2.5,
     "appraisal": 1.2,
     "build": 2.5,
     "planets": 2.5,
@@ -24,6 +24,7 @@
     "2026-12-06: Pranav (Dec 5): Reels were too fast and low quality, asked for slower pacing, HD, no reused audio, catchy tracks, and to try skits. Added skit-today (morning) at 1.5 and skit (reveal) at 2 so the skits get tried this week; every Reel now slows to a 100 BPM grid and carries its own never-reused library track. Watch the skits' numbers against the rest before reweighting.",
     "2026-12-06: no weight changes. Only two Reels are 2+ days old (countdown Dec 4: 22 likes, 8 comments; loot Dec 4: 10 likes, 6 comments), one per format, and views/shares/saves still need the insights permission, so there is nothing to compare yet. Early read on newer posts: bold-today 29 likes, skit 10 likes + 1 comment on day one, boss 11, rarer 5, chat 4. Added appraisal (reveal) at 1.2: a pixel shopkeeper with a loupe prices yesterday's answers, Paperback gets a dead stare, First Edition is priceless or stays under a cloth.",
     "2026-12-07: Pranav asked for Reels made with the claude-animation-skills styles (github.com/artemnovitckii/claude-animation-skills, MIT) to see if they do better, and to keep going if they do. Added three at 2.5 so they get several slots each over the next two weeks: build (reveal, a 3D blocky cottage builds itself from yesterday's answers, the gold block is the First Edition), planets (reveal, flat space planets sized by how many said each answer) and platform (morning, a PS1 low-poly dog waits on a platform named after today's obvious answer). Compare them as a group (\"anim\") against the older formats: if they beat the rest, raise them and keep making formats in these styles; if not, bring them back toward 1.2. Pranav also asked that Reels use only trending audio.",
-    "2026-12-08: Pranav: \"use trending audios and script for the skits\", starting with the \"in this town, everybody goes out partying... except me... huss huss huss\" trend. Added huss (reveal) at 1.5: a PS1 low-poly night street, the party next door, a blocky kid on his porch \"playing Deep Shelf\", each huss a rarer answer, voiced with Kokoro TTS (social/tts.py), with Instagram's own \"Huss Huss Huss\" track low under it. The first one went straight to the front of the queue (Dec 8, held that day's noon bold). Skits are the best performers so far (about 4x the likes of countdown and ladder)."
+    "2026-12-08: Pranav: \"use trending audios and script for the skits\", starting with the \"in this town, everybody goes out partying... except me... huss huss huss\" trend. Added huss (reveal) at 1.5: a PS1 low-poly night street, the party next door, a blocky kid on his porch \"playing Deep Shelf\", each huss a rarer answer, voiced with Kokoro TTS (social/tts.py), with Instagram's own \"Huss Huss Huss\" track low under it. The first one went straight to the front of the queue (Dec 8, held that day's noon bold). Skits are the best performers so far (about 4x the likes of countdown and ladder).",
+    "2026-12-08: Pranav asked for more of what works. By likes (views still need the insights permission): skit 46, loot 36 and 11, bold-today 31, against ladder 7 and 8 and rarer 6. Raised skit to 2.5, skit-today to 2, loot and bold-today to 1.5; lowered ladder to 0.5 and rarer to 0.6. Small sample, so check again once each has a few more posts."
   ]
 }
