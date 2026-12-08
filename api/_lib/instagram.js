@@ -85,7 +85,9 @@ async function createContainer(t, uid, p, withMusic) {
   }
   const params = { media_type: "REELS", video_url: `${SITE}/${p.video}`, caption: p.caption, share_to_feed: "true", access_token: t };
   if (p.cover) params.cover_url = `${SITE}/${p.cover}`;
-  if (withMusic) params.audio_configuration = JSON.stringify({ audio_id: String(p.music.id), audio_volume: MUSIC_VOLUME, video_volume: VIDEO_VOLUME });
+  if (withMusic) params.audio_configuration = JSON.stringify({ audio_id: String(p.music.id),
+    // a voiced Reel (p.mix, e.g. the huss skit) keeps its track low under the voice
+    audio_volume: (p.mix && p.mix.music) || MUSIC_VOLUME, video_volume: (p.mix && p.mix.video) || VIDEO_VOLUME });
   return (await ig("POST", `/${uid}/media`, params)).id;
 }
 
