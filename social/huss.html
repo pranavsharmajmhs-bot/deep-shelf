@@ -4,22 +4,24 @@
 <meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@800;900&family=Jersey+10&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
 <style>
-  /* "Huss": a skit on the "in this town everybody goes out partying except me... huss huss huss"
-     trend (Nov-Dec 2026, from a Roblox story short), in the PS1 low-poly look of platform.html.
-     Night street, a house party going off next door, and one blocky kid on his porch who is
-     "playing Deep Shelf". Each "huss" drops a rarer answer to yesterday's prompt; then a party
-     guest asks how he got a First Edition: "while you were out partying."
-     The voice is ours (Kokoro TTS, open weights, Apache-2.0), synthesized by render-posts.js and
-     passed in as line lengths; this page times everything from them. Captions sit low, one to
-     three words at a time, white with a black outline, like the original. Pranav, Dec 8 2026:
-     "use trending audios and script for the skits". Needs WebGL (GL_PAGES in render-posts.js). */
+  /* "Huss": a skit on the "in this town everybody goes out partying except me... huss huss huss" trend
+     (Nov-Dec 2026, from a Roblox story short), in the matte-toy Roblox look: beveled rounded boxes,
+     R6 blocky people with painted faces, soft night lighting. Rebuilt Dec 8 2026 (Pranav) after reading
+     the Vhoo "Roblox 3D Video" skill's guidance (vhoo.ai/skills/roblox-video-skill): R6 proportions,
+     rounded-box sets, warm face fill, a steady camera on the huss beats, and the basketball bouncing
+     right on each huss. The character and set code here is our own (RoundedBoxGeometry is three.js,
+     MIT, vendored in social/vendor); none of the skill's files or its Huss audio are used.
+     Night street, a house party next door, and one kid in a beanie bouncing a basketball in his
+     driveway who is "playing Deep Shelf". Each "huss" drops a rarer answer to yesterday's prompt;
+     then a party guest asks how he got a First Edition: "while you were out partying."
+     Voice: Kokoro TTS (social/tts.py), timed by render-posts.js. Captions sit low, one to three words
+     at a time, white with a black outline, like the original. Needs WebGL (GL_PAGES in render-posts.js). */
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{width:1080px;height:1920px;overflow:hidden;background:#0b0f22}
   body{position:relative;font-family:"Inter",sans-serif}
-  #c{position:absolute;left:0;top:0;width:1080px;height:1920px;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+  #c{position:absolute;left:0;top:0;width:1080px;height:1920px;display:block}
   .cap{position:absolute;left:50px;right:50px;top:1240px;text-align:center;font:900 92px/1.05 "Inter",sans-serif;color:#fff;letter-spacing:.01em;opacity:0;text-wrap:balance;
-    -webkit-text-stroke:0;text-shadow:-6px -6px 0 #000,6px -6px 0 #000,-6px 6px 0 #000,6px 6px 0 #000,0 -6px 0 #000,0 6px 0 #000,-6px 0 0 #000,6px 0 0 #000,0 10px 0 #000}
-  #huss{top:700px;font-size:220px;color:#fff;transform-origin:50% 60%}
+    text-shadow:-6px -6px 0 #000,6px -6px 0 #000,-6px 6px 0 #000,6px 6px 0 #000,0 -6px 0 #000,0 6px 0 #000,-6px 0 0 #000,6px 0 0 #000,0 10px 0 #000}
   #q{top:110px;font:700 50px/1.15 "Inter",sans-serif;color:#fff;opacity:0}
   .tier{position:absolute;left:90px;right:90px;top:930px;text-align:center;opacity:0;transform-origin:50% 50%}
   .tier .nm{display:inline-block;font-family:"Pixelify Sans",monospace;font-weight:700;font-size:58px;padding:10px 26px;color:#120e1f;box-shadow:0 0 0 6px #000,10px 12px 0 0 rgba(0,0,0,.6)}
@@ -31,10 +33,9 @@
 </style>
 </head>
 <body>
-<canvas id="c" width="360" height="640"></canvas>
+<canvas id="c" width="540" height="960"></canvas>
 <div class="cap" id="q"></div>
 <div class="tier" id="tier"><div class="nm" id="tnm"></div><div class="an" id="tan"></div></div>
-<div class="cap" id="huss">HUSS!</div>
 <div class="cap" id="cap"></div>
 <div id="hnd">@playdeepshelf</div>
 <div id="flash"></div>
@@ -47,11 +48,12 @@
 //   { kind: "huss", q, picks: [hardcover, signed, firstEdition], look, seed,
 //     vo: [{ text, dur }] x 6  (town, except, playing, huss, guest, while; seconds, already sped up) }
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "./vendor/RoundedBoxGeometry.js";
 const D = JSON.parse(decodeURIComponent(location.hash.slice(1)));
 const { pick, clamp: kc, outBack } = Kit;
 const $ = (id) => document.getElementById(id);
 const LOOK = D.look ?? D.seed ?? 0, OUTRO = Kit.outro(LOOK);
-const RW = 360, RH = 640;
+const RW = 540, RH = 960;
 const VO = D.vo && D.vo.length >= 6 ? D.vo : [
   { text: "In this town, everybody goes out partying.", dur: 2.6 }, { text: "Except me.", dur: 0.9 }, { text: "I'm playing Deep Shelf.", dur: 1.3 },
   { text: "Huss!", dur: 0.55 }, { text: "Bro. How did you get a First Edition?", dur: 1.6 }, { text: "While you were out partying.", dur: 1.4 }];
@@ -59,7 +61,7 @@ const VO = D.vo && D.vo.length >= 6 ? D.vo : [
 // ---------- the timeline, from the voice lines (about 2 s for everything a viewer reads) ----------
 const S = {};
 S.l0 = 0.45;                                   // "in this town, everybody goes out partying." over the wide street
-S.cutB = Math.max(3.4, S.l0 + VO[0].dur + 0.5); // cut to the kid on his porch
+S.cutB = Math.max(3.4, S.l0 + VO[0].dur + 0.5); // cut to the kid in his driveway
 S.l1 = S.cutB + 0.3;                           // "except me."
 S.cutC = S.l1 + VO[1].dur + 0.55;              // push in on the phone
 S.l2 = S.cutC + 0.2;                           // "I'm playing Deep Shelf."
@@ -71,7 +73,6 @@ S.l5 = S.cutF + 0.25;
 S.h4 = S.l5 + VO[5].dur + 0.55;                // one more huss
 S.end = S.h4 + 1.25;                           // the handle, or the card on every third look
 const DURATION = S.end + (OUTRO === "card" ? 2.4 : 1.3);
-// [start, line] for render-posts.js to mix the voice in
 const VOICE = [[S.l0, 0], [S.l1, 1], [S.l2, 2], [S.h[0], 3], [S.h[1], 3], [S.h[2], 3], [S.l4, 4], [S.l5, 5], [S.h4, 3]].map(([t, i]) => ({ t: +t.toFixed(3), line: i }));
 
 // ---------- this Reel's look ----------
@@ -79,11 +80,10 @@ const q = String(D.q || "").replace(/^./, (c) => c.toLowerCase());
 const picks = (D.picks && D.picks.length >= 3 ? D.picks : ["Empusa", "Lamia", "Ceto"]).slice(0, 3);
 const TIERS = [["Hardcover", "#e0a85a"], ["Signed Copy", "#b98cff"], ["First Edition", "#f2c14e"]];
 const PARTY = pick([[0xff3fa4, 0x3ff2ff, 0xffe14a], [0x7a5cff, 0xff5c7a, 0x5cffb0], [0xff8a1f, 0x1fd2ff, 0xff1fe0], [0x39ff6a, 0xff3f3f, 0x3f6aff]], LOOK);
-const HOODIE = pick([0x2c5fd6, 0x2f9e5a, 0xc23b3b, 0x6d3fc0, 0x222428], LOOK, 1);
-const BEANIE = pick([[0x2c4fd6, 0xf2c14e], [0xd63a2c, 0xffffff], [0x1e1e22, 0xf2c14e], [0x2f9e5a, 0xffffff]], LOOK, 2);
-const SKIN = pick([0xf2c27a, 0xd99a5f, 0x8a5a3a, 0xf5d0a0, 0xb97a4e], LOOK, 3);   // Roblox-yellow first
+const HOODIE = pick(["#2f6bff", "#27a85a", "#e0453a", "#7b4bd6", "#e8a21c"], LOOK, 1);
+const BEANIE = pick([["#e0453a", "#ffe08a"], ["#facc15", "#222222"], ["#2f6bff", "#ffffff"], ["#27a85a", "#ffffff"]], LOOK, 2);
+const SKIN = pick(["#f6d2aa", "#e0a878", "#8a5a3a", "#f2c48f", "#b97a4e"], LOOK, 3);
 const MOON = pick(["full", "crescent", "full"], LOOK, 1);
-const ENDLINE = pick(["while you were out partying.", "huss.", "the shelf doesn't party."], LOOK, 1);
 $("q").textContent = q;
 if (OUTRO === "card") $("end").innerHTML = `<div class="t" id="cardw" style="top:560px">${Kit.card(pick(["stay in. play the shelf.", "new prompts every day", "be the one who stayed in"], LOOK, 1), "#0b0f22")}</div>`;
 
@@ -92,240 +92,243 @@ const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(s
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
-const renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: false, preserveDrawingBuffer: true });
+const renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1); renderer.setSize(RW, RH, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
-const FOG = 0x0d1230;
-scene.background = new THREE.Color(FOG);
-scene.fog = new THREE.Fog(FOG, 12, 34);
-const camera = new THREE.PerspectiveCamera(50, RW / RH, 0.08, 90);
+const FOG = 0x1a2150;
+scene.fog = new THREE.Fog(FOG, 16, 46);
+const camera = new THREE.PerspectiveCamera(46, RW / RH, 0.1, 120);
 
-// ------------------------------------------------------------ PS1 look (as platform.html): vertex snapping + 4x4 dither to 5 bits
-const SNX = (RW / 2).toFixed(1), SNY = (RH / 2).toFixed(1);
-function ps1(m) {
-  m.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
-      if (gl_Position.w > 0.0) { vec2 sn = vec2(${SNX}, ${SNY});
-        gl_Position.xy = floor(gl_Position.xy / gl_Position.w * sn + 0.5) / sn * gl_Position.w; }`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
-      { const float BY[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
-        ivec2 q = ivec2(mod(gl_FragCoord.xy, 4.0));
-        float th = (BY[q.x + q.y * 4] + 0.5) / 16.0 - 0.5;
-        gl_FragColor.rgb = clamp(floor(gl_FragColor.rgb * 31.0 + th + 0.5) / 31.0, 0.0, 1.0); }`);
-  };
-  m.customProgramCacheKey = () => 'ps1';
-  return m;
-}
-const lam = (o) => ps1(new THREE.MeshLambertMaterial(Object.assign({ flatShading: true }, o)));
-const basic = (o) => ps1(new THREE.MeshBasicMaterial(o));
-
-function tex(w, h, draw) {
-  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-  const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; draw(g, w, h);
-  const t = new THREE.CanvasTexture(cv);
-  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-const rgbOf = (h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
-const col = (h, k = 1) => { const [r, g, b] = rgbOf(h); return `rgb(${clamp(r * k, 0, 255) | 0},${clamp(g * k, 0, 255) | 0},${clamp(b * k, 0, 255) | 0})`; };
-const px = (g, x, y, c, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-const noise = (g, x0, y0, w, h, base, j) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) px(g, x, y, col(base, 1 + (rnd() * 2 - 1) * j)); };
-function uvs(geo, sx, sy) { const a = geo.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i) * sx, a.getY(i) * sy); return geo; }
-const box = (parent, w, h, d, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); parent.add(m); return m;
+// ------------------------------------------------------------ helpers
+const mat = (c, r = 0.8, extra = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r, metalness: 0 }, extra));
+const rbox = (parent, w, h, d, m, x = 0, y = 0, z = 0, r = Math.min(w, h, d) * 0.22) => {
+  const g = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.max(0.004, Math.min(r, Math.min(w, h, d) / 2 - 0.002))), m); g.position.set(x, y, z); parent.add(g); return g;
 };
-const plane = (parent, w, h, mat, x, y, z, rx = 0, ry = 0, sx = 1, sy = 1, segX = 1, segY = 1) => {
-  const m = new THREE.Mesh(uvs(new THREE.PlaneGeometry(w, h, segX, segY), sx, sy), mat); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); parent.add(m); return m;
-};
+const cv2d = (w, h, draw) => { const cv = document.createElement("canvas"); cv.width = w; cv.height = h; const g = cv.getContext("2d"); draw(g, w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; };
 
-// ------------------------------------------------------------ textures
-const T = {};
-T.grass = tex(32, 32, (g) => { for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const r = rnd(); px(g, x, y, col(r < .5 ? 0x2c5a2a : r < .8 ? 0x234a22 : 0x3a6c33, .9 + rnd() * .15)); } });
-T.road = tex(32, 32, (g) => { noise(g, 0, 0, 32, 32, 0x34343c, .08); for (let x = 0; x < 32; x++) if ((x >> 3) % 2 === 0) px(g, x, 15, col(0xe8d070), 1, 2); });
-T.walk = tex(32, 32, (g) => { noise(g, 0, 0, 32, 32, 0x8a8478, .06); for (let i = 0; i < 32; i++) { px(g, i, 0, col(0x5c574e)); px(g, 0, i, col(0x5c574e)); px(g, 16, i, col(0x6a645a)); } });
-T.siding = (base) => tex(32, 32, (g) => { for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) px(g, x, y, col(base, (y % 4 === 3 ? .78 : 1) * (.94 + rnd() * .08))); });
-T.roof = tex(32, 32, (g) => { for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) px(g, x, y, col(0x3a2a2a, ((y % 6 === 5) ? .7 : 1) * (.9 + rnd() * .15) * (((x + (y / 6 | 0) * 4) % 8 === 0) ? .75 : 1))); });
-T.door = tex(16, 32, (g) => { noise(g, 0, 0, 16, 32, 0x6a3a22, .06); px(g, 2, 3, col(0x4a2814), 12, 11); px(g, 2, 17, col(0x4a2814), 12, 12); px(g, 12, 18, col(0xe0c060), 2, 2); });
-T.fence = tex(32, 16, (g) => { g.clearRect(0, 0, 32, 16); for (let x = 0; x < 32; x += 4) { px(g, x, 1, col(0xe8e2d4), 3, 15); px(g, x + 1, 0, col(0xe8e2d4), 1, 1); } px(g, 0, 4, col(0xcfc8b8), 32, 2); px(g, 0, 11, col(0xcfc8b8), 32, 2); });
-T.face = tex(16, 16, (g) => {                      // the classic blocky face: two dots and a smile, on skin
-  px(g, 0, 0, col(SKIN), 16, 16);
-  px(g, 4, 5, col(0x111111), 2, 3); px(g, 10, 5, col(0x111111), 2, 3);
-  px(g, 4, 11, col(0x111111), 1, 1); px(g, 5, 12, col(0x111111), 6, 1); px(g, 11, 11, col(0x111111), 1, 1);
+// ------------------------------------------------------------ night sky (a gradient with stars and a moon, as the background)
+scene.background = cv2d(270, 480, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#070b24"); gr.addColorStop(0.55, "#1b2457"); gr.addColorStop(1, "#3a3f78");
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = "#fff6d8"; for (let i = 0; i < 70; i++) { g.globalAlpha = 0.45 + rnd() * 0.5; g.fillRect(rnd() * w, rnd() * h * 0.55, rnd() < 0.15 ? 2 : 1, rnd() < 0.15 ? 2 : 1); }
+  g.globalAlpha = 1;
+  g.fillStyle = "#fff4d0"; g.beginPath(); g.arc(w * 0.8, h * 0.13, 17, 0, 7); g.fill();
+  if (MOON === "crescent") { g.fillStyle = "#1b2457"; g.beginPath(); g.arc(w * 0.8 + 8, h * 0.13 - 3, 15, 0, 7); g.fill(); }
 });
-T.faceFlat = tex(16, 16, (g) => {                  // dead calm: flat mouth, half-lidded
-  px(g, 0, 0, col(SKIN), 16, 16);
-  px(g, 4, 6, col(0x111111), 2, 2); px(g, 10, 6, col(0x111111), 2, 2); px(g, 3, 5, col(SKIN, .8), 4, 1); px(g, 9, 5, col(SKIN, .8), 4, 1);
-  px(g, 5, 12, col(0x111111), 6, 1);
-});
-T.faceG = (skin) => tex(16, 16, (g) => {           // party guest: open grin
-  px(g, 0, 0, col(skin), 16, 16);
-  px(g, 4, 5, col(0x111111), 2, 3); px(g, 10, 5, col(0x111111), 2, 3);
-  px(g, 4, 10, col(0x111111), 8, 1); px(g, 4, 11, col(0x111111), 1, 2); px(g, 11, 11, col(0x111111), 1, 2); px(g, 5, 13, col(0x111111), 6, 1); px(g, 5, 11, col(0xb83a3a), 6, 2);
-});
-T.faceShock = (skin) => tex(16, 16, (g) => {       // the guest, stunned
-  px(g, 0, 0, col(skin), 16, 16);
-  px(g, 3, 4, col(0x111111), 3, 4); px(g, 10, 4, col(0x111111), 3, 4); px(g, 4, 5, col(0xffffff)); px(g, 11, 5, col(0xffffff));
-  px(g, 6, 10, col(0x111111), 4, 4); px(g, 7, 11, col(0x5a1a1a), 2, 2);
-});
-T.screen = tex(24, 40, (g) => {                    // the phone: Deep Shelf's shelf, a gold book glowing
-  px(g, 0, 0, col(0x1a1030), 24, 40);
-  px(g, 2, 3, col(0xf2c14e), 20, 4);
-  for (let r = 0; r < 4; r++) { px(g, 2, 12 + r * 7, col(0x6a4a2a), 20, 1); for (let b = 0; b < 6; b++) px(g, 3 + b * 3, 8 + r * 7, col([0xd98a4a, 0x7aa0d8, 0xb98cff, 0x8ac46a, 0xf2c14e, 0xe06a6a][(b + r) % 6]), 2, 4); }
-  px(g, 10, 36, col(0xf3e7c9), 4, 2);
-});
-T.stars = tex(64, 64, (g) => { g.clearRect(0, 0, 64, 64); for (let k = 0; k < 40; k++) px(g, rnd() * 64 | 0, rnd() * 64 | 0, col(0xf6f2da, .7 + rnd() * .3)); });
 
 // ------------------------------------------------------------ lights
-const hemi = new THREE.HemisphereLight(0x8090d8, 0x1a1428, 1.05); scene.add(hemi);
-const moonL = new THREE.DirectionalLight(0xbfcaff, 0.9); moonL.position.set(-6, 9, 6); scene.add(moonL);
-const discoA = new THREE.PointLight(PARTY[0], 14, 9, 1.6); discoA.position.set(-4.2, 1.6, -0.6); scene.add(discoA);
-const discoB = new THREE.PointLight(PARTY[1], 10, 8, 1.6); discoB.position.set(-6.4, 1.2, 0.4); scene.add(discoB);
-const porch = new THREE.PointLight(0xffc477, 4.5, 6, 1.8); porch.position.set(3.2, 2.15, -0.5); scene.add(porch);
-const phoneL = new THREE.PointLight(0x9fb4ff, 0, 1.6, 2); scene.add(phoneL);
+scene.add(new THREE.HemisphereLight(0x8fa0ff, 0x2a2540, 1.35));
+const moonL = new THREE.DirectionalLight(0xc6d2ff, 1.25); moonL.position.set(-6, 10, 8); scene.add(moonL);
+const discoA = new THREE.PointLight(PARTY[0], 22, 12, 1.4); discoA.position.set(-4.5, 1.8, 0.4); scene.add(discoA);
+const discoB = new THREE.PointLight(PARTY[1], 16, 10, 1.4); discoB.position.set(-7.0, 1.4, 0.8); scene.add(discoB);
+const lampL = new THREE.PointLight(0xffc880, 9, 9, 1.5); lampL.position.set(5.6, 3.3, 1.2); scene.add(lampL);   // warm streetlamp over the kid
+const faceFill = new THREE.PointLight(0xffe6c0, 3.2, 6, 1.6); faceFill.position.set(3.4, 1.8, 2.6); scene.add(faceFill);
+const phoneL = new THREE.PointLight(0x9fb4ff, 0, 1.8, 2); scene.add(phoneL);
 
 // ------------------------------------------------------------ the street
-plane(scene, 60, 30, lam({ map: T.grass }), 0, 0, -6, -Math.PI / 2, 0, 20, 10, 20, 10);
-plane(scene, 60, 3.2, lam({ map: T.road }), 0, 0.01, 3.4, -Math.PI / 2, 0, 15, 1, 30, 2);
-plane(scene, 60, 1.0, lam({ map: T.walk }), 0, 0.012, 1.4, -Math.PI / 2, 0, 30, 1, 30, 1);
-// sky dome bits: moon and stars, far behind
-const sky = new THREE.Mesh(new THREE.PlaneGeometry(70, 30), basic({ map: T.stars, transparent: true, fog: false }));
-T.stars.repeat.set(5, 2); sky.position.set(0, 13, -26); scene.add(sky);
-const moon = new THREE.Mesh(new THREE.CircleGeometry(1.5, 10), basic({ color: 0xfff6d8, fog: false })); moon.position.set(5.5, 11.5, -25); scene.add(moon);
-if (MOON === "crescent") { const bite = new THREE.Mesh(new THREE.CircleGeometry(1.4, 10), basic({ color: FOG, fog: false })); bite.position.set(6.1, 11.8, -24.9); scene.add(bite); }
+const grass = mat(0x2f7a45, 0.95), road = mat(0x3b3d4a, 0.9), walk = mat(0x9a9588, 0.85), slab = mat(0xaaa496, 0.85);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(90, 60), grass); ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, -15); scene.add(ground);
+const rd = new THREE.Mesh(new THREE.PlaneGeometry(90, 4), road); rd.rotation.x = -Math.PI / 2; rd.position.set(0, 0.01, 5.2); scene.add(rd);
+for (let i = -9; i <= 9; i++) { const l = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.14), mat(0xf2d86a, 0.8)); l.rotation.x = -Math.PI / 2; l.position.set(i * 2.2, 0.02, 5.2); scene.add(l); }
+rbox(scene, 90, 0.1, 1.3, walk, 0, 0.03, 2.55, 0.02);
+rbox(scene, 4.4, 0.06, 3.4, slab, 3.9, 0.06, 0.3, 0.02);            // the kid's driveway
+for (const [x, s, c] of [[-16, 9, 0x1a3a4a], [-2, 12, 0x16334a], [14, 10, 0x1a3a4a], [28, 8, 0x16334a]]) {   // distant hills
+  const h = new THREE.Mesh(new THREE.SphereGeometry(s, 16, 8), mat(c, 1)); h.scale.set(1.6, 0.55, 1); h.position.set(x, -s * 0.2, -34); scene.add(h);
+}
 
-function house(x, z, w, d, h, siding, lit) {
+function tree(x, z, s = 1) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); scene.add(g);
+  const t = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 1.3, 8), mat(0x6a4a30)); t.position.y = 0.65; g.add(t);
+  for (const [dy, r] of [[1.5, 0.95], [2.15, 0.7], [2.7, 0.45]]) { const c = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), mat(0x2f8a4a, 0.9)); c.position.y = dy; g.add(c); }
+}
+[[-14, -6, 1.3], [-9.5, -7.5, 1.1], [-1.4, -6.5, 1.2], [9.4, -6.5, 1.3], [13.5, -7, 1.1], [-18, -4, 1.4], [18, -4.5, 1.3], [-5.5, -9, 1.5], [6.5, -10, 1.4]].forEach(([x, z, s]) => tree(x, z, s));
+
+function house(x, z, w, d, h, wall, lit, roofC) {
   const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
-  const wall = lam({ map: T.siding(siding) });
-  box(g, w, h, d, wall, 0, h / 2, 0);
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.78, 1.5, 4), lam({ map: T.roof }));
-  roof.rotation.y = Math.PI / 4; roof.scale.set(w / Math.max(w, d), 1, d / Math.max(w, d)); roof.position.y = h + 0.75; g.add(roof);
-  plane(g, 0.8, 1.6, lam({ map: T.door }), 0, 0.8, d / 2 + 0.01);
+  rbox(g, w, h, d, mat(wall, 0.85), 0, h / 2, 0, 0.08);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.74, 1.5, 4), mat(roofC, 0.85));
+  roof.rotation.y = Math.PI / 4; roof.scale.set(w / Math.max(w, d) * 1.08, 1, d / Math.max(w, d) * 1.08); roof.position.y = h + 0.75; g.add(roof);
+  rbox(g, 0.45, 0.9, 0.45, mat(0x7a4b3a), w * 0.28, h + 0.9, -d * 0.1, 0.05);
+  rbox(g, 0.85, 1.6, 0.1, mat(0x7a4a2a), 0, 0.8, d / 2 + 0.03, 0.04);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), mat(0xe8c060, 0.3)); knob.position.set(0.28, 0.8, d / 2 + 0.1); g.add(knob);
   const wins = [];
-  for (const [wx, wy] of [[-w / 2 + 0.75, h * 0.62], [w / 2 - 0.75, h * 0.62], [-w / 2 + 0.75, h * 0.22 + 0.5], [w / 2 - 0.75, h * 0.22 + 0.5]]) {
-    if (wy < 1.0 && Math.abs(wx) < 0.9) continue;
-    const m = basic({ color: lit }); const p = plane(g, 0.75, 0.6, m, wx, wy, d / 2 + 0.012); wins.push(m);
-    box(g, 0.85, 0.06, 0.05, lam({ color: 0xe8e2d4 }), wx, wy - 0.33, d / 2 + 0.03);
+  for (const [wx, wy] of [[-w / 2 + 0.85, h * 0.62], [w / 2 - 0.85, h * 0.62], [-w / 2 + 0.85, 1.05], [w / 2 - 0.85, 1.05]]) {
+    if (wy < 1.2 && Math.abs(wx) < 1.0) continue;
+    rbox(g, 0.95, 0.78, 0.08, mat(0xf0ead8, 0.8), wx, wy, d / 2 + 0.02, 0.03);
+    const m = mat(lit, 0.4, { emissive: lit, emissiveIntensity: 0.9 }); rbox(g, 0.78, 0.62, 0.06, m, wx, wy, d / 2 + 0.07, 0.02); wins.push(m);
   }
   return { g, wins };
 }
-const partyHouse = house(-5.0, -2.6, 4.2, 3.4, 2.9, 0xc8b8e0, PARTY[0]);
-const kidHouse = house(3.6, -2.6, 3.8, 3.2, 2.7, 0x9ab0c8, 0x3a3a58);
-house(-12.0, -3.4, 4.0, 3.2, 2.7, 0xd8c8a0, 0x2a2a44);
-house(10.6, -3.4, 4.0, 3.2, 2.7, 0xc8a8a0, 0xffd27a);
-// porch: a slab and two steps in front of the kid's door
-const porchM = lam({ color: 0x8a7e70 });
-box(scene, 2.2, 0.3, 1.0, porchM, 3.6, 0.15, -0.55); box(scene, 1.4, 0.15, 0.4, porchM, 3.6, 0.075, 0.1);
-box(scene, 0.1, 0.1, 0.1, basic({ color: 0xffd9a0 }), 3.2 - 0.6, 2.15, -0.98);
-// a fence between the two lawns, which the guest leans on
-{ const fm = lam({ map: T.fence, alphaTest: 0.5, side: THREE.DoubleSide }); for (let i = 0; i < 4; i++) plane(scene, 1.0, 0.5, fm, 0.9, 0.25, -2.0 + i * 1.0, 0, Math.PI / 2); }
-// string lights along the party house's eaves
+const partyHouse = house(-5.4, -2.4, 4.6, 3.6, 3.0, 0xc9b7ec, PARTY[0], 0x5a3a7a);
+house(5.9, -3.0, 4.0, 3.4, 2.8, 0x8fb0d8, 0xffe9a8, 0x3a4a6a);
+house(-13, -3.6, 4.2, 3.4, 2.8, 0xe0cfa0, 0x3a3f66, 0x6a3a3a);
+house(14, -3.8, 4.2, 3.4, 2.8, 0xd8aaa0, 0xffd27a, 0x4a3a5a);
+
+// a streetlamp over the kid, a fence between the lawns, string lights on the party house
+{
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.4, 8), mat(0x2a2d3a, 0.5)); pole.position.set(6.6, 1.7, 1.6); scene.add(pole);
+  rbox(scene, 0.7, 0.1, 0.1, mat(0x2a2d3a, 0.5), 6.6, 3.4, 1.25, 0.03);
+  const b = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), mat(0xfff0c0, 0.3, { emissive: 0xffe9a0, emissiveIntensity: 1.6 })); b.position.set(6.6, 3.3, 0.95); scene.add(b);
+  const fm = mat(0xf0ebdd, 0.8); for (let i = 0; i < 9; i++) rbox(scene, 0.14, 0.7, 0.07, fm, 0.95, 0.38, -2.2 + i * 0.5, 0.03);
+  rbox(scene, 0.07, 0.07, 4.4, fm, 0.95, 0.6, 0, 0.02);
+}
 const bulbs = [];
-for (let i = 0; i < 14; i++) { const m = basic({ color: PARTY[i % 3] }); const b = box(scene, 0.1, 0.1, 0.1, m, -7.0 + i * 0.31, 2.85 - 0.08 * Math.sin(i * 0.9) ** 2, -0.88); bulbs.push(m); }
+for (let i = 0; i < 16; i++) { const m = mat(PARTY[i % 3], 0.4, { emissive: PARTY[i % 3], emissiveIntensity: 1.3 }); const b = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), m); b.position.set(-7.5 + i * 0.28, 3.0 - 0.09 * Math.sin(i * 0.9) ** 2, -0.55); scene.add(b); bulbs.push(m); }
 
-// ------------------------------------------------------------ blocky people (Roblox-ish: cube head, box torso and limbs)
-function person({ shirt, pants, skin, face, hat }) {
-  const g = new THREE.Group(); scene.add(g);
-  const sk = lam({ color: skin }), sh = lam({ color: shirt }), pa = lam({ color: pants });
-  const hip = new THREE.Group(); hip.position.y = 0.8; g.add(hip);
-  const torso = box(hip, 0.62, 0.66, 0.32, sh, 0, 0.33, 0);
-  const headG = new THREE.Group(); headG.position.y = 0.66 + 0.02; hip.add(headG);
-  const faceM = lam({ map: face, color: 0xffffff });
-  const headMats = [sk, sk, sk, sk, faceM, sk];
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), headMats); head.position.y = 0.22; headG.add(head);
-  if (hat === "party") { const c = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.42, 6), lam({ color: PARTY[(rnd() * 3) | 0] })); c.position.set(0.05, 0.62, 0); c.rotation.z = -0.2; headG.add(c); }
-  if (hat === "beanie") { box(headG, 0.46, 0.2, 0.46, lam({ color: BEANIE[0] }), 0, 0.42, 0); box(headG, 0.48, 0.07, 0.48, lam({ color: BEANIE[0], emissive: 0x050505 }), 0, 0.33, 0); box(headG, 0.11, 0.11, 0.02, basic({ color: BEANIE[1] }), 0, 0.44, 0.235); }
-  const arm = (s) => { const p = new THREE.Group(); p.position.set(s * 0.43, 0.6, 0); hip.add(p); box(p, 0.22, 0.6, 0.24, sh, 0, -0.26, 0); box(p, 0.2, 0.12, 0.22, sk, 0, -0.6, 0); return p; };
-  const leg = (s) => { const p = new THREE.Group(); p.position.set(s * 0.16, 0, 0); hip.add(p); box(p, 0.28, 0.8, 0.3, pa, 0, -0.4, 0); return p; };
-  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.38, 8), basic({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }));
-  shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.02; g.add(shadow);
-  return { g, hip, torso, headG, head, faceM, armL: arm(-1), armR: arm(1), legL: leg(-1), legR: leg(1), shadow };
+// the hoop in the kid's driveway (backboard faces the street)
+{
+  const g = new THREE.Group(); g.position.set(3.9, 0, -0.9); scene.add(g);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 3.0, 8), mat(0x3a3f4e, 0.5)); pole.position.y = 1.5; g.add(pole);
+  rbox(g, 1.2, 0.8, 0.07, mat(0xf4f4ee, 0.6), 0, 3.1, 0.12, 0.03);
+  rbox(g, 0.5, 0.35, 0.02, mat(0xe0453a, 0.6), 0, 3.0, 0.165, 0.01);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.02, 6, 20), mat(0xff7a1a, 0.4)); rim.rotation.x = Math.PI / 2; rim.position.set(0, 2.88, 0.43); g.add(rim);
 }
-// the kid: beanie, hoodie, sitting on the top step, phone in both hands
-const kid = person({ shirt: HOODIE, pants: 0x2a2f3a, skin: SKIN, face: T.face, hat: "beanie" });
-kid.g.position.set(3.6, 0.3, -0.3); kid.hip.position.y = 0.16; kid.shadow.visible = false;
-kid.legL.rotation.x = kid.legR.rotation.x = -Math.PI / 2 + 0.05;
-const phone = new THREE.Group(); kid.hip.add(phone); phone.position.set(0, 0.42, 0.52);
-box(phone, 0.2, 0.34, 0.04, lam({ color: 0x18181c }), 0, 0, 0);
-const screenM = basic({ map: T.screen }); plane(phone, 0.17, 0.29, screenM, 0, 0, 0.022);
-phone.rotation.x = -0.75;
-// party guests on the lawn (one of them later leans over the fence)
-const GSK = [0xf2c27a, 0x8a5a3a, 0xf5d0a0, 0xd99a5f, 0xf2c27a];
-const guests = [];
-for (let i = 0; i < 5; i++) {
-  const p = person({ shirt: [0xff5c8a, 0x5cd6ff, 0xffd24a, 0x9a5cff, 0x5cff9a][(i + LOOK) % 5], pants: [0x2a2a3a, 0x3a2a2a, 0x22303a][i % 3], skin: GSK[i], face: T.faceG(GSK[i]), hat: i % 2 ? "party" : "" });
-  p.g.position.set(-6.6 + i * 0.85 + (i % 2) * 0.2, 0, -0.35 + (i % 3) * 0.45); p.g.rotation.y = (rnd() - 0.5) * 1.2; p.ph = rnd() * 6.28; guests.push(p);
-}
-// the one who asks: by the fence, facing the kid
-const asker = person({ shirt: 0xff7a2f, pants: 0x2a2a3a, skin: 0xf2c27a, face: T.faceG(0xf2c27a), hat: "party" });
-asker.g.position.set(0.25, 0, -0.65); asker.g.rotation.y = 1.05;
-const askerShock = T.faceShock(0xf2c27a), askerGrin = asker.faceM.map;
 
-// ------------------------------------------------------------ shots
-// each shot: camera position and target, with a slow drift; the huss beats punch in
+// ------------------------------------------------------------ R6 people: blocky torso and limbs, painted face, matte toy plastic
+// proportions in metres like Roblox's R6 (legs .68, torso .68, head .44 ~ 1.9 m with the hat off)
+const faceTex = {};
+function faceFor(name, skin) {
+  const key = name + skin;
+  return faceTex[key] || (faceTex[key] = cv2d(128, 128, (g) => {
+    g.lineCap = "round"; g.strokeStyle = "#1a1a1a"; g.fillStyle = "#1a1a1a"; g.lineWidth = 7;
+    const eye = (x, y, w = 9, h = 17) => { g.beginPath(); g.ellipse(x, y, w, h, 0, 0, 7); g.fill(); };
+    if (name === "smile") { eye(42, 52); eye(86, 52); g.beginPath(); g.arc(64, 70, 26, 0.25, Math.PI - 0.25); g.stroke(); }
+    else if (name === "deadpan") { eye(42, 54, 9, 11); eye(86, 54, 9, 11); g.fillStyle = skin; g.fillRect(28, 36, 30, 10); g.fillRect(72, 36, 30, 10); g.fillStyle = "#1a1a1a"; g.fillRect(44, 96, 40, 7); }
+    else if (name === "grin") { eye(42, 48); eye(86, 48); g.fillStyle = "#7a1c1c"; g.beginPath(); g.moveTo(34, 76); g.quadraticCurveTo(64, 112, 94, 76); g.closePath(); g.fill(); g.stroke(); g.fillStyle = "#fff"; g.fillRect(44, 77, 40, 8); }
+    else if (name === "shock") { eye(40, 50, 13, 19); eye(88, 50, 13, 19); g.fillStyle = "#fff"; g.beginPath(); g.arc(42, 45, 4, 0, 7); g.arc(90, 45, 4, 0, 7); g.fill(); g.fillStyle = "#4a1212"; g.beginPath(); g.ellipse(64, 98, 13, 17, 0, 0, 7); g.fill(); g.stroke(); }
+    else { eye(42, 52); eye(86, 52); g.fillRect(48, 90, 32, 7); }
+  }));
+}
+function r6(o) {
+  const root = new THREE.Group(); scene.add(root);
+  const skin = mat(o.skin, 0.78), shirt = mat(o.shirt, 0.82), pants = mat(o.pants, 0.85), shoe = mat(o.shoe || 0xf2f2f2, 0.7);
+  const hips = new THREE.Group(); hips.position.y = 0.68; root.add(hips);
+  const torso = new THREE.Group(); hips.add(torso);
+  rbox(torso, 0.68, 0.68, 0.34, shirt, 0, 0.34, 0, 0.05);
+  if (o.shirtText) {
+    const t = cv2d(256, 256, (g) => { g.fillStyle = o.shirtTextColor || "#fff"; g.font = "800 40px Inter, sans-serif"; g.textAlign = "center"; g.fillText(o.shirtText[0], 128, 112); g.fillText(o.shirtText[1], 128, 160); });
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), new THREE.MeshBasicMaterial({ map: t, transparent: true })); p.position.set(0, 0.36, 0.175); torso.add(p);
+  }
+  if (o.hoodie) {      // a hood bunched at the neck and two drawstrings
+    rbox(torso, 0.5, 0.14, 0.3, shirt, 0, 0.7, -0.03, 0.05);
+    for (const s of [-1, 1]) rbox(torso, 0.025, 0.2, 0.02, mat(0xf0eee4, 0.8), s * 0.07, 0.56, 0.18, 0.01);
+  }
+  const legs = [-1, 1].map((s) => { const p = new THREE.Group(); p.position.set(s * 0.17, 0, 0); hips.add(p); rbox(p, 0.33, 0.68, 0.33, pants, 0, -0.34, 0, 0.05); rbox(p, 0.35, 0.1, 0.4, shoe, 0, -0.63, 0.03, 0.04); return p; });
+  const arms = [-1, 1].map((s) => {
+    const p = new THREE.Group(); p.position.set(s * 0.51, 0.64, 0); hips.add(p);
+    if (o.longSleeve) rbox(p, 0.34, 0.5, 0.34, shirt, 0, -0.25, 0, 0.05); else { rbox(p, 0.34, 0.68, 0.34, skin, 0, -0.34, 0, 0.05); rbox(p, 0.36, 0.26, 0.36, shirt, 0, -0.1, 0, 0.05); }
+    if (o.longSleeve) rbox(p, 0.33, 0.2, 0.33, skin, 0, -0.58, 0, 0.05);
+    const hand = new THREE.Group(); hand.position.y = -0.66; p.add(hand); p.userData.hand = hand;
+    return p;
+  });
+  const head = new THREE.Group(); head.position.y = 0.7; hips.add(head);
+  rbox(head, 0.46, 0.43, 0.42, skin, 0, 0.22, 0, 0.12);
+  const fm = new THREE.MeshBasicMaterial({ map: faceFor("smile", o.skin), transparent: true, polygonOffset: true, polygonOffsetFactor: -2 });
+  const fp = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), fm); fp.position.set(0, 0.22, 0.213); head.add(fp);
+  if (o.hat === "beanie") {
+    rbox(head, 0.52, 0.22, 0.48, mat(o.hatColor, 0.9), 0, 0.46, 0, 0.09);
+    rbox(head, 0.54, 0.07, 0.5, mat(o.hatBand || o.hatColor, 0.9), 0, 0.37, 0, 0.03);
+    const pm = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), mat(o.hatBand || "#fff", 0.9)); pm.position.set(0, 0.62, 0); head.add(pm);
+    rbox(head, 0.12, 0.12, 0.02, mat(o.hatBand || "#ffe08a", 0.6), 0, 0.46, 0.245, 0.01);
+  } else if (o.hat === "party") {
+    const c = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.4, 12), mat(o.hatColor, 0.7)); c.position.set(0.04, 0.63, 0); c.rotation.z = -0.18; head.add(c);
+    const pm = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), mat(0xffffff, 0.6)); pm.position.set(0.1, 0.83, 0); head.add(pm);
+  } else rbox(head, 0.48, 0.14, 0.44, mat(o.hair || "#3b2b22", 0.9), 0, 0.42, -0.01, 0.06);
+  const sh = new THREE.Mesh(new THREE.CircleGeometry(0.34, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.38, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.012; root.add(sh);
+  return { root, hips, torso, head, legL: legs[1], legR: legs[0], armL: arms[1], armR: arms[0], setFace: (n) => { const t = faceFor(n, o.skin); if (fm.map !== t) { fm.map = t; fm.needsUpdate = true; } } };
+}
+// the kid: "in this town" on his hoodie, as in the original; beanie; basketball and phone
+const kid = r6({ skin: SKIN, shirt: HOODIE, pants: 0x2a3142, longSleeve: true, hoodie: true, hat: "beanie", hatColor: BEANIE[0], hatBand: BEANIE[1], shirtText: ["in this", "town"], shoe: 0xf2f2f2 });
+kid.root.position.set(3.4, 0.1, 0.55); kid.root.rotation.y = -0.12;
+const phone = new THREE.Group(); kid.armL.userData.hand.add(phone);
+rbox(phone, 0.2, 0.36, 0.045, mat(0x16161c, 0.4), 0, 0.04, 0.0, 0.03);
+const screenM = new THREE.MeshBasicMaterial({ map: cv2d(96, 160, (g) => {
+  g.fillStyle = "#1a1030"; g.fillRect(0, 0, 96, 160); g.fillStyle = "#f2c14e"; g.fillRect(8, 12, 80, 16);
+  for (let r = 0; r < 4; r++) { g.fillStyle = "#6a4a2a"; g.fillRect(8, 56 + r * 26, 80, 3); for (let b = 0; b < 6; b++) { g.fillStyle = ["#d98a4a", "#7aa0d8", "#b98cff", "#8ac46a", "#f2c14e", "#e06a6a"][(b + r) % 6]; g.fillRect(10 + b * 13, 36 + r * 26, 9, 18); } }
+  g.fillStyle = "#f3e7c9"; g.fillRect(40, 146, 16, 5);
+}) });
+const sp = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.31), screenM); sp.position.set(0, 0.04, 0.026); phone.add(sp);
+const ball = new THREE.Mesh(new THREE.SphereGeometry(0.12, 18, 14), new THREE.MeshStandardMaterial({ roughness: 0.7, map: cv2d(128, 64, (g) => {
+  g.fillStyle = "#e8741c"; g.fillRect(0, 0, 128, 64); g.strokeStyle = "#2a1408"; g.lineWidth = 3;
+  for (const x of [0, 64, 128]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 64); g.stroke(); } g.beginPath(); g.moveTo(0, 32); g.lineTo(128, 32); g.stroke();
+  g.beginPath(); g.arc(32, 32, 28, -1.2, 1.2); g.stroke(); g.beginPath(); g.arc(96, 32, 28, Math.PI - 1.2, Math.PI + 1.2); g.stroke();
+}) }));
+scene.add(ball);
+const ballShadow = new THREE.Mesh(new THREE.CircleGeometry(0.13, 14), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.4, depthWrite: false })); ballShadow.rotation.x = -Math.PI / 2; scene.add(ballShadow);
+
+// the party: dancing guests with open grins and party hats
+const GUESTS = [["#f6d2aa", 0xff5c8a], ["#8a5a3a", 0x5cd6ff], ["#e0a878", 0xffd24a], ["#f2c48f", 0x9a5cff], ["#b97a4e", 0x5cff9a], ["#f6d2aa", 0xff8a3a]];
+const guests = GUESTS.map(([sk, sc], i) => {
+  const p = r6({ skin: sk, shirt: sc, pants: [0x2a2a3a, 0x3a2a2a, 0x22303a][i % 3], hat: i % 2 ? "party" : "none", hatColor: PARTY[i % 3], hair: ["#3b2b22", "#1a1410", "#8a5a2a"][i % 3] });
+  p.setFace("grin"); p.root.position.set(-7.4 + i * 0.95 + (i % 2) * 0.25, 0, -0.1 + (i % 3) * 0.55); p.root.rotation.y = (rnd() - 0.5) * 0.9 + 0.1; p.ph = rnd() * 6.28; return p;
+});
+const asker = r6({ skin: "#f6d2aa", shirt: 0xff7a2f, pants: 0x2a2a3a, hat: "party", hatColor: PARTY[1], hair: "#6a3a1a" });   // the one who asks, at the fence
+asker.setFace("grin"); asker.root.position.set(0.35, 0, -0.7); asker.root.rotation.y = 1.0;
+
+// ------------------------------------------------------------ shots (9:16: faces in the upper band, a steady camera on the huss beats)
 const SHOTS = [
-  { at: 0, p: [-1.4, 2.0, 8.6], to: [-3.0, 1.3, -1.6], dp: [0.8, -0.15, -1.3] },     // A: wide street, the party
-  { at: S.cutB, p: [5.6, 1.3, 3.2], to: [3.6, 0.95, -0.4], dp: [-0.35, 0, -0.5] },     // B: the kid on his step
-  { at: S.cutC, p: [4.45, 1.45, 1.75], to: [3.6, 1.0, -0.3], dp: [-0.12, -0.05, -0.25] }, // C, D: phone and face
-  { at: S.cutE, p: [2.2, 1.35, 1.9], to: [0.4, 1.2, -0.6], dp: [0.2, 0, -0.3] },       // E: the guest at the fence
-  { at: S.cutF, p: [4.4, 1.5, 1.6], to: [3.6, 1.25, -0.3], dp: [-0.06, 0, -0.15] },   // F: the kid looks up
+  { at: 0,      p: [-4.2, 1.8, 8.6], to: [-4.6, 1.3, 0.0], dp: [1.5, -0.1, -1.4], fov: 50 },     // A: wide street, the party
+  { at: S.cutB, p: [5.9, 1.25, 4.4],  to: [3.4, 1.05, 0.55], dp: [-0.4, 0.05, -0.55], fov: 44 },  // B: the kid, full body
+  { at: S.cutC, p: [4.7, 1.45, 4.1], to: [3.4, 1.15, 0.55], dp: [-0.2, 0, -0.3], fov: 40 },    // C: phone and face
+  { at: S.cutE, p: [2.7, 1.55, 4.3],   to: [0.4, 1.2, -0.7], dp: [0.2, 0, -0.3], fov: 44 },      // E: the guest at the fence
+  { at: S.cutF, p: [4.5, 1.45, 3.9],  to: [3.4, 1.2, 0.55],  dp: [-0.15, 0, -0.25], fov: 38 },      // F: the kid, deadpan
 ];
 const cp = new THREE.Vector3(), ct = new THREE.Vector3();
-const hussPunch = (t) => { let k = 0; for (const h of [...S.h, S.h4]) if (t >= h) k = Math.max(k, Math.exp(-(t - h) * 6)); return k; };
+// the ball bounces every half second, hitting the driveway exactly on each huss
+const PERIOD = 0.5, BH = 0.56;
+const ballPhase = (t) => (((t - S.h[0]) / PERIOD) % 1 + 1) % 1;   // 0 at contact
+const ballY = (t) => 0.12 + BH * 4 * ballPhase(t) * (1 - ballPhase(t));
 
 function renderAt(t) {
   let si = 0; for (let i = 0; i < SHOTS.length; i++) if (t >= SHOTS[i].at) si = i;
   const sh = SHOTS[si], next = SHOTS[si + 1], len = (next ? next.at : DURATION) - sh.at, k = smooth(0, 1, (t - sh.at) / Math.max(len, 0.1));
   cp.set(sh.p[0] + sh.dp[0] * k, sh.p[1] + sh.dp[1] * k, sh.p[2] + sh.dp[2] * k); ct.set(...sh.to);
-  // huss: a hard push toward the kid and a little shake
-  const hp = t >= S.h[0] - 0.01 && t < S.cutE ? hussPunch(t) : t >= S.h4 ? hussPunch(t) * 0.8 : 0;
-  if (hp) { cp.lerp(ct, 0.28 * hp); cp.x += 0.03 * hp * Math.sin(t * 90); cp.y += 0.03 * hp * Math.cos(t * 77); }
-  camera.position.copy(cp); camera.lookAt(ct);
+  cp.x += 0.012 * Math.sin(t * 1.7); cp.y += 0.008 * Math.cos(t * 2.3);   // a little breath, no shake
+  camera.position.copy(cp); camera.fov = sh.fov; camera.updateProjectionMatrix(); camera.lookAt(ct);
 
-  // the party: lights cycle on a 120 BPM pulse, guests bounce
-  const beat = t * 2, ph = beat - Math.floor(beat), pulse = Math.exp(-ph * 5);
-  const ci = Math.floor(beat) % 3;
+  // the party: the lights cycle on a 120 BPM pulse, guests dance
+  const beat = t * 2, ph = beat - Math.floor(beat), pulse = Math.exp(-ph * 5), ci = Math.floor(beat) % 3;
   discoA.color.setHex(PARTY[ci]); discoB.color.setHex(PARTY[(ci + 1) % 3]);
-  discoA.intensity = 8 + 10 * pulse; discoB.intensity = 6 + 8 * pulse;
-  partyHouse.wins.forEach((m, i) => m.color.setHex(PARTY[(ci + i) % 3]));
-  bulbs.forEach((m, i) => m.color.setHex(PARTY[(i + Math.floor(t * 4)) % 3]));
+  discoA.intensity = 14 + 14 * pulse; discoB.intensity = 10 + 10 * pulse;
+  partyHouse.wins.forEach((m, i) => { m.color.setHex(PARTY[(ci + i) % 3]); m.emissive.setHex(PARTY[(ci + i) % 3]); });
+  bulbs.forEach((m, i) => { const c = PARTY[(i + Math.floor(t * 4)) % 3]; m.color.setHex(c); m.emissive.setHex(c); });
   for (const p of guests) {
     const b = Math.abs(Math.sin(t * Math.PI * 2 + p.ph));
-    p.g.position.y = 0.16 * b; p.armL.rotation.z = -2.4 - 0.4 * b; p.armR.rotation.z = 2.4 + 0.4 * Math.abs(Math.sin(t * Math.PI * 2 + p.ph + 1));
-    p.headG.rotation.z = 0.15 * Math.sin(t * Math.PI * 2 + p.ph);
+    p.root.position.y = 0.14 * b;
+    p.armL.rotation.set(-0.3 * b, 0, 2.5 + 0.3 * b); p.armR.rotation.set(-0.3 * (1 - b), 0, -2.5 - 0.3 * Math.abs(Math.sin(t * Math.PI * 2 + p.ph + 1)));
+    p.legL.rotation.x = 0.25 * Math.sin(t * Math.PI * 4 + p.ph); p.legR.rotation.x = -0.25 * Math.sin(t * Math.PI * 4 + p.ph);
+    p.head.rotation.z = 0.15 * Math.sin(t * Math.PI * 2 + p.ph);
   }
-  // the asker: bouncing at the fence, then stops and stares
+  // the asker: bouncing, then at the fence he stops, hands on the rail, and stares
   const askT = t >= S.cutE;
-  const ab = askT ? 0 : Math.abs(Math.sin(t * Math.PI * 2 + 1));
-  asker.g.position.y = 0.12 * ab;
-  asker.armL.rotation.x = askT ? -1.2 : 0; asker.armR.rotation.x = askT ? -1.2 : 0;     // hands on the fence
-  asker.armR.rotation.z = askT ? 0 : 2.4; asker.armL.rotation.z = askT ? 0 : -2.4;
-  asker.faceM.map = t >= S.cutF + 0.1 ? askerShock : askerGrin;
-  asker.headG.rotation.z = askT ? 0.12 * Math.sin((t - S.cutE) * 2) : 0;
+  asker.root.position.y = askT ? 0 : 0.12 * Math.abs(Math.sin(t * Math.PI * 2 + 1));
+  asker.armL.rotation.set(askT ? -1.15 : -0.2, 0, askT ? 0.1 : 2.5); asker.armR.rotation.set(askT ? -1.15 : -0.2, 0, askT ? -0.1 : -2.5);
+  asker.head.rotation.set(askT ? 0.1 : 0, 0, askT ? 0.1 * Math.sin((t - S.cutE) * 2) : 0.15 * Math.sin(t * 6));
+  asker.setFace(t >= S.cutF + 0.1 ? "shock" : "grin");
 
-  // the kid: thumbs going, head down at the phone; each huss jolts him; looks up for his line
-  const hussK = hussPunch(t);
-  const typing = t >= S.cutB ? 1 : 0;
-  const thumbs = typing * 0.08 * Math.sin(t * 38) * (1 + 2 * hussK);
-  kid.armL.rotation.set(-1.15 + thumbs, 0, 0.32); kid.armR.rotation.set(-1.15 - thumbs, 0, -0.32);
-  const lookUp = smooth(S.cutF - 0.1, S.cutF + 0.35, t) * (1 - smooth(S.h4 - 0.25, S.h4, t));
-  kid.headG.rotation.set(0.38 - 0.5 * lookUp - 0.12 * hussK, -0.45 * lookUp, 0);
-  kid.faceM.map = lookUp > 0.5 ? T.faceFlat : T.face;
-  kid.torso.position.z = 0.04 * hussK; kid.hip.position.y = 0.16 + 0.03 * hussK;
-  phone.position.set(0, 0.42 + 0.02 * Math.sin(t * 19) * typing, 0.52);
-  // the phone lights his face
-  phone.updateMatrixWorld(); phoneL.position.setFromMatrixPosition(phone.matrixWorld); phoneL.position.z += 0.15;
-  phoneL.intensity = typing ? 2.2 + 3.5 * hussK : 0;
-  screenM.color.setScalar(1 + 0.0 * hussK);
+  // the kid: bouncing the ball with his right hand, phone held up to us in his left
+  const u = ballPhase(t), by = ballY(t);
+  kid.hips.position.y = 0.68 + 0.014 * Math.sin(t * 2.2) - 0.03 * Math.exp(-u * 8);
+  kid.armR.rotation.set(-0.12 + 0.3 * (1 - (by - 0.12) / BH) - 0.05, 0, -0.14);
+  kid.armL.rotation.set(-1.2, 0, 0.36);
+  phone.rotation.set(1.2, 0, -0.1); phone.position.set(0, -0.02, 0.1);
+  const sway = smooth(S.cutF - 0.1, S.cutF + 0.35, t) * (1 - smooth(S.h4 - 0.25, S.h4, t));
+  kid.head.rotation.set(0.12 - 0.12 * sway, -0.25 * sway, 0);
+  kid.setFace(sway > 0.5 ? "deadpan" : "smile");
+  const bx = kid.root.position.x - 0.55, bz = kid.root.position.z + 0.28;
+  ball.position.set(bx, by + 0.1, bz); ball.rotation.x = t * 3; ballShadow.position.set(bx, 0.115, bz);
+  ballShadow.scale.setScalar(1 - 0.5 * (by - 0.12) / BH);
+  phone.updateMatrixWorld(); phoneL.position.setFromMatrixPosition(phone.matrixWorld); phoneL.position.z += 0.25;
+  phoneL.intensity = t >= S.cutB ? 2.4 : 0;
 
   camera.updateMatrixWorld();
   renderer.render(scene, camera);
 }
 
 // ---------- words ----------
-// a line's captions: one to three words at a time, spread over the line by length
+// a line's captions: split at commas and full stops, then each phrase into even pieces of at most three words
 function chunks(text) {
-  // split at commas and full stops, then each phrase into even pieces of at most three words
   const out = [];
   for (const ph of text.split(/(?<=[.,!?])\s+/)) {
     const w = ph.split(/\s+/), n = Math.ceil(w.length / 3), per = Math.ceil(w.length / n);
@@ -335,7 +338,7 @@ function chunks(text) {
 }
 const CAPS = [];
 for (const v of VOICE) {
-  if (v.line === 3) continue;                       // the huss words get their own big slam
+  if (v.line === 3) continue;                       // the huss beats get no caption: the ball does the talking
   const line = VO[v.line], parts = chunks(line.text), total = parts.reduce((a, p) => a + p.length, 0);
   let t0 = v.t;
   parts.forEach((p, i) => { const d = line.dur * p.length / total; CAPS.push({ a: t0, b: i === parts.length - 1 ? t0 + d + 0.55 : t0 + d, s: p.toLowerCase().replace(/[.]$/, "") }); t0 += d; });
@@ -343,21 +346,17 @@ for (const v of VOICE) {
 const sfx = [];
 const cue = (t, kind, n = 0) => sfx.push({ t: +t.toFixed(3), kind, n });
 cue(0, "impact"); cue(S.cutB, "whoosh"); cue(S.cutC, "whoosh");
-S.h.forEach((h, i) => { cue(h, "impact"); cue(h + 0.05, "chime", 2 + i); });
-cue(S.h[2] + 0.1, "sparkle"); cue(S.cutE, "whoosh"); cue(S.cutF + 0.1, "thud"); cue(S.h4, "impact");
+S.h.forEach((h, i) => { cue(h + 0.05, "chime", 2 + i); });
+cue(S.h[2] + 0.1, "sparkle"); cue(S.cutE, "whoosh"); cue(S.cutF + 0.1, "thud");
+// the ball hitting the driveway, every half second from his first dribble, soft under the voice
+for (let tb = S.h[0] - Math.floor((S.h[0] - S.cutB) / PERIOD) * PERIOD; tb < S.end; tb += PERIOD) cue(tb, "pop");
 if (OUTRO === "card") cue(S.end + 0.1, "pop");
 
 function seekWords(t) {
   const c = CAPS.find((c) => t >= c.a && t < c.b);
   $("cap").textContent = c ? c.s : "";
   $("cap").style.opacity = c ? 1 : 0;
-  // the prompt sits up top while he plays
   $("q").style.opacity = t >= S.cutC + 0.2 && t < S.cutE ? 0.95 : 0;
-  // HUSS! slams
-  let hk = -1; for (const h of [...S.h, S.h4]) if (t >= h && t < h + 1.1) hk = h;
-  const hEl = $("huss");
-  if (hk >= 0) { const x = kc((t - hk) / 0.12); hEl.style.opacity = 1 - kc((t - hk - 0.95) / 0.15); hEl.style.transform = `scale(${(1.8 - 0.8 * outBack(x)).toFixed(3)}) rotate(${(((S.h.indexOf(hk) + 1) % 3) - 1) * 6}deg)`; }
-  else hEl.style.opacity = 0;
   // each huss drops a rarer answer
   let ti = -1; S.h.forEach((h, i) => { if (t >= h + 0.15) ti = i; });
   const tier = $("tier");
@@ -366,8 +365,7 @@ function seekWords(t) {
     $("tnm").textContent = TIERS[ti][0]; $("tnm").style.background = TIERS[ti][1]; $("tan").textContent = picks[ti];
     tier.style.opacity = 1; tier.style.transform = `scale(${(0.6 + 0.4 * outBack(x)).toFixed(3)})`;
   } else tier.style.opacity = 0;
-  $("flash").style.opacity = (S.h[2] <= t && t < S.h[2] + 0.25) ? 0.5 * (1 - (t - S.h[2]) / 0.25) : 0;
-  // ending
+  $("flash").style.opacity = (S.h[2] <= t && t < S.h[2] + 0.25) ? 0.4 * (1 - (t - S.h[2]) / 0.25) : 0;
   $("hnd").style.opacity = OUTRO === "card" ? 0 : kc((t - S.end) / 0.3) * 0.9;
   if (OUTRO === "card") {
     $("dim").style.opacity = 0.86 * kc((t - S.end) / 0.3);
