@@ -98,17 +98,36 @@ async function shoot(page, data, file, type = "png") {
 // the settings skit.html can play in, for each slot (see sceneFor in main)
 const SKIT_SCENES = { today: ["kitchen", "class", "bedroom"], reveal: ["class", "bedroom", "lockers", "office"] };
 const PAGES = { loot: "loot.html", tierlist: "tierlist.html", bold: "bold.html", boss: "boss.html", rarer: "rarer.html", chat: "chat.html", skit: "skit.html", appraisal: "appraisal.html",
-  build: "build.html", planets: "planets.html", platform: "platform.html" };
-const GL_PAGES = new Set(["build", "platform"]); // three.js pages (see glBrowser in main)
+  build: "build.html", planets: "planets.html", platform: "platform.html", huss: "huss.html" };
+const GL_PAGES = new Set(["build", "platform", "huss"]); // three.js pages (see glBrowser in main)
 
 // A Reel (social/reel.html, or one of the edit-style pages above): every frame
 // screenshotted, the sound effects synthesized, then joined by ffmpeg into an MP4 that meets
 // Instagram's Reels spec (H.264, AAC 48 kHz, moov first).
+// Voiced skits (huss.html) say their lines with Kokoro TTS (social/tts.py). Each line is pitched and
+// sped up a touch (like the sped-up narrator edits of the "in this town" trend) and the page gets
+// the lengths back as data.vo, so it can time its shots and captions to the voice.
+const VOICE_RATE = 1.1;
+function makeVoice(data, tmp) {
+  const raw = JSON.parse(execFileSync("python3", [path.join(__dirname, "tts.py"), tmp, JSON.stringify(data.voice)], { encoding: "utf8", maxBuffer: 1 << 24 }).trim().split("\n").pop());
+  return raw.map(([file, secs], i) => {
+    const out = path.join(tmp, `v${i}.wav`);
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-i", file, "-af", `asetrate=24000*${VOICE_RATE},aresample=48000,highpass=f=90,acompressor=threshold=-18dB:ratio=3:makeup=4`, "-ac", "2", out]);
+    return { file: out, text: data.voice[i][2], dur: +(secs / VOICE_RATE).toFixed(3) };
+  });
+}
+
 async function shootReel(page, data, mp4, coverJpg) {
+  let lines = null, vtmp = null;
+  if (data.voice) {
+    vtmp = fs.mkdtempSync(path.join(os.tmpdir(), "voice-"));
+    lines = makeVoice(data, vtmp);
+    data = { ...data, voice: undefined, vo: lines.map(({ text, dur }) => ({ text, dur })) };
+  }
   const url = "file://" + path.join(__dirname, PAGES[data.kind] || "reel.html") + "?n=" + (++shots) + "#" + encodeURIComponent(JSON.stringify(data));
   await page.goto(url);
   await page.waitForSelector("body[data-ready]");
-  const { duration, cues, coverAt, top, crf } = await page.evaluate(() => ({ duration: REEL.duration, cues: REEL.sfx, coverAt: REEL.cover, top: REEL.peak, crf: REEL.crf }));
+  const { duration, cues, coverAt, top, crf, voice } = await page.evaluate(() => ({ duration: REEL.duration, cues: REEL.sfx, coverAt: REEL.cover, top: REEL.peak, crf: REEL.crf, voice: REEL.voice }));
   if (data.silent) cues.length = 0; // a silent track, for a video that gets its sound added by hand in the app
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "reel-"));
   const frames = Math.ceil(duration * FPS);
@@ -120,6 +139,15 @@ async function shootReel(page, data, mp4, coverJpg) {
   await page.evaluate((t) => REEL.seek(t), coverAt ?? duration - 0.02);
   await page.screenshot({ path: coverJpg, type: "jpeg", quality: 92 });
   sfx.writeWav(path.join(tmp, "sfx.wav"), cues, frames / FPS, top);
+  if (lines && voice && voice.length) {
+    // the voice over the sound effects: each line delayed to its start, all mixed, voice on top
+    const ins = [], parts = [];
+    voice.forEach((v, i) => { ins.push("-i", lines[v.line].file); const ms = Math.round(v.t * 1000); parts.push(`[${i + 1}:a]adelay=${ms}|${ms}[d${i}]`); });
+    const mix = `${parts.join(";")};${voice.map((_, i) => `[d${i}]`).join("")}amix=inputs=${voice.length}:normalize=0[vo];[0:a]volume=0.55[fx];[fx][vo]amix=inputs=2:normalize=0,alimiter=limit=0.95,apad[a]`;
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-i", path.join(tmp, "sfx.wav"), ...ins, "-filter_complex", mix, "-map", "[a]", "-t", String(frames / FPS), "-ar", "48000", "-ac", "2", path.join(tmp, "mix.wav")]);
+    fs.renameSync(path.join(tmp, "mix.wav"), path.join(tmp, "sfx.wav"));
+  }
+  if (vtmp) fs.rmSync(vtmp, { recursive: true, force: true });
   // HD (Pranav, Dec 5: "make every single one hd"): full 1080 x 1920 at a high quality setting.
   // Instagram re-encodes every upload, so a rich source survives that far better; at the old
   // setting (CRF 23) the flatter Reels came out near 1.4 Mbps and looked soft once posted.
@@ -222,6 +250,23 @@ const FORMATS = {
       ], look), ...soft(look + 10), ``, "#deepshelf #booktok #bookstagram #lowpoly"] };
   } },
   // noon and evening: one of yesterday's prompts, now that its day is over
+  // Pranav (Dec 8): "use trending audios and script for the skits", starting with the "in this town,
+  // everybody goes out partying except me... huss huss huss" trend. A PS1 low-poly night street
+  // (social/huss.html): the party next door, the kid on his porch "playing Deep Shelf", each huss a
+  // rarer answer to yesterday's prompt, then "while you were out partying." Voiced with Kokoro TTS.
+  huss: { slot: "reveal", moods: ["trending", "funny", "hype"], ok: full, make: (p, iso, look) => {
+    const picks = picksOf(p, look).slice(2), first = picks[2];
+    const N = "am_michael", G = pickL(["am_puck", "am_eric", "am_liam"], look);
+    const ask = pickL([`Bro. How did you get a First Edition?`, `Yo. How do you even know ${first}?`, `Wait. Who says ${first}?`, `Bro. How are you this good?`], look);
+    return { title: "huss: in this town everybody goes out partying (TTS skit)",
+      data: { kind: "huss", seed: numberOf(iso) + 150, look, q: p.q, picks,
+        voice: [[N, 0.92, "In this town, everybody goes out partying."], [N, 0.9, "Except me."], [N, 0.92, "I'm playing Deep Shelf."], [N, 1.0, "Huss!"], [G, 1.0, ask], [N, 0.9, "While you were out partying."]] },
+      caption: [pickL([
+        `in this town everybody goes out partying. except me. i'm playing deep shelf. huss huss huss 🏀📚`,
+        `while you were out partying i was naming ${first}. huss huss huss`,
+        `${lowerFirst(p.q)}. everybody else went to the party. huss huss huss 👇`,
+      ], look), ``, `rarest answer you've got? 👇`, ...soft(look + 3), ``, "#deepshelf #booktok #husshusshuss #inthistown #lowpoly"] };
+  } },
   ladder: { slot: "reveal", moods: ["pop", "groove"], ok: () => true, make: (p, iso, look) => {
     const tiers = tiersOf(p);
     return { title: "answers ladder",

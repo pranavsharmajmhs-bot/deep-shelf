@@ -213,19 +213,23 @@
   "until": "2026-12-08T23:00:00Z"
  },
  {
-  "id": "2026-12-08-2-bold",
-  "format": "bold",
-  "look": 26,
-  "video": "ig/2026-12-08-2-bold.mp4",
-  "cover": "ig/2026-12-08-2-bold-cover.jpg",
+  "id": "2026-12-08-2-huss",
+  "format": "huss",
+  "look": 4,
+  "video": "ig/2026-12-08-2-huss.mp4",
+  "cover": "ig/2026-12-08-2-huss-cover.jpg",
   "music": {
-   "id": "2370628820359785",
-   "title": "Love is Blind (feat. Jung Kook of BTS)",
-   "artist": "CODE KUNST, Jung Kook"
+   "id": "1136668779282149",
+   "title": "Huss Huss Huss",
+   "artist": "MKLEKO"
   },
-  "caption": "name a villain from a book or comic: Count Dracula or O'Brien? which one's you 👇\n\nplay it free at deepshelf.io\n\n#deepshelf #booktok #bookstagram #booktrivia",
+  "mix": {
+   "music": 30,
+   "video": 100
+  },
+  "caption": "while you were out partying i was naming Simon Legree. huss huss huss\n\nrarest answer you've got? 👇\n\n#deepshelf #booktok #husshusshuss #inthistown #lowpoly",
   "at": "2026-12-08T17:00:00Z",
-  "until": "2026-12-08T23:00:00Z"
+  "until": "2026-12-09T12:00:00Z"
  },
  {
   "id": "2026-12-08-3-planets",
@@ -354,9 +358,9 @@
   "video": "ig/2026-12-11-2-boss.mp4",
   "cover": "ig/2026-12-11-2-boss-cover.jpg",
   "music": {
-   "id": "1136668779282149",
-   "title": "Huss Huss Huss",
-   "artist": "MKLEKO"
+   "id": "194511759054141",
+   "title": "Friday (Dopamine Re-Edit) [feat. Mufasa & Hypeman]",
+   "artist": "Riton, Nightcrawlers"
   },
   "caption": "boss fight: name a book with \"girl\" in its title. it's on 1 hp and only a first edition finishes it 👇\n\nplay it free at deepshelf.io\n\n#deepshelf #booktok #bookstagram #gaming #booktrivia",
   "at": "2026-12-11T17:00:00Z",

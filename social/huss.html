@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@800;900&family=Jersey+10&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
+<style>
+  /* "Huss": a skit on the "in this town everybody goes out partying except me... huss huss huss"
+     trend (Nov-Dec 2026, from a Roblox story short), in the PS1 low-poly look of platform.html.
+     Night street, a house party going off next door, and one blocky kid on his porch who is
+     "playing Deep Shelf". Each "huss" drops a rarer answer to yesterday's prompt; then a party
+     guest asks how he got a First Edition: "while you were out partying."
+     The voice is ours (Kokoro TTS, open weights, Apache-2.0), synthesized by render-posts.js and
+     passed in as line lengths; this page times everything from them. Captions sit low, one to
+     three words at a time, white with a black outline, like the original. Pranav, Dec 8 2026:
+     "use trending audios and script for the skits". Needs WebGL (GL_PAGES in render-posts.js). */
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:1080px;height:1920px;overflow:hidden;background:#0b0f22}
+  body{position:relative;font-family:"Inter",sans-serif}
+  #c{position:absolute;left:0;top:0;width:1080px;height:1920px;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+  .cap{position:absolute;left:50px;right:50px;top:1240px;text-align:center;font:900 92px/1.05 "Inter",sans-serif;color:#fff;letter-spacing:.01em;opacity:0;text-wrap:balance;
+    -webkit-text-stroke:0;text-shadow:-6px -6px 0 #000,6px -6px 0 #000,-6px 6px 0 #000,6px 6px 0 #000,0 -6px 0 #000,0 6px 0 #000,-6px 0 0 #000,6px 0 0 #000,0 10px 0 #000}
+  #huss{top:700px;font-size:220px;color:#fff;transform-origin:50% 60%}
+  #q{top:110px;font:700 50px/1.15 "Inter",sans-serif;color:#fff;opacity:0}
+  .tier{position:absolute;left:90px;right:90px;top:930px;text-align:center;opacity:0;transform-origin:50% 50%}
+  .tier .nm{display:inline-block;font-family:"Pixelify Sans",monospace;font-weight:700;font-size:58px;padding:10px 26px;color:#120e1f;box-shadow:0 0 0 6px #000,10px 12px 0 0 rgba(0,0,0,.6)}
+  .tier .an{font:900 104px/1.02 "Inter",sans-serif;color:#fff;margin-top:34px;text-wrap:balance;text-shadow:-6px -6px 0 #000,6px -6px 0 #000,-6px 6px 0 #000,6px 6px 0 #000,0 10px 0 #000}
+  #dim{position:absolute;inset:0;background:#0b0f22;opacity:0}
+  #flash{position:absolute;inset:0;background:#fff;opacity:0}
+  .t{position:absolute;left:40px;right:40px;text-align:center;font-family:"Pixelify Sans",monospace;font-weight:700;line-height:1.02;opacity:0}
+  #hnd{position:absolute;left:0;right:0;top:1500px;text-align:center;font-family:"Jersey 10",monospace;font-size:56px;color:#fbf6e9;opacity:0;text-shadow:4px 4px 0 #000}
+</style>
+</head>
+<body>
+<canvas id="c" width="360" height="640"></canvas>
+<div class="cap" id="q"></div>
+<div class="tier" id="tier"><div class="nm" id="tnm"></div><div class="an" id="tan"></div></div>
+<div class="cap" id="huss">HUSS!</div>
+<div class="cap" id="cap"></div>
+<div id="hnd">@playdeepshelf</div>
+<div id="flash"></div>
+<div id="dim"></div>
+<div id="end"></div>
+<script src="kit.js"></script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="module">
+// Data arrives as JSON in the URL hash:
+//   { kind: "huss", q, picks: [hardcover, signed, firstEdition], look, seed,
+//     vo: [{ text, dur }] x 6  (town, except, playing, huss, guest, while; seconds, already sped up) }
+import * as THREE from "three";
+const D = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+const { pick, clamp: kc, outBack } = Kit;
+const $ = (id) => document.getElementById(id);
+const LOOK = D.look ?? D.seed ?? 0, OUTRO = Kit.outro(LOOK);
+const RW = 360, RH = 640;
+const VO = D.vo && D.vo.length >= 6 ? D.vo : [
+  { text: "In this town, everybody goes out partying.", dur: 2.6 }, { text: "Except me.", dur: 0.9 }, { text: "I'm playing Deep Shelf.", dur: 1.3 },
+  { text: "Huss!", dur: 0.55 }, { text: "Bro. How did you get a First Edition?", dur: 1.6 }, { text: "While you were out partying.", dur: 1.4 }];
+
+// ---------- the timeline, from the voice lines (about 2 s for everything a viewer reads) ----------
+const S = {};
+S.l0 = 0.45;                                   // "in this town, everybody goes out partying." over the wide street
+S.cutB = Math.max(3.4, S.l0 + VO[0].dur + 0.5); // cut to the kid on his porch
+S.l1 = S.cutB + 0.3;                           // "except me."
+S.cutC = S.l1 + VO[1].dur + 0.55;              // push in on the phone
+S.l2 = S.cutC + 0.2;                           // "I'm playing Deep Shelf."
+S.h = [0, 1, 2].map((i) => S.l2 + VO[2].dur + 0.6 + i * 2.0);   // huss, huss, huss: a rarer answer each
+S.cutE = S.h[2] + 2.0;                         // a party guest leans over the fence
+S.l4 = S.cutE + 0.35;
+S.cutF = S.l4 + VO[4].dur + 0.35;              // the kid, dead calm
+S.l5 = S.cutF + 0.25;
+S.h4 = S.l5 + VO[5].dur + 0.55;                // one more huss
+S.end = S.h4 + 1.25;                           // the handle, or the card on every third look
+const DURATION = S.end + (OUTRO === "card" ? 2.4 : 1.3);
+// [start, line] for render-posts.js to mix the voice in
+const VOICE = [[S.l0, 0], [S.l1, 1], [S.l2, 2], [S.h[0], 3], [S.h[1], 3], [S.h[2], 3], [S.l4, 4], [S.l5, 5], [S.h4, 3]].map(([t, i]) => ({ t: +t.toFixed(3), line: i }));
+
+// ---------- this Reel's look ----------
+const q = String(D.q || "").replace(/^./, (c) => c.toLowerCase());
+const picks = (D.picks && D.picks.length >= 3 ? D.picks : ["Empusa", "Lamia", "Ceto"]).slice(0, 3);
+const TIERS = [["Hardcover", "#e0a85a"], ["Signed Copy", "#b98cff"], ["First Edition", "#f2c14e"]];
+const PARTY = pick([[0xff3fa4, 0x3ff2ff, 0xffe14a], [0x7a5cff, 0xff5c7a, 0x5cffb0], [0xff8a1f, 0x1fd2ff, 0xff1fe0], [0x39ff6a, 0xff3f3f, 0x3f6aff]], LOOK);
+const HOODIE = pick([0x2c5fd6, 0x2f9e5a, 0xc23b3b, 0x6d3fc0, 0x222428], LOOK, 1);
+const BEANIE = pick([[0x2c4fd6, 0xf2c14e], [0xd63a2c, 0xffffff], [0x1e1e22, 0xf2c14e], [0x2f9e5a, 0xffffff]], LOOK, 2);
+const SKIN = pick([0xf2c27a, 0xd99a5f, 0x8a5a3a, 0xf5d0a0, 0xb97a4e], LOOK, 3);   // Roblox-yellow first
+const MOON = pick(["full", "crescent", "full"], LOOK, 1);
+const ENDLINE = pick(["while you were out partying.", "huss.", "the shelf doesn't party."], LOOK, 1);
+$("q").textContent = q;
+if (OUTRO === "card") $("end").innerHTML = `<div class="t" id="cardw" style="top:560px">${Kit.card(pick(["stay in. play the shelf.", "new prompts every day", "be the one who stayed in"], LOOK, 1), "#0b0f22")}</div>`;
+
+let seed = 4411 + (LOOK | 0);
+const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+const renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: false, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(RW, RH, false);
+const scene = new THREE.Scene();
+const FOG = 0x0d1230;
+scene.background = new THREE.Color(FOG);
+scene.fog = new THREE.Fog(FOG, 12, 34);
+const camera = new THREE.PerspectiveCamera(50, RW / RH, 0.08, 90);
+
+// ------------------------------------------------------------ PS1 look (as platform.html): vertex snapping + 4x4 dither to 5 bits
+const SNX = (RW / 2).toFixed(1), SNY = (RH / 2).toFixed(1);
+function ps1(m) {
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      if (gl_Position.w > 0.0) { vec2 sn = vec2(${SNX}, ${SNY});
+        gl_Position.xy = floor(gl_Position.xy / gl_Position.w * sn + 0.5) / sn * gl_Position.w; }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      { const float BY[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
+        ivec2 q = ivec2(mod(gl_FragCoord.xy, 4.0));
+        float th = (BY[q.x + q.y * 4] + 0.5) / 16.0 - 0.5;
+        gl_FragColor.rgb = clamp(floor(gl_FragColor.rgb * 31.0 + th + 0.5) / 31.0, 0.0, 1.0); }`);
+  };
+  m.customProgramCacheKey = () => 'ps1';
+  return m;
+}
+const lam = (o) => ps1(new THREE.MeshLambertMaterial(Object.assign({ flatShading: true }, o)));
+const basic = (o) => ps1(new THREE.MeshBasicMaterial(o));
+
+function tex(w, h, draw) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; draw(g, w, h);
+  const t = new THREE.CanvasTexture(cv);
+  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const rgbOf = (h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
+const col = (h, k = 1) => { const [r, g, b] = rgbOf(h); return `rgb(${clamp(r * k, 0, 255) | 0},${clamp(g * k, 0, 255) | 0},${clamp(b * k, 0, 255) | 0})`; };
+const px = (g, x, y, c, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+const noise = (g, x0, y0, w, h, base, j) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) px(g, x, y, col(base, 1 + (rnd() * 2 - 1) * j)); };
+function uvs(geo, sx, sy) { const a = geo.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i) * sx, a.getY(i) * sy); return geo; }
+const box = (parent, w, h, d, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); parent.add(m); return m;
+};
+const plane = (parent, w, h, mat, x, y, z, rx = 0, ry = 0, sx = 1, sy = 1, segX = 1, segY = 1) => {
+  const m = new THREE.Mesh(uvs(new THREE.PlaneGeometry(w, h, segX, segY), sx, sy), mat); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); parent.add(m); return m;
+};
+
+// ------------------------------------------------------------ textures
+const T = {};
+T.grass = tex(32, 32, (g) => { for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const r = rnd(); px(g, x, y, col(r < .5 ? 0x2c5a2a : r < .8 ? 0x234a22 : 0x3a6c33, .9 + rnd() * .15)); } });
+T.road = tex(32, 32, (g) => { noise(g, 0, 0, 32, 32, 0x34343c, .08); for (let x = 0; x < 32; x++) if ((x >> 3) % 2 === 0) px(g, x, 15, col(0xe8d070), 1, 2); });
+T.walk = tex(32, 32, (g) => { noise(g, 0, 0, 32, 32, 0x8a8478, .06); for (let i = 0; i < 32; i++) { px(g, i, 0, col(0x5c574e)); px(g, 0, i, col(0x5c574e)); px(g, 16, i, col(0x6a645a)); } });
+T.siding = (base) => tex(32, 32, (g) => { for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) px(g, x, y, col(base, (y % 4 === 3 ? .78 : 1) * (.94 + rnd() * .08))); });
+T.roof = tex(32, 32, (g) => { for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) px(g, x, y, col(0x3a2a2a, ((y % 6 === 5) ? .7 : 1) * (.9 + rnd() * .15) * (((x + (y / 6 | 0) * 4) % 8 === 0) ? .75 : 1))); });
+T.door = tex(16, 32, (g) => { noise(g, 0, 0, 16, 32, 0x6a3a22, .06); px(g, 2, 3, col(0x4a2814), 12, 11); px(g, 2, 17, col(0x4a2814), 12, 12); px(g, 12, 18, col(0xe0c060), 2, 2); });
+T.fence = tex(32, 16, (g) => { g.clearRect(0, 0, 32, 16); for (let x = 0; x < 32; x += 4) { px(g, x, 1, col(0xe8e2d4), 3, 15); px(g, x + 1, 0, col(0xe8e2d4), 1, 1); } px(g, 0, 4, col(0xcfc8b8), 32, 2); px(g, 0, 11, col(0xcfc8b8), 32, 2); });
+T.face = tex(16, 16, (g) => {                      // the classic blocky face: two dots and a smile, on skin
+  px(g, 0, 0, col(SKIN), 16, 16);
+  px(g, 4, 5, col(0x111111), 2, 3); px(g, 10, 5, col(0x111111), 2, 3);
+  px(g, 4, 11, col(0x111111), 1, 1); px(g, 5, 12, col(0x111111), 6, 1); px(g, 11, 11, col(0x111111), 1, 1);
+});
+T.faceFlat = tex(16, 16, (g) => {                  // dead calm: flat mouth, half-lidded
+  px(g, 0, 0, col(SKIN), 16, 16);
+  px(g, 4, 6, col(0x111111), 2, 2); px(g, 10, 6, col(0x111111), 2, 2); px(g, 3, 5, col(SKIN, .8), 4, 1); px(g, 9, 5, col(SKIN, .8), 4, 1);
+  px(g, 5, 12, col(0x111111), 6, 1);
+});
+T.faceG = (skin) => tex(16, 16, (g) => {           // party guest: open grin
+  px(g, 0, 0, col(skin), 16, 16);
+  px(g, 4, 5, col(0x111111), 2, 3); px(g, 10, 5, col(0x111111), 2, 3);
+  px(g, 4, 10, col(0x111111), 8, 1); px(g, 4, 11, col(0x111111), 1, 2); px(g, 11, 11, col(0x111111), 1, 2); px(g, 5, 13, col(0x111111), 6, 1); px(g, 5, 11, col(0xb83a3a), 6, 2);
+});
+T.faceShock = (skin) => tex(16, 16, (g) => {       // the guest, stunned
+  px(g, 0, 0, col(skin), 16, 16);
+  px(g, 3, 4, col(0x111111), 3, 4); px(g, 10, 4, col(0x111111), 3, 4); px(g, 4, 5, col(0xffffff)); px(g, 11, 5, col(0xffffff));
+  px(g, 6, 10, col(0x111111), 4, 4); px(g, 7, 11, col(0x5a1a1a), 2, 2);
+});
+T.screen = tex(24, 40, (g) => {                    // the phone: Deep Shelf's shelf, a gold book glowing
+  px(g, 0, 0, col(0x1a1030), 24, 40);
+  px(g, 2, 3, col(0xf2c14e), 20, 4);
+  for (let r = 0; r < 4; r++) { px(g, 2, 12 + r * 7, col(0x6a4a2a), 20, 1); for (let b = 0; b < 6; b++) px(g, 3 + b * 3, 8 + r * 7, col([0xd98a4a, 0x7aa0d8, 0xb98cff, 0x8ac46a, 0xf2c14e, 0xe06a6a][(b + r) % 6]), 2, 4); }
+  px(g, 10, 36, col(0xf3e7c9), 4, 2);
+});
+T.stars = tex(64, 64, (g) => { g.clearRect(0, 0, 64, 64); for (let k = 0; k < 40; k++) px(g, rnd() * 64 | 0, rnd() * 64 | 0, col(0xf6f2da, .7 + rnd() * .3)); });
+
+// ------------------------------------------------------------ lights
+const hemi = new THREE.HemisphereLight(0x8090d8, 0x1a1428, 1.05); scene.add(hemi);
+const moonL = new THREE.DirectionalLight(0xbfcaff, 0.9); moonL.position.set(-6, 9, 6); scene.add(moonL);
+const discoA = new THREE.PointLight(PARTY[0], 14, 9, 1.6); discoA.position.set(-4.2, 1.6, -0.6); scene.add(discoA);
+const discoB = new THREE.PointLight(PARTY[1], 10, 8, 1.6); discoB.position.set(-6.4, 1.2, 0.4); scene.add(discoB);
+const porch = new THREE.PointLight(0xffc477, 4.5, 6, 1.8); porch.position.set(3.2, 2.15, -0.5); scene.add(porch);
+const phoneL = new THREE.PointLight(0x9fb4ff, 0, 1.6, 2); scene.add(phoneL);
+
+// ------------------------------------------------------------ the street
+plane(scene, 60, 30, lam({ map: T.grass }), 0, 0, -6, -Math.PI / 2, 0, 20, 10, 20, 10);
+plane(scene, 60, 3.2, lam({ map: T.road }), 0, 0.01, 3.4, -Math.PI / 2, 0, 15, 1, 30, 2);
+plane(scene, 60, 1.0, lam({ map: T.walk }), 0, 0.012, 1.4, -Math.PI / 2, 0, 30, 1, 30, 1);
+// sky dome bits: moon and stars, far behind
+const sky = new THREE.Mesh(new THREE.PlaneGeometry(70, 30), basic({ map: T.stars, transparent: true, fog: false }));
+T.stars.repeat.set(5, 2); sky.position.set(0, 13, -26); scene.add(sky);
+const moon = new THREE.Mesh(new THREE.CircleGeometry(1.5, 10), basic({ color: 0xfff6d8, fog: false })); moon.position.set(5.5, 11.5, -25); scene.add(moon);
+if (MOON === "crescent") { const bite = new THREE.Mesh(new THREE.CircleGeometry(1.4, 10), basic({ color: FOG, fog: false })); bite.position.set(6.1, 11.8, -24.9); scene.add(bite); }
+
+function house(x, z, w, d, h, siding, lit) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
+  const wall = lam({ map: T.siding(siding) });
+  box(g, w, h, d, wall, 0, h / 2, 0);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.78, 1.5, 4), lam({ map: T.roof }));
+  roof.rotation.y = Math.PI / 4; roof.scale.set(w / Math.max(w, d), 1, d / Math.max(w, d)); roof.position.y = h + 0.75; g.add(roof);
+  plane(g, 0.8, 1.6, lam({ map: T.door }), 0, 0.8, d / 2 + 0.01);
+  const wins = [];
+  for (const [wx, wy] of [[-w / 2 + 0.75, h * 0.62], [w / 2 - 0.75, h * 0.62], [-w / 2 + 0.75, h * 0.22 + 0.5], [w / 2 - 0.75, h * 0.22 + 0.5]]) {
+    if (wy < 1.0 && Math.abs(wx) < 0.9) continue;
+    const m = basic({ color: lit }); const p = plane(g, 0.75, 0.6, m, wx, wy, d / 2 + 0.012); wins.push(m);
+    box(g, 0.85, 0.06, 0.05, lam({ color: 0xe8e2d4 }), wx, wy - 0.33, d / 2 + 0.03);
+  }
+  return { g, wins };
+}
+const partyHouse = house(-5.0, -2.6, 4.2, 3.4, 2.9, 0xc8b8e0, PARTY[0]);
+const kidHouse = house(3.6, -2.6, 3.8, 3.2, 2.7, 0x9ab0c8, 0x3a3a58);
+house(-12.0, -3.4, 4.0, 3.2, 2.7, 0xd8c8a0, 0x2a2a44);
+house(10.6, -3.4, 4.0, 3.2, 2.7, 0xc8a8a0, 0xffd27a);
+// porch: a slab and two steps in front of the kid's door
+const porchM = lam({ color: 0x8a7e70 });
+box(scene, 2.2, 0.3, 1.0, porchM, 3.6, 0.15, -0.55); box(scene, 1.4, 0.15, 0.4, porchM, 3.6, 0.075, 0.1);
+box(scene, 0.1, 0.1, 0.1, basic({ color: 0xffd9a0 }), 3.2 - 0.6, 2.15, -0.98);
+// a fence between the two lawns, which the guest leans on
+{ const fm = lam({ map: T.fence, alphaTest: 0.5, side: THREE.DoubleSide }); for (let i = 0; i < 4; i++) plane(scene, 1.0, 0.5, fm, 0.9, 0.25, -2.0 + i * 1.0, 0, Math.PI / 2); }
+// string lights along the party house's eaves
+const bulbs = [];
+for (let i = 0; i < 14; i++) { const m = basic({ color: PARTY[i % 3] }); const b = box(scene, 0.1, 0.1, 0.1, m, -7.0 + i * 0.31, 2.85 - 0.08 * Math.sin(i * 0.9) ** 2, -0.88); bulbs.push(m); }
+
+// ------------------------------------------------------------ blocky people (Roblox-ish: cube head, box torso and limbs)
+function person({ shirt, pants, skin, face, hat }) {
+  const g = new THREE.Group(); scene.add(g);
+  const sk = lam({ color: skin }), sh = lam({ color: shirt }), pa = lam({ color: pants });
+  const hip = new THREE.Group(); hip.position.y = 0.8; g.add(hip);
+  const torso = box(hip, 0.62, 0.66, 0.32, sh, 0, 0.33, 0);
+  const headG = new THREE.Group(); headG.position.y = 0.66 + 0.02; hip.add(headG);
+  const faceM = lam({ map: face, color: 0xffffff });
+  const headMats = [sk, sk, sk, sk, faceM, sk];
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), headMats); head.position.y = 0.22; headG.add(head);
+  if (hat === "party") { const c = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.42, 6), lam({ color: PARTY[(rnd() * 3) | 0] })); c.position.set(0.05, 0.62, 0); c.rotation.z = -0.2; headG.add(c); }
+  if (hat === "beanie") { box(headG, 0.46, 0.2, 0.46, lam({ color: BEANIE[0] }), 0, 0.42, 0); box(headG, 0.48, 0.07, 0.48, lam({ color: BEANIE[0], emissive: 0x050505 }), 0, 0.33, 0); box(headG, 0.11, 0.11, 0.02, basic({ color: BEANIE[1] }), 0, 0.44, 0.235); }
+  const arm = (s) => { const p = new THREE.Group(); p.position.set(s * 0.43, 0.6, 0); hip.add(p); box(p, 0.22, 0.6, 0.24, sh, 0, -0.26, 0); box(p, 0.2, 0.12, 0.22, sk, 0, -0.6, 0); return p; };
+  const leg = (s) => { const p = new THREE.Group(); p.position.set(s * 0.16, 0, 0); hip.add(p); box(p, 0.28, 0.8, 0.3, pa, 0, -0.4, 0); return p; };
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.38, 8), basic({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.02; g.add(shadow);
+  return { g, hip, torso, headG, head, faceM, armL: arm(-1), armR: arm(1), legL: leg(-1), legR: leg(1), shadow };
+}
+// the kid: beanie, hoodie, sitting on the top step, phone in both hands
+const kid = person({ shirt: HOODIE, pants: 0x2a2f3a, skin: SKIN, face: T.face, hat: "beanie" });
+kid.g.position.set(3.6, 0.3, -0.3); kid.hip.position.y = 0.16; kid.shadow.visible = false;
+kid.legL.rotation.x = kid.legR.rotation.x = -Math.PI / 2 + 0.05;
+const phone = new THREE.Group(); kid.hip.add(phone); phone.position.set(0, 0.42, 0.52);
+box(phone, 0.2, 0.34, 0.04, lam({ color: 0x18181c }), 0, 0, 0);
+const screenM = basic({ map: T.screen }); plane(phone, 0.17, 0.29, screenM, 0, 0, 0.022);
+phone.rotation.x = -0.75;
+// party guests on the lawn (one of them later leans over the fence)
+const GSK = [0xf2c27a, 0x8a5a3a, 0xf5d0a0, 0xd99a5f, 0xf2c27a];
+const guests = [];
+for (let i = 0; i < 5; i++) {
+  const p = person({ shirt: [0xff5c8a, 0x5cd6ff, 0xffd24a, 0x9a5cff, 0x5cff9a][(i + LOOK) % 5], pants: [0x2a2a3a, 0x3a2a2a, 0x22303a][i % 3], skin: GSK[i], face: T.faceG(GSK[i]), hat: i % 2 ? "party" : "" });
+  p.g.position.set(-6.6 + i * 0.85 + (i % 2) * 0.2, 0, -0.35 + (i % 3) * 0.45); p.g.rotation.y = (rnd() - 0.5) * 1.2; p.ph = rnd() * 6.28; guests.push(p);
+}
+// the one who asks: by the fence, facing the kid
+const asker = person({ shirt: 0xff7a2f, pants: 0x2a2a3a, skin: 0xf2c27a, face: T.faceG(0xf2c27a), hat: "party" });
+asker.g.position.set(0.25, 0, -0.65); asker.g.rotation.y = 1.05;
+const askerShock = T.faceShock(0xf2c27a), askerGrin = asker.faceM.map;
+
+// ------------------------------------------------------------ shots
+// each shot: camera position and target, with a slow drift; the huss beats punch in
+const SHOTS = [
+  { at: 0, p: [-1.4, 2.0, 8.6], to: [-3.0, 1.3, -1.6], dp: [0.8, -0.15, -1.3] },     // A: wide street, the party
+  { at: S.cutB, p: [5.6, 1.3, 3.2], to: [3.6, 0.95, -0.4], dp: [-0.35, 0, -0.5] },     // B: the kid on his step
+  { at: S.cutC, p: [4.45, 1.45, 1.75], to: [3.6, 1.0, -0.3], dp: [-0.12, -0.05, -0.25] }, // C, D: phone and face
+  { at: S.cutE, p: [2.2, 1.35, 1.9], to: [0.4, 1.2, -0.6], dp: [0.2, 0, -0.3] },       // E: the guest at the fence
+  { at: S.cutF, p: [4.4, 1.5, 1.6], to: [3.6, 1.25, -0.3], dp: [-0.06, 0, -0.15] },   // F: the kid looks up
+];
+const cp = new THREE.Vector3(), ct = new THREE.Vector3();
+const hussPunch = (t) => { let k = 0; for (const h of [...S.h, S.h4]) if (t >= h) k = Math.max(k, Math.exp(-(t - h) * 6)); return k; };
+
+function renderAt(t) {
+  let si = 0; for (let i = 0; i < SHOTS.length; i++) if (t >= SHOTS[i].at) si = i;
+  const sh = SHOTS[si], next = SHOTS[si + 1], len = (next ? next.at : DURATION) - sh.at, k = smooth(0, 1, (t - sh.at) / Math.max(len, 0.1));
+  cp.set(sh.p[0] + sh.dp[0] * k, sh.p[1] + sh.dp[1] * k, sh.p[2] + sh.dp[2] * k); ct.set(...sh.to);
+  // huss: a hard push toward the kid and a little shake
+  const hp = t >= S.h[0] - 0.01 && t < S.cutE ? hussPunch(t) : t >= S.h4 ? hussPunch(t) * 0.8 : 0;
+  if (hp) { cp.lerp(ct, 0.28 * hp); cp.x += 0.03 * hp * Math.sin(t * 90); cp.y += 0.03 * hp * Math.cos(t * 77); }
+  camera.position.copy(cp); camera.lookAt(ct);
+
+  // the party: lights cycle on a 120 BPM pulse, guests bounce
+  const beat = t * 2, ph = beat - Math.floor(beat), pulse = Math.exp(-ph * 5);
+  const ci = Math.floor(beat) % 3;
+  discoA.color.setHex(PARTY[ci]); discoB.color.setHex(PARTY[(ci + 1) % 3]);
+  discoA.intensity = 8 + 10 * pulse; discoB.intensity = 6 + 8 * pulse;
+  partyHouse.wins.forEach((m, i) => m.color.setHex(PARTY[(ci + i) % 3]));
+  bulbs.forEach((m, i) => m.color.setHex(PARTY[(i + Math.floor(t * 4)) % 3]));
+  for (const p of guests) {
+    const b = Math.abs(Math.sin(t * Math.PI * 2 + p.ph));
+    p.g.position.y = 0.16 * b; p.armL.rotation.z = -2.4 - 0.4 * b; p.armR.rotation.z = 2.4 + 0.4 * Math.abs(Math.sin(t * Math.PI * 2 + p.ph + 1));
+    p.headG.rotation.z = 0.15 * Math.sin(t * Math.PI * 2 + p.ph);
+  }
+  // the asker: bouncing at the fence, then stops and stares
+  const askT = t >= S.cutE;
+  const ab = askT ? 0 : Math.abs(Math.sin(t * Math.PI * 2 + 1));
+  asker.g.position.y = 0.12 * ab;
+  asker.armL.rotation.x = askT ? -1.2 : 0; asker.armR.rotation.x = askT ? -1.2 : 0;     // hands on the fence
+  asker.armR.rotation.z = askT ? 0 : 2.4; asker.armL.rotation.z = askT ? 0 : -2.4;
+  asker.faceM.map = t >= S.cutF + 0.1 ? askerShock : askerGrin;
+  asker.headG.rotation.z = askT ? 0.12 * Math.sin((t - S.cutE) * 2) : 0;
+
+  // the kid: thumbs going, head down at the phone; each huss jolts him; looks up for his line
+  const hussK = hussPunch(t);
+  const typing = t >= S.cutB ? 1 : 0;
+  const thumbs = typing * 0.08 * Math.sin(t * 38) * (1 + 2 * hussK);
+  kid.armL.rotation.set(-1.15 + thumbs, 0, 0.32); kid.armR.rotation.set(-1.15 - thumbs, 0, -0.32);
+  const lookUp = smooth(S.cutF - 0.1, S.cutF + 0.35, t) * (1 - smooth(S.h4 - 0.25, S.h4, t));
+  kid.headG.rotation.set(0.38 - 0.5 * lookUp - 0.12 * hussK, -0.45 * lookUp, 0);
+  kid.faceM.map = lookUp > 0.5 ? T.faceFlat : T.face;
+  kid.torso.position.z = 0.04 * hussK; kid.hip.position.y = 0.16 + 0.03 * hussK;
+  phone.position.set(0, 0.42 + 0.02 * Math.sin(t * 19) * typing, 0.52);
+  // the phone lights his face
+  phone.updateMatrixWorld(); phoneL.position.setFromMatrixPosition(phone.matrixWorld); phoneL.position.z += 0.15;
+  phoneL.intensity = typing ? 2.2 + 3.5 * hussK : 0;
+  screenM.color.setScalar(1 + 0.0 * hussK);
+
+  camera.updateMatrixWorld();
+  renderer.render(scene, camera);
+}
+
+// ---------- words ----------
+// a line's captions: one to three words at a time, spread over the line by length
+function chunks(text) {
+  // split at commas and full stops, then each phrase into even pieces of at most three words
+  const out = [];
+  for (const ph of text.split(/(?<=[.,!?])\s+/)) {
+    const w = ph.split(/\s+/), n = Math.ceil(w.length / 3), per = Math.ceil(w.length / n);
+    for (let i = 0; i < w.length; i += per) out.push(w.slice(i, i + per).join(" "));
+  }
+  return out;
+}
+const CAPS = [];
+for (const v of VOICE) {
+  if (v.line === 3) continue;                       // the huss words get their own big slam
+  const line = VO[v.line], parts = chunks(line.text), total = parts.reduce((a, p) => a + p.length, 0);
+  let t0 = v.t;
+  parts.forEach((p, i) => { const d = line.dur * p.length / total; CAPS.push({ a: t0, b: i === parts.length - 1 ? t0 + d + 0.55 : t0 + d, s: p.toLowerCase().replace(/[.]$/, "") }); t0 += d; });
+}
+const sfx = [];
+const cue = (t, kind, n = 0) => sfx.push({ t: +t.toFixed(3), kind, n });
+cue(0, "impact"); cue(S.cutB, "whoosh"); cue(S.cutC, "whoosh");
+S.h.forEach((h, i) => { cue(h, "impact"); cue(h + 0.05, "chime", 2 + i); });
+cue(S.h[2] + 0.1, "sparkle"); cue(S.cutE, "whoosh"); cue(S.cutF + 0.1, "thud"); cue(S.h4, "impact");
+if (OUTRO === "card") cue(S.end + 0.1, "pop");
+
+function seekWords(t) {
+  const c = CAPS.find((c) => t >= c.a && t < c.b);
+  $("cap").textContent = c ? c.s : "";
+  $("cap").style.opacity = c ? 1 : 0;
+  // the prompt sits up top while he plays
+  $("q").style.opacity = t >= S.cutC + 0.2 && t < S.cutE ? 0.95 : 0;
+  // HUSS! slams
+  let hk = -1; for (const h of [...S.h, S.h4]) if (t >= h && t < h + 1.1) hk = h;
+  const hEl = $("huss");
+  if (hk >= 0) { const x = kc((t - hk) / 0.12); hEl.style.opacity = 1 - kc((t - hk - 0.95) / 0.15); hEl.style.transform = `scale(${(1.8 - 0.8 * outBack(x)).toFixed(3)}) rotate(${(((S.h.indexOf(hk) + 1) % 3) - 1) * 6}deg)`; }
+  else hEl.style.opacity = 0;
+  // each huss drops a rarer answer
+  let ti = -1; S.h.forEach((h, i) => { if (t >= h + 0.15) ti = i; });
+  const tier = $("tier");
+  if (ti >= 0 && t < S.cutE) {
+    const a = S.h[ti] + 0.15, x = kc((t - a) / 0.16);
+    $("tnm").textContent = TIERS[ti][0]; $("tnm").style.background = TIERS[ti][1]; $("tan").textContent = picks[ti];
+    tier.style.opacity = 1; tier.style.transform = `scale(${(0.6 + 0.4 * outBack(x)).toFixed(3)})`;
+  } else tier.style.opacity = 0;
+  $("flash").style.opacity = (S.h[2] <= t && t < S.h[2] + 0.25) ? 0.5 * (1 - (t - S.h[2]) / 0.25) : 0;
+  // ending
+  $("hnd").style.opacity = OUTRO === "card" ? 0 : kc((t - S.end) / 0.3) * 0.9;
+  if (OUTRO === "card") {
+    $("dim").style.opacity = 0.86 * kc((t - S.end) / 0.3);
+    const x = kc((t - S.end - 0.1) / 0.16);
+    $("cardw").style.opacity = t >= S.end + 0.1 ? 1 : 0;
+    $("cardw").style.transform = `scale(${(0.6 + 0.4 * outBack(x)).toFixed(3)})`;
+  }
+}
+
+window.REEL = { duration: DURATION, cover: S.h[2] + 0.6, sfx, voice: VOICE, peak: 0.45, crf: 22, seek(t) { renderAt(t); seekWords(t); return true; } };
+document.fonts.ready.then(() => { REEL.seek(0); document.body.dataset.ready = "1"; });
+</script>
+</body>
+</html>
