@@ -312,7 +312,7 @@
   let answers = null, answersFailed = false, cdTimer = null, stats = null;
 
   function shareText() {
-    return `${NAME} No. ${day.number}\n${shelves()} shelves deep \u{1F4DA}\n${state.results.map((r) => tierOf(r).emoji).join("")}\n${location.origin}`;
+    return `${NAME} No. ${day.number}\n${shelves()} shelves deep \u{1F4DA}\n${state.results.map((r) => tierOf(r).emoji).join("")}\nCan you go deeper?\n${location.origin}/?src=share`;
   }
 
   function finish(instant) {
