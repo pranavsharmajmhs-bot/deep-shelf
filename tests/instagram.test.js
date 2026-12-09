@@ -281,3 +281,18 @@ test("formatOf names each post's video format", () => {
   assert.equal(formatOf({ id: "welcome-1-intro" }), "picture");
   assert.equal(formatOf({ id: "2026-12-11-2-tierlist", format: "tierlist" }), "tierlist");
 });
+
+test("queued comment replies: each goes up once, a few per run, to the right comment", () => {
+  const { pending, findComment, keyOf, MAX_REPLIES } = require("../api/_lib/ig-comments");
+  const rs = [1, 2, 3, 4, 5].map((n) => ({ post: "p", to: "u" + n, text: "hi " + n }));
+  assert.strictEqual(pending(rs, new Set()).length, MAX_REPLIES);
+  assert.deepStrictEqual(pending(rs, new Set([keyOf(rs[0])])).map((r) => r.to), ["u2", "u3", "u4"]);
+  const cs = [{ id: "a", username: "x", text: "Frost" }, { id: "b", username: "x", text: "Homer" }];
+  assert.strictEqual(findComment(cs, { to: "x" }).id, "a");
+  assert.strictEqual(findComment(cs, { to: "x", has: "homer" }).id, "b");
+  assert.strictEqual(findComment(cs, { to: "y" }), null);
+  for (const r of require("../api/_lib/ig-replies.json")) {
+    assert.ok(QUEUE.some((p) => p.id === r.post), "reply to an unknown post: " + r.post);
+    assert.ok(r.to && r.text && r.text.length <= 300, "bad reply: " + JSON.stringify(r));
+  }
+});

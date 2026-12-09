@@ -319,4 +319,4 @@ async function status(now = new Date()) {
   };
 }
 
-module.exports = { plan, run, status, insights, account, formatOf, searchMusic, notePopular, seenPopular, QUEUE, SITE, MAX_PER_RUN };
+module.exports = { plan, run, status, insights, account, formatOf, searchMusic, notePopular, seenPopular, ig, token, parse, errText, QUEUE, SITE, MAX_PER_RUN };

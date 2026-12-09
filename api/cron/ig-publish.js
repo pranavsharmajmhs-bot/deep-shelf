@@ -4,6 +4,7 @@
 const crypto = require("crypto");
 const { send } = require("../_lib/game");
 const instagram = require("../_lib/instagram");
+const comments = require("../_lib/ig-comments");
 
 function authorized(req) {
   const secret = process.env.CRON_SECRET || "";
@@ -18,6 +19,8 @@ module.exports = async (req, res) => {
   try {
     const report = await instagram.run();
     report.popularNoted = await instagram.notePopular(); // what's trending right now, for the weekly task
+    // a few queued replies to comments on our own posts (see _lib/ig-comments.js)
+    try { report.replies = await comments.replyRun(); } catch (e) { report.replies = { error: String(e.message).slice(0, 200) }; }
     console.log("ig-publish", JSON.stringify(report));
     send(res, 200, report);
   } catch (e) {
