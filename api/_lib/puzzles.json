@@ -2368,7 +2368,8 @@
         [4, "Mr. Mellark"],
         [4, "Mrs. Undersee"],
         [4, "Merrilee Donner"],
-        [4, "Hattie Meeks"]
+        [4, "Hattie Meeks"],
+        [3, "Titus"]
       ]},
       {"q": "Name a fictional cat, big or small", "src": "Books, comics, cartoons and films", "rule": "Any made-up cat from a book, comic, cartoon or film, from house cats to lions.", "a": [
         [0, "The Cat in the Hat", "cat in the hat", "der kater mit hut", "el gato ensombrerado"],
@@ -9747,7 +9748,8 @@
         [4, "Du Mu"],
         [4, "Lucan"],
         [4, "Claudian"],
-        [4, "C. S. Lewis"]
+        [4, "C. S. Lewis"],
+        [3, "Patti Smith"]
       ]}
   ]},
   {"date": "2026-12-08", "prompts": [
