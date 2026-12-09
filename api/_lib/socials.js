@@ -1,9 +1,9 @@
-// Public follower and like counts for @playdeepshelf on TikTok and YouTube, read from their
+// Public follower and like counts for @usedeepself on TikTok and YouTube, read from their
 // public profile pages (Pranav posts there by hand, so there is no API token). Best effort:
 // these pages change and sometimes refuse servers, so a failure just comes back as {ok:false}
 // and the rundown says the number wasn't available.
 "use strict";
-const HANDLE = "playdeepshelf";
+const HANDLE = "usedeepself";
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 
 // "1.2K" -> 1200, "3,456" -> 3456
