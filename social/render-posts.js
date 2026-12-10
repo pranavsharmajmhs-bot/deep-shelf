@@ -98,8 +98,8 @@ async function shoot(page, data, file, type = "png") {
 // the settings skit.html can play in, for each slot (see sceneFor in main)
 const SKIT_SCENES = { today: ["kitchen", "class", "bedroom"], reveal: ["class", "bedroom", "lockers", "office"] };
 const PAGES = { loot: "loot.html", tierlist: "tierlist.html", bold: "bold.html", boss: "boss.html", rarer: "rarer.html", chat: "chat.html", skit: "skit.html", appraisal: "appraisal.html",
-  build: "build.html", planets: "planets.html", platform: "platform.html", huss: "huss.html" };
-const GL_PAGES = new Set(["build", "platform", "huss"]); // three.js pages (see glBrowser in main)
+  build: "build.html", planets: "planets.html", platform: "platform.html", huss: "huss.html", town: "town.html" };
+const GL_PAGES = new Set(["build", "platform", "huss", "town"]); // three.js pages (see glBrowser in main)
 
 // A Reel (social/reel.html, or one of the edit-style pages above): every frame
 // screenshotted, the sound effects synthesized, then joined by ffmpeg into an MP4 that meets
@@ -268,6 +268,25 @@ const FORMATS = {
         `while you were out partying i was naming ${first}. huss huss huss`,
         `${lowerFirst(p.q)}. everybody else went to the party. huss huss huss 👇`,
       ], look), ``, `rarest answer you've got? 👇`, ...soft(look + 3), ``, "#deepshelf #booktok #husshusshuss #inthistown #lowpoly"] };
+  } },
+  // "In This Town..." (Vhoo Roblox 3D Video skill, Archetype A: a rule, a rule-of-three escalation, a twist on the
+  // narrator; the Huss clip is a separate series and is not used). Pranav (Dec 9, 2026) asked for Reels made with
+  // it. The rule: every rare answer launches your house into the sky. Jake's Hardcover answer lifts his house
+  // one floor, Mia's Signed Copy three, the mayor's First Edition out through the clouds, and the narrator,
+  // who said the obvious Paperback answer, stays on the ground. Voiced with Kokoro TTS (social/town.html).
+  town: { slot: "reveal", moods: ["trending", "funny", "hype"], ok: full, make: (p, iso, look) => {
+    const picks = picksOf(p, look).slice(2), c = allOf(p, 0)[0], N = "am_michael";
+    const jake = pickL(["Jake", "Leo", "Sam", "Noah"], look), mia = pickL(["Mia", "Zoe", "Ava", "Ivy"], look, 1);
+    const close = pickL(["Cheap rent, though.", "At least I never need a ladder.", "My landlord is thrilled."], look, 2);
+    return { title: "in this town: every rare answer launches your house (TTS story)",
+      data: { kind: "town", seed: numberOf(iso) + 160, look, q: p.q, picks, common: c, names: [jake, mia],
+        voice: [[N, 0.92, "In this town, every rare answer launches your house into the sky."], [N, 0.95, `${jake} said ${picks[0]}.`], [N, 0.95, `${mia} said ${picks[1]}.`],
+          [N, 0.95, `The mayor said ${picks[2]}.`], [N, 0.9, `I said ${c}.`], [N, 0.85, "Nothing happened."], [N, 0.9, close]] },
+      caption: [pickL([
+        `in this town, every rare answer launches your house into the sky. i said ${c}. 🏠☁️`,
+        `${lowerFirst(p.q)}. in this town the rarer you go, the higher your house goes. mine didn't move`,
+        `in this town you say ${picks[2]} and your house leaves the planet. i said ${c}`,
+      ], look), ``, `rarest answer you've got? 👇`, ...soft(look + 3), ``, "#deepshelf #booktok #inthistown #roblox #storytime"] };
   } },
   ladder: { slot: "reveal", moods: ["pop", "groove"], ok: () => true, make: (p, iso, look) => {
     const tiers = tiersOf(p);
@@ -582,7 +601,7 @@ async function main() {
     fs.writeFileSync(path.join(__dirname, "music.json"), JSON.stringify(MUSIC, null, 1) + "\n");
     for (const p of posts) {
       const item = p.reel
-        ? { id: p.id, ...(p.format ? { format: p.format } : {}), ...(Number.isInteger(p.look) ? { look: p.look } : {}), ...(p.scene ? { scene: p.scene } : {}), video: `ig/${p.id}.mp4`, cover: `ig/${p.id}-cover.jpg`, music: p.music || null, caption: p.caption, at: p.at || now, until: p.until || null }
+        ? { id: p.id, ...(p.format ? { format: p.format } : {}), ...(Number.isInteger(p.look) ? { look: p.look } : {}), ...(p.scene ? { scene: p.scene } : {}), video: `ig/${p.id}.mp4`, cover: `ig/${p.id}-cover.jpg`, music: p.music || null, ...(p.data.voice ? { mix: { music: 30, video: 100 } } : {}), caption: p.caption, at: p.at || now, until: p.until || null }
         : { id: p.id, image: `ig/${p.id}.jpg`, caption: p.caption, at: p.at || now, until: p.until || null };
       const i = q.findIndex((e) => e.id === p.id);
       if (i >= 0) q[i] = item; else q.push(item);

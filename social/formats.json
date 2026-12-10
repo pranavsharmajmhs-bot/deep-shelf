@@ -16,7 +16,8 @@
     "build": 2.5,
     "planets": 2.5,
     "platform": 2.5,
-    "huss": 1.5
+    "huss": 1.5,
+    "town": 2
   },
   "history": [
     "2026-12-03: all formats start at 1. countdown and ladder ran Dec 3-4; loot's first post is Dec 4.",
@@ -25,6 +26,7 @@
     "2026-12-06: no weight changes. Only two Reels are 2+ days old (countdown Dec 4: 22 likes, 8 comments; loot Dec 4: 10 likes, 6 comments), one per format, and views/shares/saves still need the insights permission, so there is nothing to compare yet. Early read on newer posts: bold-today 29 likes, skit 10 likes + 1 comment on day one, boss 11, rarer 5, chat 4. Added appraisal (reveal) at 1.2: a pixel shopkeeper with a loupe prices yesterday's answers, Paperback gets a dead stare, First Edition is priceless or stays under a cloth.",
     "2026-12-07: Pranav asked for Reels made with the claude-animation-skills styles (github.com/artemnovitckii/claude-animation-skills, MIT) to see if they do better, and to keep going if they do. Added three at 2.5 so they get several slots each over the next two weeks: build (reveal, a 3D blocky cottage builds itself from yesterday's answers, the gold block is the First Edition), planets (reveal, flat space planets sized by how many said each answer) and platform (morning, a PS1 low-poly dog waits on a platform named after today's obvious answer). Compare them as a group (\"anim\") against the older formats: if they beat the rest, raise them and keep making formats in these styles; if not, bring them back toward 1.2. Pranav also asked that Reels use only trending audio.",
     "2026-12-08: Pranav: \"use trending audios and script for the skits\", starting with the \"in this town, everybody goes out partying... except me... huss huss huss\" trend. Added huss (reveal) at 1.5: a PS1 low-poly night street, the party next door, a blocky kid on his porch \"playing Deep Shelf\", each huss a rarer answer, voiced with Kokoro TTS (social/tts.py), with Instagram's own \"Huss Huss Huss\" track low under it. The first one went straight to the front of the queue (Dec 8, held that day's noon bold). Skits are the best performers so far (about 4x the likes of countdown and ladder).",
+    "2026-12-09: Pranav asked for Reels made with the \"In This Town\" story series of the Vhoo Roblox 3D Video skill (separate from the Huss series). Added town (reveal) at 2: a Roblox-look story where every rare answer launches a house into the sky and the narrator, who said the obvious answer, stays on the ground; voiced with Kokoro TTS. Compare with huss and the other skits before reweighting.",
     "2026-12-08: Pranav asked for more of what works. By likes (views still need the insights permission): skit 46, loot 36 and 11, bold-today 31, against ladder 7 and 8 and rarer 6. Raised skit to 2.5, skit-today to 2, loot and bold-today to 1.5; lowered ladder to 0.5 and rarer to 0.6. Small sample, so check again once each has a few more posts."
   ]
 }

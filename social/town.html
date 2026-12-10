@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@800;900&family=Jersey+10&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
+<style>
+  /* "In This Town...": the narrative rule-and-twist Roblox story short ("In this town, every rare answer
+     launches your house into the sky"), made with the Vhoo "Roblox 3D Video" skill's guidance for its
+     "In This Town" series (vhoo.ai/skills/roblox-video-skill, Archetype A): the rule stated over visual
+     proof in the first seconds, a rule-of-three escalation (one floor, three floors, out through the clouds),
+     one narrator voice (no Huss clip: that is the separate Huss series, see huss.html), a steady camera
+     that tilts with the action, and a final-shot twist on the narrator. Matte-toy R6 people and rounded
+     boxes are our own code (RoundedBoxGeometry is three.js, MIT, vendored in social/vendor); none of the
+     skill's files are used. Each answer is yesterday's: Hardcover for Jake, Signed Copy for Mia, First Edition
+     for the mayor, and the obvious Paperback answer for the narrator, whose house stays put.
+     Voice: Kokoro TTS (social/tts.py), timed by render-posts.js. Needs WebGL (GL_PAGES in render-posts.js). */
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:1080px;height:1920px;overflow:hidden;background:#7fb7ff}
+  body{position:relative;font-family:"Inter",sans-serif}
+  #c{position:absolute;left:0;top:0;width:1080px;height:1920px;display:block}
+  .cap{position:absolute;left:50px;right:50px;top:1240px;text-align:center;font:900 92px/1.05 "Inter",sans-serif;color:#fff;letter-spacing:.01em;opacity:0;text-wrap:balance;
+    text-shadow:-6px -6px 0 #000,6px -6px 0 #000,-6px 6px 0 #000,6px 6px 0 #000,0 -6px 0 #000,0 6px 0 #000,-6px 0 0 #000,6px 0 0 #000,0 10px 0 #000}
+  #q{top:110px;font:700 50px/1.15 "Inter",sans-serif;opacity:0}
+  .tier{position:absolute;left:90px;right:90px;top:860px;text-align:center;opacity:0;transform-origin:50% 50%}
+  .tier .nm{display:inline-block;font-family:"Pixelify Sans",monospace;font-weight:700;font-size:58px;padding:10px 26px;color:#120e1f;box-shadow:0 0 0 6px #000,10px 12px 0 0 rgba(0,0,0,.6)}
+  .tier .an{font:900 104px/1.02 "Inter",sans-serif;color:#fff;margin-top:34px;text-wrap:balance;text-shadow:-6px -6px 0 #000,6px -6px 0 #000,-6px 6px 0 #000,6px 6px 0 #000,0 10px 0 #000}
+  #dim{position:absolute;inset:0;background:#0b0f22;opacity:0}
+  #flash{position:absolute;inset:0;background:#fff;opacity:0}
+  .t{position:absolute;left:40px;right:40px;text-align:center;font-family:"Pixelify Sans",monospace;font-weight:700;line-height:1.02;opacity:0}
+  #hnd{position:absolute;left:0;right:0;top:1500px;text-align:center;font-family:"Jersey 10",monospace;font-size:56px;color:#fbf6e9;opacity:0;text-shadow:4px 4px 0 #000}
+</style>
+</head>
+<body>
+<canvas id="c" width="540" height="960"></canvas>
+<div class="cap" id="q"></div>
+<div class="tier" id="tier"><div class="nm" id="tnm"></div><div class="an" id="tan"></div></div>
+<div class="cap" id="cap"></div>
+<div id="hnd">@playdeepshelf</div>
+<div id="flash"></div>
+<div id="dim"></div>
+<div id="end"></div>
+<script src="kit.js"></script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="module">
+// Data arrives as JSON in the URL hash:
+//   { kind: "town", q, picks: [hardcover, signed, firstEdition], common, names: [jake, mia], look, seed,
+//     vo: [{ text, dur }] x 7  (rule, jake, mia, mayor, i said, nothing happened, closer; seconds, already sped up) }
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "./vendor/RoundedBoxGeometry.js";
+const D = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+const { pick, clamp: kc, outBack } = Kit;
+const $ = (id) => document.getElementById(id);
+const LOOK = D.look ?? D.seed ?? 0, OUTRO = Kit.outro(LOOK);
+const RW = 540, RH = 960;
+const VO = D.vo && D.vo.length >= 7 ? D.vo : [
+  { text: "In this town, every rare answer launches your house into the sky.", dur: 3.8 }, { text: "Jake said Cerberus.", dur: 1.3 }, { text: "Mia said Lamia.", dur: 1.2 },
+  { text: "The mayor said Ceto.", dur: 1.4 }, { text: "I said Medusa.", dur: 1.0 }, { text: "Nothing happened.", dur: 1.1 }, { text: "Cheap rent, though.", dur: 1.3 }];
+
+// ---------- the timeline, from the voice lines (about 2 s for everything a viewer reads) ----------
+const S = {};
+S.l0 = 0.4;                                          // the rule, over the wide street
+S.cut = [0, Math.max(3.6, S.l0 + VO[0].dur + 0.5)];  // cut[i]: the shot of beat i (1 Jake, 2 Mia, 3 mayor)
+S.l = [0], S.trig = [0];
+const HOLD = [0, 2.4, 2.5, 3.9];
+for (let i = 1; i <= 3; i++) {
+  S.l[i] = S.cut[i] + 0.25;                          // "Jake said ..."
+  S.trig[i] = S.l[i] + VO[i].dur + 0.15;             // the answer card, the rumble, the launch
+  S.cut[i + 1] = S.trig[i] + HOLD[i];
+}
+S.cut4 = S.cut[4]; S.l4 = S.cut4 + 0.25;             // the narrator: "I said ..."
+S.trig4 = S.l4 + VO[4].dur + 0.15;                   // Paperback card, nothing moves
+S.l5 = S.trig4 + 0.55;                               // "Nothing happened."
+S.cutF = S.l5 + VO[5].dur + 0.55;                    // wide again: three towers and one house on the ground
+S.l6 = S.cutF + 0.35;
+S.end = S.l6 + VO[6].dur + 0.95;
+const DURATION = S.end + (OUTRO === "card" ? 2.4 : 1.3);
+const VOICE = [[S.l0, 0], [S.l[1], 1], [S.l[2], 2], [S.l[3], 3], [S.l4, 4], [S.l5, 5], [S.l6, 6]].map(([t, i]) => ({ t: +t.toFixed(3), line: i }));
+const RISE = [0, 2.2, 6.6, 42];                      // floors added: one, three, out through the clouds
+const RUMBLE = 0.3, UP = [0, 0.8, 1.2, 2.6];         // shake before it goes, then how long the climb takes
+
+// ---------- this Reel's look ----------
+const q = String(D.q || "").replace(/^./, (c) => c.toLowerCase());
+const picks = (D.picks && D.picks.length >= 3 ? D.picks : ["Cerberus", "Lamia", "Ceto"]).slice(0, 3);
+const TIERS = [["Hardcover", "#e0a85a"], ["Signed Copy", "#b98cff"], ["First Edition", "#f2c14e"], ["Paperback", "#d8c9a6"]];
+const common = D.common || "Medusa";
+const SKY = pick([["#4f9bff", "#bfe0ff", 0xbfe0ff], ["#ff8a5c", "#ffd9a8", 0xffd9a8], ["#6a7bff", "#d6d2ff", 0xd6d2ff]], LOOK);
+const HOUSES = pick([[0xf6b6c8, 0xb8e0f6, 0xc9f0b0, 0xfff0a8], [0xb8e0f6, 0xffd0a0, 0xe0c8f6, 0xc9f0b0], [0xffd0a0, 0xc9f0b0, 0xf6b6c8, 0xb8e0f6]], LOOK, 1);
+const ROOFS = pick([[0xd9627f, 0x4f86c8, 0x7fb04a, 0xd8b040], [0x4f86c8, 0xd9803a, 0x9a62c8, 0x7fb04a]], LOOK, 2);
+const HOODIE = pick(["#2f6bff", "#27a85a", "#e0453a", "#7b4bd6", "#e8a21c"], LOOK, 3);
+const SKIN = pick(["#f6d2aa", "#e0a878", "#8a5a3a", "#f2c48f", "#b97a4e"], LOOK, 4);
+$("q").style.color = "#fff"; $("q").style.textShadow = "0 4px 0 #000,0 0 14px #000";
+$("q").textContent = q;
+if (OUTRO === "card") $("end").innerHTML = `<div class="t" id="cardw" style="top:560px">${Kit.card(pick(["be the rare one.", "new prompts every day", "name a better one"], LOOK, 1), "#0b0f22")}</div>`;
+
+let seed = 7719 + (LOOK | 0);
+const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const outExp = (x) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
+
+const renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(RW, RH, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(SKY[2], 40, 130);
+const camera = new THREE.PerspectiveCamera(46, RW / RH, 0.1, 220);
+
+const mat = (c, r = 0.8, extra = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r, metalness: 0 }, extra));
+const rbox = (parent, w, h, d, m, x = 0, y = 0, z = 0, r = Math.min(w, h, d) * 0.22) => {
+  const g = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.max(0.004, Math.min(r, Math.min(w, h, d) / 2 - 0.002))), m); g.position.set(x, y, z); parent.add(g); return g;
+};
+const cv2d = (w, h, draw) => { const cv = document.createElement("canvas"); cv.width = w; cv.height = h; const g = cv.getContext("2d"); draw(g, w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; };
+
+scene.background = cv2d(8, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, SKY[0]); gr.addColorStop(1, SKY[1]); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9a7a, 1.9));
+const sun = new THREE.DirectionalLight(0xfff2d8, 2.0); sun.position.set(-6, 14, 12); scene.add(sun);
+
+// ------------------------------------------------------------ the street
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 120), mat(0x6cc070, 0.95)); ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, -30); scene.add(ground);
+const rd = new THREE.Mesh(new THREE.PlaneGeometry(200, 4), mat(0x4a4d5a, 0.9)); rd.rotation.x = -Math.PI / 2; rd.position.set(0, 0.01, 6.2); scene.add(rd);
+for (let i = -14; i <= 14; i++) { const l = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.14), mat(0xf2d86a, 0.8)); l.rotation.x = -Math.PI / 2; l.position.set(i * 2.2, 0.02, 6.2); scene.add(l); }
+rbox(scene, 200, 0.1, 1.3, mat(0xbdb8a8, 0.85), 0, 0.03, 3.9, 0.02);
+for (const [x, s, c] of [[-26, 12, 0x5fae78], [-4, 15, 0x58a672], [22, 13, 0x5fae78], [40, 11, 0x58a672]]) {
+  const h = new THREE.Mesh(new THREE.SphereGeometry(s, 16, 8), mat(c, 1)); h.scale.set(1.8, 0.5, 1); h.position.set(x, -s * 0.2, -60); scene.add(h);
+}
+function tree(x, z, s = 1) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); scene.add(g);
+  const t = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 1.3, 8), mat(0x7a5a3a)); t.position.y = 0.65; g.add(t);
+  for (const [dy, r] of [[1.5, 0.95], [2.15, 0.7], [2.7, 0.45]]) { const c = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), mat(0x3f9a54, 0.9)); c.position.y = dy; g.add(c); }
+}
+[[-9, 1.8, 1.1], [9, 1.9, 1.2], [-14, -3, 1.5], [14, -3, 1.4], [-6.5, -9, 1.5], [6.8, -10, 1.4]].forEach(([x, z, s]) => tree(x, z, s));
+
+// clouds around the mayor's side of town: the tower goes through them
+const clouds = [];
+for (const [x, y, z, s] of [[-2.5, 14, -1, 1.1], [4.6, 17, -2, 1.3], [-4, 21, 0.5, 1.2], [3, 25, -1, 1.4], [-1, 30, -2, 1.5], [5.5, 34, 0, 1.2], [-3.5, 38, -1, 1.3]]) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(s); scene.add(g);
+  for (const [dx, dy, r] of [[0, 0, 1.5], [1.4, -0.15, 1.15], [-1.4, -0.2, 1.1], [0.6, 0.55, 1.0], [2.5, -0.35, 0.8], [-2.4, -0.4, 0.75]]) {
+    const c = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), mat(0xffffff, 1, { emissive: 0xffffff, emissiveIntensity: 0.25 })); c.position.set(dx, dy, 0); c.scale.y = 0.7; g.add(c);
+  }
+  clouds.push(g);
+}
+
+// ------------------------------------------------------------ the houses: a ground floor, a stack of floors that grows, the top floor and roof
+const winTex = (wall) => cv2d(64, 64, (g) => { g.fillStyle = wall; g.fillRect(0, 0, 64, 64); g.fillStyle = "#f4efe0"; g.fillRect(8, 14, 20, 26); g.fillRect(36, 14, 20, 26); g.fillStyle = "#8fd0f0"; g.fillRect(11, 17, 14, 20); g.fillRect(39, 17, 14, 20); g.fillStyle = "#f4efe0"; g.fillRect(17, 17, 2, 20); g.fillRect(45, 17, 2, 20); });
+const WALL = (c) => "#" + c.toString(16).padStart(6, "0");
+const towers = [];
+function house(x, z, wallC, roofC, riseNow = 0) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
+  const wall = mat(wallC, 0.85);
+  rbox(g, 2.0, 2.4, 2.0, wall, 0, 1.2, 0, 0.08);
+  rbox(g, 0.62, 1.4, 0.08, mat(0x8a5a3a), 0.4, 0.7, 1.03, 0.04);
+  const kn = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), mat(0xe8c060, 0.3)); kn.position.set(0.6, 0.7, 1.1); g.add(kn);
+  rbox(g, 0.62, 0.62, 0.08, mat(0xf4efe0), -0.5, 1.4, 1.03, 0.03); rbox(g, 0.5, 0.5, 0.06, mat(0x8fd0f0, 0.3), -0.5, 1.4, 1.07, 0.02);
+  const tex = winTex(WALL(wallC)); tex.wrapT = THREE.RepeatWrapping;
+  const shaft = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1, 2.0), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 })); g.add(shaft);
+  const top = new THREE.Group(); g.add(top);
+  rbox(top, 2.0, 2.2, 2.0, new THREE.MeshStandardMaterial({ map: winTex(WALL(wallC)), roughness: 0.85 }), 0, 1.1, 0, 0.08);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.7, 1.5, 4), mat(roofC, 0.85)); roof.rotation.y = Math.PI / 4; roof.position.y = 2.2 + 0.75; top.add(roof);
+  rbox(top, 0.4, 0.8, 0.4, mat(0x9a5b4a), 0.55, 2.8, -0.3, 0.05);
+  const t = { g, shaft, top, tex, x, rise: 0, set(r) {
+    this.rise = r; shaft.visible = r > 0.02; shaft.scale.y = Math.max(r, 0.001); shaft.position.y = 2.4 + r / 2; tex.repeat.set(1, Math.max(r, 0.01) / 2.2); top.position.y = 2.4 + r;
+  } };
+  t.set(riseNow); towers.push(t); return t;
+}
+const X = [-3.75, -1.25, 1.25, 3.75];
+const H = [house(X[0], 0, HOUSES[0], ROOFS[0]), house(X[1], 0, HOUSES[1], ROOFS[1]), house(X[2], 0, HOUSES[2], ROOFS[2]), house(X[3], 0, HOUSES[3], ROOFS[3])];
+house(-5.2, -6, HOUSES[2], ROOFS[2], 5.5); house(5.6, -8, HOUSES[0], ROOFS[3], 3.5);   // neighbours from before: the rule at work
+
+// ------------------------------------------------------------ R6 people (see huss.html: blocky limbs, painted face, matte toy plastic)
+const faceTex = {};
+function faceFor(name, skin) {
+  const key = name + skin;
+  return faceTex[key] || (faceTex[key] = cv2d(128, 128, (g) => {
+    g.lineCap = "round"; g.strokeStyle = "#1a1a1a"; g.fillStyle = "#1a1a1a"; g.lineWidth = 7;
+    const eye = (x, y, w = 9, h = 17) => { g.beginPath(); g.ellipse(x, y, w, h, 0, 0, 7); g.fill(); };
+    if (name === "smile") { eye(42, 52); eye(86, 52); g.beginPath(); g.arc(64, 70, 26, 0.25, Math.PI - 0.25); g.stroke(); }
+    else if (name === "deadpan") { eye(42, 54, 9, 11); eye(86, 54, 9, 11); g.fillStyle = skin; g.fillRect(28, 36, 30, 10); g.fillRect(72, 36, 30, 10); g.fillStyle = "#1a1a1a"; g.fillRect(44, 96, 40, 7); }
+    else if (name === "grin") { eye(42, 48); eye(86, 48); g.fillStyle = "#7a1c1c"; g.beginPath(); g.moveTo(34, 76); g.quadraticCurveTo(64, 112, 94, 76); g.closePath(); g.fill(); g.stroke(); g.fillStyle = "#fff"; g.fillRect(44, 77, 40, 8); }
+    else if (name === "shock") { eye(40, 50, 13, 19); eye(88, 50, 13, 19); g.fillStyle = "#fff"; g.beginPath(); g.arc(42, 45, 4, 0, 7); g.arc(90, 45, 4, 0, 7); g.fill(); g.fillStyle = "#4a1212"; g.beginPath(); g.ellipse(64, 98, 13, 17, 0, 0, 7); g.fill(); g.stroke(); }
+    else { eye(42, 52); eye(86, 52); g.fillRect(48, 90, 32, 7); }
+  }));
+}
+function r6(o) {
+  const root = new THREE.Group(); scene.add(root);
+  const skin = mat(o.skin, 0.78), shirt = mat(o.shirt, 0.82), pants = mat(o.pants, 0.85), shoe = mat(0xf2f2f2, 0.7);
+  const hips = new THREE.Group(); hips.position.y = 0.68; root.add(hips);
+  const torso = new THREE.Group(); hips.add(torso);
+  rbox(torso, 0.68, 0.68, 0.34, shirt, 0, 0.34, 0, 0.05);
+  if (o.shirtText) {
+    const t = cv2d(256, 256, (g) => { g.fillStyle = "#fff"; g.font = "800 40px Inter, sans-serif"; g.textAlign = "center"; g.fillText(o.shirtText[0], 128, 112); g.fillText(o.shirtText[1], 128, 160); });
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), new THREE.MeshBasicMaterial({ map: t, transparent: true })); p.position.set(0, 0.36, 0.175); torso.add(p);
+  }
+  if (o.sash) rbox(torso, 0.72, 0.1, 0.38, mat(0xf2c14e, 0.5), 0, 0.5, 0, 0.03);
+  const legs = [-1, 1].map((s) => { const p = new THREE.Group(); p.position.set(s * 0.17, 0, 0); hips.add(p); rbox(p, 0.33, 0.68, 0.33, pants, 0, -0.34, 0, 0.05); rbox(p, 0.35, 0.1, 0.4, shoe, 0, -0.63, 0.03, 0.04); return p; });
+  const arms = [-1, 1].map((s) => {
+    const p = new THREE.Group(); p.position.set(s * 0.51, 0.64, 0); hips.add(p);
+    if (o.longSleeve) { rbox(p, 0.34, 0.5, 0.34, shirt, 0, -0.25, 0, 0.05); rbox(p, 0.33, 0.2, 0.33, skin, 0, -0.58, 0, 0.05); }
+    else { rbox(p, 0.34, 0.68, 0.34, skin, 0, -0.34, 0, 0.05); rbox(p, 0.36, 0.26, 0.36, shirt, 0, -0.1, 0, 0.05); }
+    return p;
+  });
+  const head = new THREE.Group(); head.position.y = 0.7; hips.add(head);
+  rbox(head, 0.46, 0.43, 0.42, skin, 0, 0.22, 0, 0.12);
+  const fm = new THREE.MeshBasicMaterial({ map: faceFor("smile", o.skin), transparent: true, polygonOffset: true, polygonOffsetFactor: -2 });
+  const fp = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), fm); fp.position.set(0, 0.22, 0.213); head.add(fp);
+  if (o.hat === "top") { rbox(head, 0.56, 0.05, 0.5, mat(0x1c1c24, 0.6), 0, 0.45, 0, 0.02); rbox(head, 0.32, 0.4, 0.3, mat(0x1c1c24, 0.6), 0, 0.68, 0, 0.04); rbox(head, 0.33, 0.07, 0.31, mat(0xf2c14e, 0.5), 0, 0.53, 0, 0.02); }
+  else if (o.hat === "beanie") { rbox(head, 0.52, 0.22, 0.48, mat(o.hatColor, 0.9), 0, 0.46, 0, 0.09); rbox(head, 0.54, 0.07, 0.5, mat("#ffffff", 0.9), 0, 0.37, 0, 0.03); const pm = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), mat("#fff", 0.9)); pm.position.set(0, 0.62, 0); head.add(pm); }
+  else rbox(head, 0.48, 0.14, 0.44, mat(o.hair || "#3b2b22", 0.9), 0, 0.42, -0.01, 0.06);
+  const sh = new THREE.Mesh(new THREE.CircleGeometry(0.34, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.012; root.add(sh);
+  return { root, hips, head, legL: legs[1], legR: legs[0], armL: arms[1], armR: arms[0], setFace: (n) => { const t = faceFor(n, o.skin); if (fm.map !== t) { fm.map = t; fm.needsUpdate = true; } } };
+}
+const SKINS = ["#f6d2aa", "#8a5a3a", "#e0a878", "#f2c48f"];
+const jake = r6({ skin: SKINS[LOOK % 4], shirt: 0xe0453a, pants: 0x2a3142, hair: "#3b2b22" });
+const mia = r6({ skin: SKINS[(LOOK + 2) % 4], shirt: 0x7b4bd6, pants: 0x3a2a3a, hair: "#1a1410" });
+const mayor = r6({ skin: "#e0a878", shirt: 0x2a3a6a, pants: 0x1c1c28, hat: "top", sash: true });
+const me = r6({ skin: SKIN, shirt: HOODIE, pants: 0x2a3142, longSleeve: true, hat: "beanie", hatColor: "#222222", shirtText: ["in this", "town"] });
+const CAST = [jake, mia, mayor, me];
+CAST.forEach((p, i) => { p.root.position.set(X[i], 0.1, 2.0); p.root.rotation.y = (i % 2 ? 0.08 : -0.08); });
+
+// puffs of dust where a house leaves the ground
+const puffs = [];
+for (let i = 1; i <= 3; i++) for (let k = 0; k < 9; k++) {
+  const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false });
+  const s = new THREE.Mesh(new THREE.SphereGeometry(0.36, 10, 8), m); scene.add(s);
+  puffs.push({ s, m, i, a: (k / 9) * Math.PI * 2 + rnd() });
+}
+
+// ------------------------------------------------------------ camera: a steady shot per beat that tilts up with the house
+const riseOf = (i, t) => i < 1 || i > 3 ? 0 : t < S.trig[i] + RUMBLE ? 0 : RISE[i] * outExp((t - S.trig[i] - RUMBLE) / UP[i]);
+function camAt(t) {
+  let p, to, fov = 46;
+  const beat = t >= S.cut[3] && t < S.cut[4] ? 3 : t >= S.cut[2] && t < S.cut[3] ? 2 : t >= S.cut[1] && t < S.cut[2] ? 1 : 0;
+  if (t < S.cut[1]) {   // the rule, wide, creeping in
+    const k = smooth(0, S.cut[1], t); p = [0, 4.6 - 0.6 * k, 16 - 1.2 * k]; to = [0, 5.4, 0]; fov = 52;
+  } else if (beat) {
+    const r = riseOf(beat, t), topY = 4.6 + r;
+    const z = 8.5 + 0.2 * r, Hh = 2 * z * Math.tan(fov * Math.PI / 360);
+    const ty = Math.max(2.7 + 0.5 * Math.min(r, 8), topY - 0.3 * Hh);
+    p = [X[beat - 1] + 0.1, 1.8 + (ty - 2.7) * 0.6, z]; to = [X[beat - 1], ty, 0];
+  } else if (t < S.cutF) {   // the narrator, close, deadpan
+    const k = smooth(S.cut4, S.cutF, t); p = [X[3] + 0.6 - 0.15 * k, 1.5, 6.6 - 0.3 * k]; to = [X[3] + 0.05, 1.05, 1.9]; fov = 38;
+  } else {   // wide again: Jake +1 floor, Mia +3, the mayor's tower gone through the clouds, and the narrator's house on the ground
+    const k = smooth(S.cutF, S.end, t); p = [0, 5.5 + 1.0 * k, 17.5 + 1.5 * k]; to = [0, 7.2 + 1.5 * k, 0]; fov = 54;
+  }
+  camera.position.set(...p); camera.fov = fov; camera.updateProjectionMatrix(); camera.lookAt(...to);
+  camera.position.x += 0.012 * Math.sin(t * 1.7); camera.position.y += 0.008 * Math.cos(t * 2.3);
+}
+
+function renderAt(t) {
+  const r = [0, 1, 2, 3].map((i) => riseOf(i, t));
+  for (let i = 1; i <= 3; i++) {
+    const tw = H[i - 1], rum = t >= S.trig[i] && t < S.trig[i] + RUMBLE ? (1 - (t - S.trig[i]) / RUMBLE) : 0;
+    tw.set(r[i]); tw.g.position.x = X[i - 1] + 0.05 * rum * Math.sin(t * 90); tw.g.position.z = 0;
+  }
+  camAt(t); camera.updateMatrixWorld();
+  // people: everyone breathes; the one whose house goes looks up in shock, then the narrator stares us down
+  CAST.forEach((p, i) => {
+    const u = i + 1, up = u <= 3 ? smooth(S.trig[u], S.trig[u] + 0.5, t) * (1 - smooth(S.cut[u + 1] - 0.3, S.cut[u + 1], t)) : 0;
+    p.hips.position.y = 0.68 + 0.012 * Math.sin(t * 2 + i);
+    p.head.rotation.set(-0.55 * up, 0, 0);
+    p.armL.rotation.set(-0.4 * up, 0, 0.1 + 2.0 * up); p.armR.rotation.set(-0.4 * up, 0, -0.1 - 2.0 * up);
+    p.legL.rotation.x = p.legR.rotation.x = 0;
+    p.setFace(i === 3 ? (t >= S.cut4 ? "deadpan" : "smile") : up > 0.3 ? (i === 2 ? "grin" : "shock") : "smile");
+  });
+  clouds.forEach((c, i) => { c.position.x += 0; c.position.y = [14, 17, 21, 25, 30, 34, 38][i] + 0.25 * Math.sin(t * 0.8 + i); });
+  for (const f of puffs) {
+    const a = t - S.trig[f.i] - RUMBLE, on = a > 0 && a < 1.1;
+    f.m.opacity = on ? 0.9 * (1 - a / 1.1) : 0;
+    if (on) { const rr = 0.9 + 1.6 * a; f.s.position.set(X[f.i - 1] + Math.cos(f.a) * rr, 0.4 + 0.9 * a, 1.0 + Math.abs(Math.sin(f.a)) * rr * 0.9); f.s.scale.setScalar(0.6 + 1.5 * a); }
+  }
+  renderer.render(scene, camera);
+}
+
+// ---------- words ----------
+function chunks(text) {
+  const out = [];
+  for (const ph of text.split(/(?<=[.,!?])\s+/)) {
+    const w = ph.split(/\s+/), n = Math.ceil(w.length / 3), per = Math.ceil(w.length / n);
+    for (let i = 0; i < w.length; i += per) out.push(w.slice(i, i + per).join(" "));
+  }
+  return out;
+}
+const CAPS = [];
+for (const v of VOICE) {
+  const line = VO[v.line], parts = chunks(line.text), total = parts.reduce((a, p) => a + p.length, 0);
+  let t0 = v.t;
+  parts.forEach((p, i) => { const d = line.dur * p.length / total; CAPS.push({ a: t0, b: i === parts.length - 1 ? t0 + d + 0.5 : t0 + d, s: p.toLowerCase().replace(/[.]$/, "") }); t0 += d; });
+}
+const sfx = [];
+const cue = (t, kind, n = 0) => sfx.push({ t: +t.toFixed(3), kind, n });
+cue(0, "impact"); cue(S.cut[1], "whoosh"); cue(S.cut[2], "whoosh"); cue(S.cut[3], "whoosh"); cue(S.cut4, "whoosh"); cue(S.cutF, "whoosh");
+for (let i = 1; i <= 3; i++) { cue(S.trig[i], "chime", 1 + i); cue(S.trig[i] + RUMBLE, "riser", +(UP[i] + 0.2).toFixed(2)); cue(S.trig[i] + RUMBLE + 0.1, "thud"); }
+cue(S.trig[3] + RUMBLE + UP[3], "sparkle");
+cue(S.trig4, "thud"); cue(S.l5 + VO[5].dur + 0.1, "pop");
+if (OUTRO === "card") cue(S.end + 0.1, "pop");
+
+function seekWords(t) {
+  const c = CAPS.find((c) => t >= c.a && t < c.b);
+  $("cap").textContent = c ? c.s : ""; $("cap").style.opacity = c ? 1 : 0;
+  $("q").style.opacity = t >= S.cut[1] && t < S.cutF ? 0.95 : 0;
+  let ti = -1; for (let i = 1; i <= 3; i++) if (t >= S.trig[i] && t < S.cut[i + 1]) ti = i - 1;
+  if (t >= S.trig4 && t < S.cutF) ti = 3;
+  const tier = $("tier");
+  if (ti >= 0) {
+    const a = ti === 3 ? S.trig4 : S.trig[ti + 1], x = kc((t - a) / 0.16);
+    $("tnm").textContent = TIERS[ti][0]; $("tnm").style.background = TIERS[ti][1]; $("tan").textContent = ti === 3 ? common : picks[ti];
+    tier.style.opacity = 1; tier.style.transform = `scale(${(0.6 + 0.4 * outBack(x)).toFixed(3)})`;
+  } else tier.style.opacity = 0;
+  const fl = S.trig[3] + RUMBLE + 0.9;   // a flash as the mayor's house clears the clouds
+  $("flash").style.opacity = (fl <= t && t < fl + 0.3) ? 0.5 * (1 - (t - fl) / 0.3) : 0;
+  $("hnd").style.opacity = OUTRO === "card" ? 0 : kc((t - S.end) / 0.3) * 0.9;
+  if (OUTRO === "card") {
+    $("dim").style.opacity = 0.86 * kc((t - S.end) / 0.3);
+    const x = kc((t - S.end - 0.1) / 0.16);
+    $("cardw").style.opacity = t >= S.end + 0.1 ? 1 : 0;
+    $("cardw").style.transform = `scale(${(0.6 + 0.4 * outBack(x)).toFixed(3)})`;
+  }
+}
+
+window.REEL = { duration: DURATION, cover: S.trig[3] + RUMBLE + 1.4, sfx, voice: VOICE, peak: 0.45, crf: 22, seek(t) { renderAt(t); seekWords(t); return true; } };
+document.fonts.ready.then(() => { REEL.seek(0); document.body.dataset.ready = "1"; });
+</script>
+</body>
+</html>
