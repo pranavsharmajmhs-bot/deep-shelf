@@ -17045,7 +17045,25 @@
         [3, "Aragorn"],
         [3, "Starlight"],
         [4, "Uchchaihshravas", "uchaishravas"],
-        [1, "The Black", "black stallion"]
+        [1, "The Black", "black stallion"],
+        [1, "Blackjack"],
+        [3, "Porkpie"],
+        [3, "Guido"],
+        [3, "Scipio"],
+        [2, "The Horse"],
+        [3, "Nahar"],
+        [4, "Rochallor"],
+        [4, "Arroch"],
+        [3, "Roheryn"],
+        [3, "Firefoot"],
+        [4, "Lightfoot"],
+        [3, "Windfola"],
+        [3, "Stybba"],
+        [4, "Sharp-ears"],
+        [4, "Wise-nose"],
+        [4, "Swish-tail"],
+        [4, "White-socks"],
+        [4, "Bumpkin"]
       ], "from": {
         "Black Beauty": "Black Beauty",
         "Pegasus": "Greek myth",
@@ -17121,7 +17139,25 @@
         "Aragorn": "Marvel Comics",
         "Starlight": "The Saddle Club",
         "Uchchaihshravas": "Hindu myth",
-        "The Black": "The Black Stallion"
+        "The Black": "The Black Stallion",
+        "Blackjack": "Percy Jackson and the Olympians",
+        "Porkpie": "Percy Jackson and the Olympians",
+        "Guido": "Percy Jackson and the Olympians",
+        "Scipio": "The Heroes of Olympus",
+        "The Horse": "The Boy, the Mole, the Fox and the Horse",
+        "Nahar": "The Silmarillion",
+        "Rochallor": "The Silmarillion",
+        "Arroch": "Unfinished Tales",
+        "Roheryn": "The Lord of the Rings",
+        "Firefoot": "The Lord of the Rings",
+        "Lightfoot": "The Lord of the Rings",
+        "Windfola": "The Lord of the Rings",
+        "Stybba": "The Lord of the Rings",
+        "Sharp-ears": "The Lord of the Rings",
+        "Wise-nose": "The Lord of the Rings",
+        "Swish-tail": "The Lord of the Rings",
+        "White-socks": "The Lord of the Rings",
+        "Bumpkin": "The Lord of the Rings"
       }, "no": [
         ["Buckbeak", "a hippogriff, half eagle and half horse"],
         ["Eeyore", "a donkey, not a horse"],
@@ -17338,7 +17374,8 @@
         [3, "The Old House"],
         [3, "Mouse House"],
         [3, "The House of Tomorrow"],
-        [4, "The Haunted House"]
+        [4, "The Haunted House"],
+        [3, "The House of Memories"]
       ]}
   ]},
   {"date": "2026-12-14", "prompts": [
@@ -23577,7 +23614,8 @@
         [4, "Hafgufa"],
         [4, "Lusca"],
         [4, "Smiley Shark"],
-        [4, "Sea Catch"]
+        [4, "Sea Catch"],
+        [2, "Flippy", "flippy the fish"]
       ], "from": {
         "Moby Dick": "Moby-Dick",
         "The Rainbow Fish": "The Rainbow Fish",
@@ -23614,7 +23652,8 @@
         "Hafgufa": "Norse legend",
         "Lusca": "Caribbean folklore",
         "Smiley Shark": "Smiley Shark, Ruth Galloway",
-        "Sea Catch": "The Jungle Book"
+        "Sea Catch": "The Jungle Book",
+        "Flippy": "Dog Man, Dav Pilkey"
       }, "no": [
         ["Nemo", "from the film Finding Nemo, not a book"],
         ["Dory", "from the film Finding Nemo, not a book"],
