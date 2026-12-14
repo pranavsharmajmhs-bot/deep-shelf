@@ -958,6 +958,403 @@
     "hype"
    ],
    "from": "popular"
+  },
+  {
+   "id": "1520664276584158",
+   "title": "Snowflakes",
+   "artist": "Winterbell",
+   "moods": [
+    "trending",
+    "chill"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "1131397459622829",
+   "title": "Hot Cocoa Swing",
+   "artist": "Peaceful Reveries",
+   "moods": [
+    "trending",
+    "groove"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "1162230486265554",
+   "title": "Vintage December",
+   "artist": "Peaceful Reveries",
+   "moods": [
+    "trending",
+    "chill"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "365268530808757",
+   "title": "Soulful Strut",
+   "artist": "Shogo Hamada & The J.S. Inspirations",
+   "moods": [
+    "trending",
+    "groove"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "1118360961853621",
+   "title": "Que Dichoso Es",
+   "artist": "La Sonora Matancera",
+   "moods": [
+    "trending",
+    "groove"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "367038099363834",
+   "title": "Let's Go (feat. Brooklyn Basics)",
+   "artist": "Trout Recording",
+   "moods": [
+    "trending",
+    "hype"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "844073914625020",
+   "title": "Man I Need",
+   "artist": "Olivia Dean",
+   "moods": [
+    "trending",
+    "pop"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "1729816094751916",
+   "title": "ps2 ambiance",
+   "artist": "vhs ghost",
+   "moods": [
+    "trending",
+    "chill"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "2587654278322954",
+   "title": "Say It Right - Deep House",
+   "artist": "DeepFlash",
+   "moods": [
+    "trending",
+    "groove"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "547594813856659",
+   "title": "THE NUTCRACKER (TRAP MiX)",
+   "artist": "Coach Kody",
+   "moods": [
+    "trending",
+    "hype",
+    "epic"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "1035248486298561",
+   "title": "Angel Of My Dreams 222 (feat. Lara Raj of KATSEYE)",
+   "artist": "JADE, Lara Raj",
+   "moods": [
+    "trending",
+    "pop"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "1583297841767233",
+   "title": "Overboard (feat. Jessica Jarrell)",
+   "artist": "Justin Bieber",
+   "moods": [
+    "trending",
+    "pop"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "32596939906616843",
+   "title": "SHINE YOUR LIGHT",
+   "artist": "JVKE, Forrest Frank",
+   "moods": [
+    "trending",
+    "pop"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "1058207179355751",
+   "title": "Avengers Doomsday | Official Theme (Extended Version)",
+   "artist": "Ayhan Music",
+   "moods": [
+    "trending",
+    "epic"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "705984713420782",
+   "title": "Carol Of The Bells (Trap Beat Edit)",
+   "artist": "Frenk",
+   "moods": [
+    "trending",
+    "hype",
+    "epic"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "1739560142820761",
+   "title": "All I Want for Christmas Is Gains",
+   "artist": "Kassie K.",
+   "moods": [
+    "trending",
+    "funny"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "913573442136950",
+   "title": "Farolito (Little Star)",
+   "artist": "Gloria Estefan",
+   "moods": [
+    "trending",
+    "chill"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "1447064930356531",
+   "title": "There's no time...",
+   "artist": "sterzhen",
+   "moods": [
+    "trending",
+    "hype"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "2297690564428211",
+   "title": "Little December Things",
+   "artist": "Peaceful Reveries",
+   "moods": [
+    "trending",
+    "chill"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "1115641284390454",
+   "title": "What a Lovely Little Day!",
+   "artist": "EMMA JAZZ",
+   "moods": [
+    "trending",
+    "funny",
+    "pop"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "150826145632204",
+   "title": "Trap Star (Instrumental)",
+   "artist": "Young Jeezy",
+   "moods": [
+    "trending",
+    "hype"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "831551163011127",
+   "title": "Sunday Morning",
+   "artist": "Maroon 5",
+   "moods": [
+    "trending",
+    "pop",
+    "groove"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "154436021924894",
+   "title": "Saturday Love (feat. Alexander O'Neal)",
+   "artist": "Cherrelle",
+   "moods": [
+    "trending",
+    "groove"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "1137225902619555",
+   "title": "Oh Santa! (feat. Ariana Grande, Jennifer Hudson)",
+   "artist": "Mariah Carey",
+   "moods": [
+    "trending",
+    "pop"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "528931597960577",
+   "title": "Run Rudolph Run",
+   "artist": "Chuck Berry",
+   "moods": [
+    "trending",
+    "hype"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "177407826212507",
+   "title": "Friday I'm in Love (1997 Remaster)",
+   "artist": "The Cure",
+   "moods": [
+    "trending",
+    "pop"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "212269278464668",
+   "title": "AI (feat. Plum Soul)",
+   "artist": "Jumbo",
+   "moods": [
+    "trending",
+    "pop"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "468684445389301",
+   "title": "Two Jigs (feat. Liz Knowles & Kieran O'Hare)",
+   "artist": "Yann Falquet",
+   "moods": [
+    "trending",
+    "funny",
+    "groove"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "1572213984278078",
+   "title": "Body Talk",
+   "artist": "Sbvce",
+   "moods": [
+    "trending",
+    "groove"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "1552872349574655",
+   "title": "Come To My Lair",
+   "artist": "erloom",
+   "moods": [
+    "trending",
+    "funny",
+    "game"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "2058549855052354",
+   "title": "Endless Outrun",
+   "artist": "Magnetic Sirens",
+   "moods": [
+    "trending",
+    "game",
+    "hype"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "1939768690021469",
+   "title": "Church Party",
+   "artist": "Company Money",
+   "moods": [
+    "trending",
+    "groove"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "1101666193840021",
+   "title": "Kings And Queens",
+   "artist": "Global Genius",
+   "moods": [
+    "trending",
+    "epic"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "529367193511753",
+   "title": "Move Like This",
+   "artist": "TRC Orchestral, Vestevent",
+   "moods": [
+    "trending",
+    "hype"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "1316664390470688",
+   "title": "Get Out There",
+   "artist": "Afterlight",
+   "moods": [
+    "trending",
+    "pop"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "828702119351016",
+   "title": "Punch Drunk",
+   "artist": "TrackTribe",
+   "moods": [
+    "trending",
+    "funny"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "624153045900123",
+   "title": "Okay (feat. d.higgs)",
+   "artist": "G7MBL3",
+   "moods": [
+    "trending",
+    "hype"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "28068179259535127",
+   "title": "Weightless",
+   "artist": "Magnetic Sirens",
+   "moods": [
+    "trending",
+    "chill"
+   ],
+   "from": "popular"
+  },
+  {
+   "id": "1754413439232431",
+   "title": "Black Eyes",
+   "artist": "cloud cover",
+   "moods": [
+    "trending",
+    "groove"
+   ],
+   "from": "popular"
   }
  ],
  "deny": {
@@ -967,7 +1364,70 @@
   "1508525827843275": "War Hero (Don Toliver): explicit",
   "2669213590023468": "Down in the Valley (Jucee Froot): explicit",
   "1164034439885602": "La Noche Perfecta (Fuerza Regida): explicit themes",
-  "1047925694989476": "The End Of The World (Sienna Spiro): slow and sad"
+  "1047925694989476": "The End Of The World (Sienna Spiro): slow and sad",
+  "1709843904136723": "Living in the Dark (Myuu): dark, slow piano",
+  "2287508518476177": "Dont Give up (Burden Ghost): slow and sad",
+  "773836271348051": "Meet you at the Graveyard (Cleffy): sleepy lo-fi",
+  "1174750545010816": "LA CHINITA (Yanki JM, Sandro Produce): reggaeton, lyrics not verified clean",
+  "838634761764093": "Rivers and Roads (The Head And The Heart): slow and sad",
+  "1824669394273960": "Crazy Rap (Colt 45 & 2 Zig Zags) (Afroman): explicit (drug lyrics)",
+  "1018226678000241": "Tell Me What You Want #JerseyClub (Prod Goona, Pr0d.k4y): jersey club, lyrics not verified clean",
+  "817815535219764": "American Pie (Don McLean): 8-minute slow ballad",
+  "1820145085937053": "Overboard (Noctura Band): lyrics not verified",
+  "1141515758642491": "Happy Friday (JAMESG): rap, lyrics not verified clean",
+  "1865035093916905": "Mi Virgen Bella (feat. Ángel Ortiz y su Mariachi) (Mariachi Juvenil Alazán): religious mariachi hymn, off-tone",
+  "1107646831790520": "We R Who We R (Slowed) (neverbadagain): slowed, sleepy",
+  "2879934925740992": "Vice City (BOY CALI): lyrics not verified clean",
+  "2208360700065388": "Too Fast 4 You! (OsamaSon, Sonic 4 Soundtrack): OsamaSon, explicit",
+  "1048131670701688": "All Caps (Madlib, MF Doom): explicit",
+  "501851630491746": "Jueves 10 (Junior H): explicit themes",
+  "2073839156128914": "Atlantis (Sped Up Version) (Seafret, sped up + slowed): sad",
+  "1644834587679897": "$100,000,000 (Don Toliver): explicit",
+  "2994700634226503": "MSG (feat. SZA) (Don Toliver): explicit",
+  "186127715489353": "Friend Of Mine (Remix) [feat. R. Kelly, Ronald Isley] (Kelly Price): features R. Kelly",
+  "968460370939376": "Cap SZN (MRG): lyrics not verified clean",
+  "4128464444115191": "Parking Lot Pimpin (Monaleo): explicit",
+  "1964494090508102": "Another Round (feat. Chris Brown) (Fat Joe): explicit",
+  "2553712178449911": "Sentimental (Fuerza Regida): explicit themes",
+  "1091134063945504": "Por Mujeres Cómo Tú (Fuerza Regida): explicit themes",
+  "1140345645510449": "Por Mujeres Cómo Tú (Fuerza Regida): explicit themes",
+  "1777023146707327": "Sentimental (Fuerza Regida): explicit themes",
+  "662108760137212": "Milagros (KAROL G): romantic, lyrics not verified",
+  "1860460381946199": "My Starlight Angel (Gatica dj): not verified",
+  "432149594138623": "Hell To Da Naw Naw Naw (Bishop Bullwinkle): profanity in the hook",
+  "1706508847764511": "Are You In Love? (Don Toliver): explicit",
+  "207662803337748": "Don't Know What to Call It (Kevin Gates): explicit",
+  "1794353801948141": "matrix (bl studio loop) (slowed) (chrmbchrmb): slowed, sleepy",
+  "1504185981592554": "The End Of The World (From “Avengers: Doomsday”) (SIENNA SPIRO): slow ballad",
+  "1123718523611246": "december (your warm arms): sleepy",
+  "1523633913005142": "La Noche Perfecta (Fuerza Regida, Neton Vega): explicit themes",
+  "1128131513460546": "Ethernal (Yilow): not verified",
+  "1851088282821835": "DOD (Sped Up) (JT): explicit",
+  "2122703698363317": "DOD (Sped Up) (JT): explicit",
+  "437664925337600": "Perfect Timing (Shedeur Sanders): rap, lyrics not verified clean",
+  "1037890039353703": "CENTERSTAGE (feat. Roy Blair) (Don Toliver): explicit",
+  "1564131775761396": "Sazón (Dany Ome, Kevincito El 13, Zurdo MC): explicit themes",
+  "673950263346662": "Krampus Karol Of The Bells (Bonus Track) (Douglas Pipes, Brea Olinda High School Singers): horror choir, off-tone",
+  "978576956681624": "Life Is Good (feat. Drake) (Future): explicit",
+  "3510690472426355": "Doing It Wrong (Drake): slow and sad",
+  "2940866326300062": "nekromantik! (Slayyyter): explicit themes",
+  "28275631288757793": "Dónde estás (Barbas, Omar Camacho): sad, not verified",
+  "1703460014505020": "he wanna pay (decisions.wav): explicit",
+  "1169015026116170": "That Ruthless Bridge Below A Ocean (AMBER): not verified",
+  "1684101996556594": "Let's Get Back (Don Toliver): explicit",
+  "24166013756390445": "Goodbye (Instrumental) (Tony Dark Eyes): sad",
+  "615949688224021": "Don't Know What To Do (Lady Jazmon): not verified",
+  "1383585928993058": "My Fantasy (Alex Blue): not verified",
+  "1052512752513519": "Monday Morning Blues (Rocky Dawuni): slow",
+  "2322021994671188": "Bleak Mid Winter (Trout Recording): sad",
+  "4375987669367952": "Caught Feelings Not Flights (Auralux): not verified",
+  "3397573643706676": "Clear From Here (Global Genius): slow",
+  "1121211523339650": "Pose, Night Night, Happy Is A State Of Mind Mashup (Reels Sound - Photo Dump) (Jumbo, Keith Thomas, Sugartapes): 21 s photo-dump sound, too short",
+  "1047783432870570": "Over The Horizon (Logan Anderson): slow",
+  "1589469406086575": "Too Tired To Be Sad (Summer Islands): sad",
+  "683474321384896": "Garam Baraf (Rapper Big Deal): rap, lyrics not verified clean",
+  "461342583202821": "Teenage Karma (Corduroy Egg): not verified",
+  "2439523592879298": "Happy Hanukkah (Matisyahu): Hanukkah 2026 ended Dec 12, out of season"
  },
  "used": {
   "158209132866603": "2026-12-04-1-prompt",
@@ -980,9 +1440,7 @@
   "1261202397790008": "2026-12-07-2-ladder",
   "2370628820359785": "2026-12-08-2-bold",
   "774126508789756": "2026-12-09-2-tierlist",
-  "1066877225925121": "2026-12-16-3-ladder",
   "1136668779282149": "2026-12-08-2-huss",
-  "585527483942549": "2026-12-19-3-rarer",
   "2327755701288902": "2026-12-07-3-boss",
   "1896666781788837": "2026-12-08-1-platform",
   "614951889931788": "2026-12-08-3-planets",
@@ -1001,22 +1459,34 @@
   "179529059357369": "2026-12-13-2-skit",
   "2387834618643651": "2026-12-13-3-build",
   "1665860378613327": "2026-12-14-1-platform",
-  "2181982885402100": "2026-12-14-2-planets",
-  "2533371357137328": "2026-12-14-3-appraisal",
-  "1058517463708057": "2026-12-15-1-countdown",
-  "1198038750753302": "2026-12-15-2-loot",
-  "311811786956395": "2026-12-15-3-ladder",
-  "1377485917727304": "2026-12-16-1-bold-today",
-  "1039098790480932": "2026-12-16-2-bold",
-  "737330485256927": "2026-12-17-1-skit-today",
-  "2394005690687820": "2026-12-17-2-skit",
-  "998446263225233": "2026-12-17-3-tierlist",
-  "5996085227156818": "2026-12-18-1-platform",
-  "5301582899854512": "2026-12-18-2-planets",
-  "3180983265388837": "2026-12-18-3-loot",
-  "1388161098514399": "2026-12-19-1-chat",
-  "374356173129583": "2026-12-19-2-bold",
   "194511759054141": "2026-12-11-2-boss",
-  "375041336265506": "2026-12-09-4-town"
+  "375041336265506": "2026-12-09-4-town",
+  "828702119351016": "2026-12-20-1-skit-today",
+  "28068179259535127": "2026-12-20-2-passage",
+  "1739560142820761": "2026-12-20-2-appraisal",
+  "1118360961853621": "2026-12-20-3-speedrun",
+  "2058549855052354": "2026-12-21-1-bold-today",
+  "1131397459622829": "2026-12-21-2-huss",
+  "1115641284390454": "2026-12-21-3-skit",
+  "1552872349574655": "2026-12-22-1-countdown",
+  "150826145632204": "2026-12-22-2-town",
+  "212269278464668": "2026-12-22-3-ladder",
+  "547594813856659": "2026-12-14-2-planets",
+  "365268530808757": "2026-12-14-3-appraisal",
+  "367038099363834": "2026-12-15-1-countdown",
+  "705984713420782": "2026-12-15-2-loot",
+  "844073914625020": "2026-12-15-3-ladder",
+  "1035248486298561": "2026-12-16-1-bold-today",
+  "1583297841767233": "2026-12-16-2-bold",
+  "32596939906616843": "2026-12-16-3-ladder",
+  "468684445389301": "2026-12-17-1-skit-today",
+  "2587654278322954": "2026-12-17-2-skit",
+  "831551163011127": "2026-12-17-3-tierlist",
+  "1137225902619555": "2026-12-18-1-platform",
+  "1058207179355751": "2026-12-18-2-planets",
+  "1447064930356531": "2026-12-18-3-loot",
+  "528931597960577": "2026-12-19-2-bold",
+  "177407826212507": "2026-12-19-3-rarer",
+  "1316664390470688": "2026-12-19-1-chat"
  }
 }

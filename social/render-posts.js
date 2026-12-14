@@ -63,9 +63,12 @@ function trackFor(id, moods, iso, n, taken, release = new Set()) {
   const hot = (t) => t.moods.includes("trending");
   if (had && hot(had) && !taken.has(had.id)) { taken.add(had.id); return had; }
   const free = (t) => (!used[t.id] || release.has(used[t.id]) || used[t.id] === id) && !taken.has(t.id) && !deny[t.id];
-  for (const pool of [MUSIC.tracks.filter(hot), MUSIC.tracks]) {
+  // calm tracks (tagged "chill") are for the Sunday passage: a format that doesn't ask for them
+  // only gets one when nothing else is free at all
+  const calm = (t) => t.moods.includes("chill") && !moods.includes("chill");
+  for (const [pi, pool] of [MUSIC.tracks.filter(hot), MUSIC.tracks].entries()) {
     for (const m of [...moods, null]) {
-      const list = pool.filter((t) => free(t) && (m === null || t.moods.includes(m)));
+      const list = pool.filter((t) => free(t) && (m === null || t.moods.includes(m)) && !(calm(t) && !(pi === 1 && m === null)));
       if (!list.length) continue;
       const t = list[Math.floor(rnd(iso, n, id + (m || "")) * list.length)];
       taken.add(t.id);
@@ -98,7 +101,7 @@ async function shoot(page, data, file, type = "png") {
 // the settings skit.html can play in, for each slot (see sceneFor in main)
 const SKIT_SCENES = { today: ["kitchen", "class", "bedroom"], reveal: ["class", "bedroom", "lockers", "office"] };
 const PAGES = { loot: "loot.html", tierlist: "tierlist.html", bold: "bold.html", boss: "boss.html", rarer: "rarer.html", chat: "chat.html", skit: "skit.html", appraisal: "appraisal.html",
-  build: "build.html", planets: "planets.html", platform: "platform.html", huss: "huss.html", town: "town.html" };
+  build: "build.html", planets: "planets.html", platform: "platform.html", huss: "huss.html", town: "town.html", speedrun: "speedrun.html" };
 const GL_PAGES = new Set(["build", "platform", "huss", "town"]); // three.js pages (see glBrowser in main)
 
 // A Reel (social/reel.html, or one of the edit-style pages above): every frame
@@ -358,6 +361,23 @@ const FORMATS = {
         `${lowerFirst(p.q)}. ${picks[0]} is worth basically nothing. ${picks[3]}? different story 👇`,
         `appraisal day: ${lowerFirst(p.q)}. what's your rarest one worth? 👇`,
       ], look), ...soft(look + 7), ``, "#deepshelf #booktok #bookstagram #booktrivia"] };
+  } },
+  // Dec 14: a speedrunner's split timer (social/speedrun.html). Each of yesterday's answers is a
+  // split, the Paperback way behind pace ("everyone's route"); odd looks end on a gold First
+  // Edition split and a world record, even looks die on a "???" split and ask for the skip.
+  speedrun: { slot: "reveal", moods: ["trending", "hype", "game"], ok: full, make: (p, iso, look) => {
+    const picks = picksOf(p, look + 1), wr = look % 2 === 1;
+    return { title: wr ? "speedrun (First Edition split, world record)" : "speedrun (run dies on the last split)",
+      data: { kind: "speedrun", seed: numberOf(iso) + 105, look, q: p.q, picks },
+      caption: [wr ? pickL([
+        `speedrunning ${lowerFirst(p.q)}. ${picks[0]} cost 41 seconds. ${picks[4]} was the skip 🏆`,
+        `${lowerFirst(p.q)}, any%. ${picks[4]} is the route nobody knows about. what's your split? 👇`,
+        `wr run: ${lowerFirst(p.q)}. everyone takes the ${picks[0]} route. don't 👇`,
+      ], look >> 1) : pickL([
+        `speedrunning ${lowerFirst(p.q)}. died on the last split. name the skip 👇`,
+        `${lowerFirst(p.q)}. ${picks[0]} is everyone's route and it's +0:41. what's the skip? 👇`,
+        `run's dead on the last split: ${lowerFirst(p.q)}. one rare answer saves it 👇`,
+      ], look >> 1), ...soft(look + 8), ``, "#deepshelf #booktok #speedrun #gaming #booktrivia"] };
   } },
   // Dec 7, Pranav: "make some reels using [claude-animation-skills] and see if they do better, and
   // if they do keep going". These formats are drawn in that repo's styles (MIT): build is its
