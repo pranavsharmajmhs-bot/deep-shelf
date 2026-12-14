@@ -214,7 +214,10 @@ function call(handler, method, url, body) {
   });
 }
 
-test("finished games are counted once, scored on the server", async () => {
+test("finished games are counted once, scored on the server", async (t) => {
+  // a Vercel preview build runs these tests with VERCEL_ENV=preview, where /api/finish never records
+  const env = process.env.VERCEL_ENV; delete process.env.VERCEL_ENV;
+  t.after(() => { if (env !== undefined) process.env.VERCEL_ENV = env; });
   const stats = require("../api/_lib/stats");
   const finish = require("../api/finish"), get = require("../api/stats");
   stats.useStore(null);

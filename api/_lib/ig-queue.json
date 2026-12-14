@@ -1,282 +1,5 @@
 [
  {
-  "id": "welcome-3-play",
-  "image": "ig/welcome-3-play.jpg",
-  "caption": "A new shelf of prompts every day. Play in your browser: deepshelf.io\n\nShare your result and tag @playdeepshelf.\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
-  "at": "2026-12-03T21:53:02.597Z",
-  "until": null
- },
- {
-  "id": "welcome-2-how-it-works",
-  "image": "ig/welcome-2-how-it-works.jpg",
-  "caption": "Everyone says Medusa. Who says Empusa?\n\nEvery correct answer counts in Deep Shelf, but common answers get you a Paperback and the deep cuts get you a First Edition. Your score is how many shelves deep you sink.\n\nWhat is the rarest Greek monster you can name? Comments are open.\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
-  "at": "2026-12-03T21:53:02.597Z",
-  "until": null
- },
- {
-  "id": "welcome-1-intro",
-  "image": "ig/welcome-1-intro.jpg",
-  "caption": "Meet Deep Shelf: a daily game for people who read.\n\nEvery day there are 5 prompts, like \"Name a monster from Greek myth.\" You get 20 seconds each. Any right answer counts, but the rarer it is, the better the copy you earn, from Paperback all the way to First Edition.\n\nFree, no app, no sign-up. Link in bio.\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
-  "at": "2026-12-03T21:53:02.597Z",
-  "until": null
- },
- {
-  "id": "2026-12-04-1-prompt",
-  "format": "countdown",
-  "look": 12,
-  "video": "ig/2026-12-04-1-prompt.mp4",
-  "cover": "ig/2026-12-04-1-prompt-cover.jpg",
-  "music": {
-   "id": "158209132866603",
-   "title": "Are You Ready",
-   "artist": "Giulio Cercato"
-  },
-  "caption": "Name a Norse god or goddess. You've got 10 seconds. ⏱️\n\nEveryone says Odin. Can you find a First Edition? Drop your rarest answer in the comments, then play today's full shelf free (link in bio).\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
-  "at": "2026-12-04T13:00:00Z",
-  "until": "2026-12-04T23:00:00Z"
- },
- {
-  "id": "2026-12-04-loot",
-  "video": "ig/2026-12-04-loot.mp4",
-  "cover": "ig/2026-12-04-loot-cover.jpg",
-  "music": null,
-  "caption": "name a Harry Potter character. the last one's a first edition. name one 👇\n\na new shelf every day at deepshelf.io\n\n#deepshelf #booktok #bookstagram #booktrivia",
-  "at": "2026-12-04T17:00:00Z",
-  "until": "2026-12-04T23:00:00Z"
- },
- {
-  "id": "2026-12-04-2-answers",
-  "format": "ladder",
-  "look": 13,
-  "video": "ig/2026-12-04-2-answers.mp4",
-  "cover": "ig/2026-12-04-2-answers-cover.jpg",
-  "music": {
-   "id": "934661001819759",
-   "title": "Cafe Lovers",
-   "artist": "Global Genius"
-  },
-  "caption": "The answers are in: name a fictional dog from a book or comic.\n\nPaperback: Clifford, Snoopy, Lassie\nLibrary Copy: Fang, Fluffy, Marley\nHardcover: Hairy Maclary, Bull's-eye, Copper\nSigned Copy: Jip, Pilot, Crab\nFirst Edition: Rowf, Snitter, Huan\n\n124 right answers in all. Which one did you get? A new shelf every day, link in bio.\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
-  "at": "2026-12-04T22:00:00Z",
-  "until": "2026-12-05T12:00:00Z"
- },
- {
-  "id": "2026-12-05-1-bold-today",
-  "format": "bold-today",
-  "look": 16,
-  "video": "ig/2026-12-05-1-bold-today.mp4",
-  "cover": "ig/2026-12-05-1-bold-today-cover.jpg",
-  "music": null,
-  "caption": "today's prompt: name a Hunger Games character. Katniss Everdeen is the easy one. find a rarer one 👇\n\ntoday's shelf is live at deepshelf.io (link in bio)\n\n#deepshelf #booktok #bookstagram #booktrivia",
-  "at": "2026-12-05T13:00:00Z",
-  "until": "2026-12-05T23:00:00Z"
- },
- {
-  "id": "2026-12-05-2-rarer",
-  "format": "rarer",
-  "look": 17,
-  "video": "ig/2026-12-05-2-rarer.mp4",
-  "cover": "ig/2026-12-05-2-rarer-cover.jpg",
-  "music": null,
-  "caption": "play along: name a famous detective from a book or comic, rarer or not. 3/3 or nah? 👇\n\nnew shelf daily, link in bio\n\n#deepshelf #booktok #bookstagram #booktrivia",
-  "at": "2026-12-05T17:00:00Z",
-  "until": "2026-12-05T23:00:00Z"
- },
- {
-  "id": "2026-12-05-3-boss",
-  "format": "boss",
-  "look": 18,
-  "video": "ig/2026-12-05-3-boss.mp4",
-  "cover": "ig/2026-12-05-3-boss-cover.jpg",
-  "music": null,
-  "caption": "name a Norse god or goddess. Odin did 1 damage, which is about right. finish it in the comments 👇\n\nnew shelf daily, link in bio\n\n#deepshelf #booktok #bookstagram #gaming #booktrivia",
-  "at": "2026-12-05T22:00:00Z",
-  "until": "2026-12-06T12:00:00Z"
- },
- {
-  "id": "2026-12-06-1-chat",
-  "format": "chat",
-  "look": 19,
-  "video": "ig/2026-12-06-1-chat.mp4",
-  "cover": "ig/2026-12-06-1-chat-cover.jpg",
-  "music": {
-   "id": "2716172835452077",
-   "title": "Christmas Vibes",
-   "artist": "AndrisMusic"
-  },
-  "caption": "name a Goosebumps book. chat, we know about Night of the Living Dummy. say something else 👇\n\nthe game's in bio\n\n#deepshelf #booktok #bookstagram #booktrivia",
-  "at": "2026-12-06T13:00:00Z",
-  "until": "2026-12-06T23:00:00Z"
- },
- {
-  "id": "2026-12-06-2-passage",
-  "format": "passage",
-  "video": "ig/2026-12-06-2-passage.mp4",
-  "cover": "ig/2026-12-06-2-passage-cover.jpg",
-  "music": {
-   "id": "1389451615675043",
-   "title": "Heather",
-   "artist": "Conan Gray"
-  },
-  "caption": "From the stacks: Leo Tolstoy (tr. Constance Garnett), Anna Karenina (1878).\n\nTolstoy's opening line. The novel that follows is 800 pages of proof, and many writers call it the greatest novel ever written.\n\nFinish each day's shelf to unlock a passage like this. Link in bio.\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
-  "at": "2026-12-06T17:00:00Z",
-  "until": "2026-12-07T12:00:00Z"
- },
- {
-  "id": "2026-12-06-2-skit",
-  "format": "skit",
-  "look": 20,
-  "scene": "class",
-  "video": "ig/2026-12-06-2-skit.mp4",
-  "cover": "ig/2026-12-06-2-skit-cover.jpg",
-  "music": {
-   "id": "1829494644411404",
-   "title": "Elf (Main Theme)",
-   "artist": "Joseph Caquias"
-  },
-  "caption": "name a made-up place from a book: Narnia or Yoknapatawpha County? be honest 👇\n\nnew shelf daily, link in bio\n\n#deepshelf #booktok #bookstagram #skit",
-  "at": "2026-12-06T17:00:00Z",
-  "until": "2026-12-06T23:00:00Z"
- },
- {
-  "id": "2026-12-06-3-loot",
-  "format": "loot",
-  "look": 21,
-  "video": "ig/2026-12-06-3-loot.mp4",
-  "cover": "ig/2026-12-06-3-loot-cover.jpg",
-  "music": {
-   "id": "1744948239772680",
-   "title": "Greatness",
-   "artist": "Jordan Olmos"
-  },
-  "caption": "name a Hunger Games character. the last one's a first edition. name one 👇\n\nnew shelf daily, link in bio\n\n#deepshelf #booktok #bookstagram #booktrivia",
-  "at": "2026-12-06T22:00:00Z",
-  "until": "2026-12-07T12:00:00Z"
- },
- {
-  "id": "2026-12-07-1-countdown",
-  "format": "countdown",
-  "look": 13,
-  "video": "ig/2026-12-07-1-countdown.mp4",
-  "cover": "ig/2026-12-07-1-countdown-cover.jpg",
-  "music": {
-   "id": "1317923590160840",
-   "title": "Funktronic",
-   "artist": "Danny Peter Wolf"
-  },
-  "caption": "10 seconds: name a famous poet. ⏱️\n\nWilliam Shakespeare is the one everybody gets. Rarest answer in the comments gets bragging rights. Today's full shelf is free, link in bio.\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
-  "at": "2026-12-07T13:00:00Z",
-  "until": "2026-12-07T23:00:00Z"
- },
- {
-  "id": "2026-12-07-2-ladder",
-  "format": "ladder",
-  "look": 14,
-  "video": "ig/2026-12-07-2-ladder.mp4",
-  "cover": "ig/2026-12-07-2-ladder-cover.jpg",
-  "music": {
-   "id": "1261202397790008",
-   "title": "December",
-   "artist": "Ariana Grande"
-  },
-  "caption": "Name a children's picture book: from what everyone said to what almost nobody did.\n\nPaperback: The Very Hungry Caterpillar, Where the Wild Things Are, Goodnight Moon\nLibrary Copy: Corduroy, If You Give a Mouse a Cookie, The Gruffalo\nHardcover: Click, Clack, Moo, The Pout-Pout Fish, Room on the Broom\nSigned Copy: Frederick, Tikki Tikki Tembo, Each Peach Pear Plum\nFirst Edition: Pancakes for Breakfast, Joseph Had a Little Overcoat, Extra Yarn\n\n1708 right answers in all. Which one did you get? A new shelf every day, link in bio.\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
-  "at": "2026-12-07T17:00:00Z",
-  "until": "2026-12-07T23:00:00Z"
- },
- {
-  "id": "2026-12-07-3-boss",
-  "format": "boss",
-  "look": 19,
-  "video": "ig/2026-12-07-3-boss.mp4",
-  "cover": "ig/2026-12-07-3-boss-cover.jpg",
-  "music": {
-   "id": "2327755701288902",
-   "title": "Christmas Came Early",
-   "artist": "LISA"
-  },
-  "caption": "name a Goosebumps book. it took a first edition to finish it. what would your finisher be? 👇\n\n#deepshelf #booktok #bookstagram #gaming #booktrivia",
-  "at": "2026-12-07T22:00:00Z",
-  "until": "2026-12-08T12:00:00Z"
- },
- {
-  "id": "2026-12-08-1-platform",
-  "format": "platform",
-  "look": 25,
-  "video": "ig/2026-12-08-1-platform.mp4",
-  "cover": "ig/2026-12-08-1-platform-cover.jpg",
-  "music": {
-   "id": "1896666781788837",
-   "title": "crushed",
-   "artist": "Freya Skye"
-  },
-  "caption": "name a dragon from a book. every train is the Smaug train. be a different train 👇\n\n#deepshelf #booktok #bookstagram #lowpoly",
-  "at": "2026-12-08T13:00:00Z",
-  "until": "2026-12-08T23:00:00Z"
- },
- {
-  "id": "2026-12-08-2-huss",
-  "format": "huss",
-  "look": 4,
-  "video": "ig/2026-12-08-2-huss.mp4",
-  "cover": "ig/2026-12-08-2-huss-cover.jpg",
-  "music": {
-   "id": "1136668779282149",
-   "title": "Huss Huss Huss",
-   "artist": "MKLEKO"
-  },
-  "mix": {
-   "music": 30,
-   "video": 100
-  },
-  "caption": "while you were out partying i was naming Simon Legree. huss huss huss\n\nrarest answer you've got? 👇\n\n#deepshelf #booktok #husshusshuss #inthistown #lowpoly",
-  "at": "2026-12-08T17:00:00Z",
-  "until": "2026-12-09T12:00:00Z"
- },
- {
-  "id": "2026-12-08-3-planets",
-  "format": "planets",
-  "look": 27,
-  "video": "ig/2026-12-08-3-planets.mp4",
-  "cover": "ig/2026-12-08-3-planets-cover.jpg",
-  "music": {
-   "id": "614951889931788",
-   "title": "Frosty Drip (Christmas Xmas Trap Beat2) (TikTok Version)",
-   "artist": "DocBlazeBeats"
-  },
-  "caption": "if yesterday's answers were planets. name a famous poet. William Shakespeare is the gas giant, Andrew Marvell is the tiny gold one 🪐\n\nname a tinier one 👇\n\nnew shelf daily, link in bio\n\n#deepshelf #booktok #bookstagram #space #booktrivia",
-  "at": "2026-12-08T22:00:00Z",
-  "until": "2026-12-09T12:00:00Z"
- },
- {
-  "id": "2026-12-09-1-chat",
-  "format": "chat",
-  "look": 20,
-  "video": "ig/2026-12-09-1-chat.mp4",
-  "cover": "ig/2026-12-09-1-chat-cover.jpg",
-  "music": {
-   "id": "1488892126453832",
-   "title": "My Moon My Man",
-   "artist": "Abachia"
-  },
-  "caption": "name one of the twelve Olympian gods. everyone types Zeus. be the one who doesn't 👇\n\n#deepshelf #booktok #bookstagram #booktrivia",
-  "at": "2026-12-09T13:00:00Z",
-  "until": "2026-12-09T23:00:00Z"
- },
- {
-  "id": "2026-12-09-2-tierlist",
-  "format": "tierlist",
-  "look": 29,
-  "video": "ig/2026-12-09-2-tierlist.mp4",
-  "cover": "ig/2026-12-09-2-tierlist-cover.jpg",
-  "music": {
-   "id": "774126508789756",
-   "title": "So Fresh, So Clean",
-   "artist": "Outkast"
-  },
-  "caption": "tier list but it's rarity. name a book series for kids or teens. S tier is empty for a reason 👇\n\n#deepshelf #booktok #bookstagram #tierlist",
-  "at": "2026-12-09T17:00:00Z",
-  "until": "2026-12-09T23:00:00Z"
- },
- {
   "id": "2026-12-09-3-appraisal",
   "format": "appraisal",
   "look": 30,
@@ -527,9 +250,9 @@
   "video": "ig/2026-12-14-2-planets.mp4",
   "cover": "ig/2026-12-14-2-planets-cover.jpg",
   "music": {
-   "id": "2181982885402100",
-   "title": "A Dark Knight",
-   "artist": "Hans Zimmer, James Newton Howard"
+   "id": "547594813856659",
+   "title": "THE NUTCRACKER (TRAP MiX)",
+   "artist": "Coach Kody"
   },
   "caption": "name a Percy Jackson character, sized by how many people said it. the smallest one wins 👇\n\n#deepshelf #booktok #bookstagram #space #booktrivia",
   "at": "2026-12-14T17:00:00Z",
@@ -542,9 +265,9 @@
   "video": "ig/2026-12-14-3-appraisal.mp4",
   "cover": "ig/2026-12-14-3-appraisal-cover.jpg",
   "music": {
-   "id": "2533371357137328",
-   "title": "Clever",
-   "artist": "LAVLO"
+   "id": "365268530808757",
+   "title": "Soulful Strut",
+   "artist": "Shogo Hamada & The J.S. Inspirations"
   },
   "caption": "name a fictional horse from a book, comic or myth. Black Beauty is worth basically nothing. Spartan? different story 👇\n\nplay it free at deepshelf.io\n\n#deepshelf #booktok #bookstagram #booktrivia",
   "at": "2026-12-14T22:00:00Z",
@@ -557,9 +280,9 @@
   "video": "ig/2026-12-15-1-countdown.mp4",
   "cover": "ig/2026-12-15-1-countdown-cover.jpg",
   "music": {
-   "id": "1058517463708057",
-   "title": "Cup Of Fun",
-   "artist": "Jim Hustwit"
+   "id": "367038099363834",
+   "title": "Let's Go (feat. Brooklyn Basics)",
+   "artist": "Trout Recording"
   },
   "caption": "Name a character in Charlotte's Web. Clock's running. ⏱️\n\nSkip Wilbur, everyone says that one. What's the rarest one you can think of? Play the whole shelf free, link in bio.\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
   "at": "2026-12-15T13:00:00Z",
@@ -572,9 +295,9 @@
   "video": "ig/2026-12-15-2-loot.mp4",
   "cover": "ig/2026-12-15-2-loot-cover.jpg",
   "music": {
-   "id": "1198038750753302",
-   "title": "Run It Up",
-   "artist": "SugarBeats"
+   "id": "705984713420782",
+   "title": "Carol Of The Bells (Trap Beat Edit)",
+   "artist": "Frenk"
   },
   "caption": "name a book with a girl's name in its title. four drops in, one left. what's in it? 👇\n\nplay it free at deepshelf.io\n\n#deepshelf #booktok #bookstagram #booktrivia",
   "at": "2026-12-15T17:00:00Z",
@@ -587,9 +310,9 @@
   "video": "ig/2026-12-15-3-ladder.mp4",
   "cover": "ig/2026-12-15-3-ladder-cover.jpg",
   "music": {
-   "id": "311811786956395",
-   "title": "Don't Stop",
-   "artist": "Giulio Cercato"
+   "id": "844073914625020",
+   "title": "Man I Need",
+   "artist": "Olivia Dean"
   },
   "caption": "The answers are in: name a novel by Jules Verne. What did you say? 👇\n\nPaperback: Twenty Thousand Leagues Under the Seas, Around the World in Eighty Days, Journey to the Center of the Earth\nLibrary Copy: From the Earth to the Moon, The Mysterious Island, Five Weeks in a Balloon\nHardcover: Around the Moon, Michael Strogoff, In Search of the Castaways\nSigned Copy: A Floating City, The Fur Country, A Captain at Fifteen\nFirst Edition: Backwards to Britain, Uncle Robinson\n\n61 right answers in all. Which one did you get? A new shelf every day, link in bio.\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
   "at": "2026-12-15T22:00:00Z",
@@ -602,9 +325,9 @@
   "video": "ig/2026-12-16-1-bold-today.mp4",
   "cover": "ig/2026-12-16-1-bold-today-cover.jpg",
   "music": {
-   "id": "1377485917727304",
-   "title": "Fighter",
-   "artist": "LAVLO"
+   "id": "1035248486298561",
+   "title": "Angel Of My Dreams 222 (feat. Lara Raj of KATSEYE)",
+   "artist": "JADE, Lara Raj"
   },
   "caption": "today's prompt: name a book by C. S. Lewis. The Lion, the Witch and the Wardrobe is the easy one. find a rarer one 👇\n\ntoday's shelf is live at deepshelf.io (link in bio)\n\n#deepshelf #booktok #bookstagram #booktrivia",
   "at": "2026-12-16T13:00:00Z",
@@ -617,9 +340,9 @@
   "video": "ig/2026-12-16-2-bold.mp4",
   "cover": "ig/2026-12-16-2-bold-cover.jpg",
   "music": {
-   "id": "1039098790480932",
-   "title": "Drift Skunk",
-   "artist": "Company Money"
+   "id": "1583297841767233",
+   "title": "Overboard (feat. Jessica Jarrell)",
+   "artist": "Justin Bieber"
   },
   "caption": "Venus is the default. Vediovis is the plot twist. name a Roman god or goddess 👇\n\n#deepshelf #booktok #bookstagram #booktrivia",
   "at": "2026-12-16T17:00:00Z",
@@ -632,9 +355,9 @@
   "video": "ig/2026-12-16-3-ladder.mp4",
   "cover": "ig/2026-12-16-3-ladder-cover.jpg",
   "music": {
-   "id": "1066877225925121",
-   "title": "Way To Go",
-   "artist": "LAVLO"
+   "id": "32596939906616843",
+   "title": "SHINE YOUR LIGHT",
+   "artist": "JVKE, Forrest Frank"
   },
   "caption": "Name a character in Charlotte's Web: from what everyone said to what almost nobody did. What did you say? 👇\n\nPaperback: Wilbur, Charlotte, Fern Arable\nLibrary Copy: Mr. Zuckerman, Mr. Arable, Avery Arable\nHardcover: The goose, The gander, The old sheep\nSigned Copy: Henry Fussy, Dr. Dorian, Uncle\nFirst Edition: (nobody yet)\n\n21 right answers in all. Which one did you get? A new shelf every day, link in bio.\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
   "at": "2026-12-16T22:00:00Z",
@@ -648,9 +371,9 @@
   "video": "ig/2026-12-17-1-skit-today.mp4",
   "cover": "ig/2026-12-17-1-skit-today-cover.jpg",
   "music": {
-   "id": "737330485256927",
-   "title": "Squish It",
-   "artist": "PiNKSHGRFNGR"
+   "id": "468684445389301",
+   "title": "Two Jigs (feat. Liz Knowles & Kieran O'Hare)",
+   "artist": "Yann Falquet"
   },
   "caption": "everyone's first answer is Charlie and the Chocolate Factory. name a book with a food or drink in its title 👇\n\n#deepshelf #booktok #bookstagram #skit",
   "at": "2026-12-17T13:00:00Z",
@@ -664,9 +387,9 @@
   "video": "ig/2026-12-17-2-skit.mp4",
   "cover": "ig/2026-12-17-2-skit-cover.jpg",
   "music": {
-   "id": "2394005690687820",
-   "title": "On Sunshine Street",
-   "artist": "Global Genius"
+   "id": "2587654278322954",
+   "title": "Say It Right - Deep House",
+   "artist": "DeepFlash"
   },
   "caption": "pov: you know Mandavi exists. name a character in the Ramayana or Mahabharata 👇\n\nplay it free at deepshelf.io\n\n#deepshelf #booktok #bookstagram #skit",
   "at": "2026-12-17T17:00:00Z",
@@ -679,9 +402,9 @@
   "video": "ig/2026-12-17-3-tierlist.mp4",
   "cover": "ig/2026-12-17-3-tierlist-cover.jpg",
   "music": {
-   "id": "998446263225233",
-   "title": "Funk Dat Beat",
-   "artist": "Bloom"
+   "id": "831551163011127",
+   "title": "Sunday Morning",
+   "artist": "Maroon 5"
   },
   "caption": "name a book by C. S. Lewis, ranked by how few people said it. fill the S tier 👇\n\n#deepshelf #booktok #bookstagram #tierlist",
   "at": "2026-12-17T22:00:00Z",
@@ -694,9 +417,9 @@
   "video": "ig/2026-12-18-1-platform.mp4",
   "cover": "ig/2026-12-18-1-platform-cover.jpg",
   "music": {
-   "id": "5996085227156818",
-   "title": "In A Pickle (Instrumental)",
-   "artist": "Neko Fuzz"
+   "id": "1137225902619555",
+   "title": "Oh Santa! (feat. Ariana Grande, Jennifer Hudson)",
+   "artist": "Mariah Carey"
   },
   "caption": "name a fictional wolf or fox. every train is the Big Bad Wolf train. be a different train 👇\n\nplay it free at deepshelf.io\n\n#deepshelf #booktok #bookstagram #lowpoly",
   "at": "2026-12-18T13:00:00Z",
@@ -709,9 +432,9 @@
   "video": "ig/2026-12-18-2-planets.mp4",
   "cover": "ig/2026-12-18-2-planets-cover.jpg",
   "music": {
-   "id": "5301582899854512",
-   "title": "Epic Battles",
-   "artist": "Trout Recording"
+   "id": "1058207179355751",
+   "title": "Avengers Doomsday | Official Theme (Extended Version)",
+   "artist": "Ayhan Music"
   },
   "caption": "the answer solar system: name a Batman character. what's your tiny planet? 👇\n\nplay it free at deepshelf.io\n\n#deepshelf #booktok #bookstagram #space #booktrivia",
   "at": "2026-12-18T17:00:00Z",
@@ -724,9 +447,9 @@
   "video": "ig/2026-12-18-3-loot.mp4",
   "cover": "ig/2026-12-18-3-loot-cover.jpg",
   "music": {
-   "id": "3180983265388837",
-   "title": "Overdrive (Instrumental)",
-   "artist": "Giulio Cercato"
+   "id": "1447064930356531",
+   "title": "There's no time...",
+   "artist": "sterzhen"
   },
   "caption": "name a book with a food or drink in its title. the last one's a first edition. name one 👇\n\nthe game's in bio\n\n#deepshelf #booktok #bookstagram #booktrivia",
   "at": "2026-12-18T22:00:00Z",
@@ -739,9 +462,9 @@
   "video": "ig/2026-12-19-1-chat.mp4",
   "cover": "ig/2026-12-19-1-chat-cover.jpg",
   "music": {
-   "id": "1388161098514399",
-   "title": "Happy Days",
-   "artist": "Giulio Cercato"
+   "id": "1316664390470688",
+   "title": "Get Out There",
+   "artist": "Afterlight"
   },
   "caption": "name a character in Little Women. chat, we know about Jo March. say something else 👇\n\n#deepshelf #booktok #bookstagram #booktrivia",
   "at": "2026-12-19T13:00:00Z",
@@ -754,9 +477,9 @@
   "video": "ig/2026-12-19-2-bold.mp4",
   "cover": "ig/2026-12-19-2-bold-cover.jpg",
   "music": {
-   "id": "374356173129583",
-   "title": "Neon Laser Corvette",
-   "artist": "Man DeLorean"
+   "id": "528931597960577",
+   "title": "Run Rudolph Run",
+   "artist": "Chuck Berry"
   },
   "caption": "name a figure from Chinese myth or legend: Chang'e or Cao Guojiu? which one's you 👇\n\nnew shelf daily, link in bio\n\n#deepshelf #booktok #bookstagram #booktrivia",
   "at": "2026-12-19T17:00:00Z",
@@ -769,12 +492,357 @@
   "video": "ig/2026-12-19-3-rarer.mp4",
   "cover": "ig/2026-12-19-3-rarer-cover.jpg",
   "music": {
-   "id": "585527483942549",
-   "title": "Brilliant",
-   "artist": "Giulio Cercato"
+   "id": "177407826212507",
+   "title": "Friday I'm in Love (1997 Remaster)",
+   "artist": "The Cure"
   },
   "caption": "which is rarer? name a fictional wolf or fox. three rounds, keep score 👇\n\n#deepshelf #booktok #bookstagram #booktrivia",
   "at": "2026-12-19T22:00:00Z",
   "until": "2026-12-20T12:00:00Z"
+ },
+ {
+  "id": "2026-12-20-1-skit-today",
+  "format": "skit-today",
+  "look": 53,
+  "scene": "class",
+  "video": "ig/2026-12-20-1-skit-today.mp4",
+  "cover": "ig/2026-12-20-1-skit-today-cover.jpg",
+  "music": {
+   "id": "828702119351016",
+   "title": "Punch Drunk",
+   "artist": "TrackTribe"
+  },
+  "caption": "name a character in Matilda. not Matilda Wormwood. go 👇\n\nplay it free at deepshelf.io\n\n#deepshelf #booktok #bookstagram #skit",
+  "at": "2026-12-20T13:00:00Z",
+  "until": "2026-12-20T23:00:00Z"
+ },
+ {
+  "id": "2026-12-20-2-passage",
+  "format": "passage",
+  "video": "ig/2026-12-20-2-passage.mp4",
+  "cover": "ig/2026-12-20-2-passage-cover.jpg",
+  "music": {
+   "id": "28068179259535127",
+   "title": "Weightless",
+   "artist": "Magnetic Sirens"
+  },
+  "caption": "From the stacks: Fyodor Dostoevsky (tr. Constance Garnett), The Brothers Karamazov (1880).\n\nThe elder Zossima to Fyodor Karamazov, a man who performs constantly. Dostoevsky's last novel is full of advice like this, given to people who won't take it.\n\nHave you read it? 👇\n\nFinish each day's shelf to unlock a passage like this. Link in bio.\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
+  "at": "2026-12-20T17:00:00Z",
+  "until": "2026-12-21T12:00:00Z"
+ },
+ {
+  "id": "2026-12-20-2-appraisal",
+  "format": "appraisal",
+  "look": 32,
+  "video": "ig/2026-12-20-2-appraisal.mp4",
+  "cover": "ig/2026-12-20-2-appraisal-cover.jpg",
+  "music": {
+   "id": "1739560142820761",
+   "title": "All I Want for Christmas Is Gains",
+   "artist": "Kassie K."
+  },
+  "caption": "appraisal day: name a Spider-Man character. what's your rarest one worth? 👇\n\nthe game's in bio\n\n#deepshelf #booktok #bookstagram #booktrivia",
+  "at": "2026-12-20T17:00:00Z",
+  "until": "2026-12-20T23:00:00Z"
+ },
+ {
+  "id": "2026-12-20-3-speedrun",
+  "format": "speedrun",
+  "look": 63,
+  "video": "ig/2026-12-20-3-speedrun.mp4",
+  "cover": "ig/2026-12-20-3-speedrun-cover.jpg",
+  "music": {
+   "id": "1118360961853621",
+   "title": "Que Dichoso Es",
+   "artist": "La Sonora Matancera"
+  },
+  "caption": "name a character in Little Women, any%. Emil is the route nobody knows about. what's your split? 👇\n\nnew shelf daily, link in bio\n\n#deepshelf #booktok #speedrun #gaming #booktrivia",
+  "at": "2026-12-20T22:00:00Z",
+  "until": "2026-12-21T12:00:00Z"
+ },
+ {
+  "id": "2026-12-21-1-bold-today",
+  "format": "bold-today",
+  "look": 20,
+  "video": "ig/2026-12-21-1-bold-today.mp4",
+  "cover": "ig/2026-12-21-1-bold-today-cover.jpg",
+  "music": {
+   "id": "2058549855052354",
+   "title": "Endless Outrun",
+   "artist": "Magnetic Sirens"
+  },
+  "caption": "name a character in Frankenstein. if you said Victor Frankenstein, so did everyone 👇\n\ntoday's shelf is live at deepshelf.io (link in bio)\n\n#deepshelf #booktok #bookstagram #booktrivia",
+  "at": "2026-12-21T13:00:00Z",
+  "until": "2026-12-21T23:00:00Z"
+ },
+ {
+  "id": "2026-12-21-2-huss",
+  "format": "huss",
+  "look": 5,
+  "video": "ig/2026-12-21-2-huss.mp4",
+  "cover": "ig/2026-12-21-2-huss-cover.jpg",
+  "music": {
+   "id": "1131397459622829",
+   "title": "Hot Cocoa Swing",
+   "artist": "Peaceful Reveries"
+  },
+  "mix": {
+   "music": 30,
+   "video": 100
+  },
+  "caption": "name a fictional giant. everybody else went to the party. huss huss huss 👇\n\nrarest answer you've got? 👇\n\nplay it free at deepshelf.io\n\n#deepshelf #booktok #husshusshuss #inthistown #lowpoly",
+  "at": "2026-12-21T17:00:00Z",
+  "until": "2026-12-21T23:00:00Z"
+ },
+ {
+  "id": "2026-12-21-3-skit",
+  "format": "skit",
+  "look": 23,
+  "scene": "office",
+  "video": "ig/2026-12-21-3-skit.mp4",
+  "cover": "ig/2026-12-21-3-skit-cover.jpg",
+  "music": {
+   "id": "1115641284390454",
+   "title": "What a Lovely Little Day!",
+   "artist": "EMMA JAZZ"
+  },
+  "caption": "name a character in Matilda: Miss Trunchbull or Rupert Entwistle? be honest 👇\n\nthe game's in bio\n\n#deepshelf #booktok #bookstagram #skit",
+  "at": "2026-12-21T22:00:00Z",
+  "until": "2026-12-22T12:00:00Z"
+ },
+ {
+  "id": "2026-12-22-1-countdown",
+  "format": "countdown",
+  "look": 15,
+  "video": "ig/2026-12-22-1-countdown.mp4",
+  "cover": "ig/2026-12-22-1-countdown-cover.jpg",
+  "music": {
+   "id": "1552872349574655",
+   "title": "Come To My Lair",
+   "artist": "erloom"
+  },
+  "caption": "Name a book by John Steinbeck. You've got 10 seconds. ⏱️\n\nEveryone says Of Mice and Men. Can you find a First Edition? Drop your rarest answer in the comments, then play today's full shelf free (link in bio).\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
+  "at": "2026-12-22T13:00:00Z",
+  "until": "2026-12-22T23:00:00Z"
+ },
+ {
+  "id": "2026-12-22-2-town",
+  "format": "town",
+  "look": 2,
+  "video": "ig/2026-12-22-2-town.mp4",
+  "cover": "ig/2026-12-22-2-town-cover.jpg",
+  "music": {
+   "id": "150826145632204",
+   "title": "Trap Star (Instrumental)",
+   "artist": "Young Jeezy"
+  },
+  "mix": {
+   "music": 30,
+   "video": 100
+  },
+  "caption": "in this town you say Find a Stranger, Say Goodbye and your house leaves the planet. i said The Giver\n\nrarest answer you've got? 👇\n\n#deepshelf #booktok #inthistown #roblox #storytime",
+  "at": "2026-12-22T17:00:00Z",
+  "until": "2026-12-22T23:00:00Z"
+ },
+ {
+  "id": "2026-12-22-3-ladder",
+  "format": "ladder",
+  "look": 18,
+  "video": "ig/2026-12-22-3-ladder.mp4",
+  "cover": "ig/2026-12-22-3-ladder-cover.jpg",
+  "music": {
+   "id": "212269278464668",
+   "title": "AI (feat. Plum Soul)",
+   "artist": "Jumbo"
+  },
+  "caption": "Yesterday's shelf: name a character in Frankenstein. Here's how rare it got. What did you say? 👇\n\nPaperback: Victor Frankenstein, The Creature\nLibrary Copy: Elizabeth Lavenza, Henry Clerval, Robert Walton\nHardcover: William Frankenstein, Justine Moritz, Alphonse Frankenstein\nSigned Copy: De Lacey, Safie, Felix\nFirst Edition: Ernest Frankenstein, Margaret Saville, M. Waldman\n\n20 right answers in all. Which one did you get? A new shelf every day, link in bio.\n\n#deepshelf #bookstagram #booklover #booktrivia #bookgame",
+  "at": "2026-12-22T22:00:00Z",
+  "until": "2026-12-23T12:00:00Z"
+ },
+ {
+  "id": "2026-12-23-1-skit-today",
+  "format": "skit-today",
+  "look": 54,
+  "scene": "bedroom",
+  "video": "ig/2026-12-23-1-skit-today.mp4",
+  "cover": "ig/2026-12-23-1-skit-today-cover.jpg",
+  "music": {
+   "id": "154436021924894",
+   "title": "Saturday Love (feat. Alexander O'Neal)",
+   "artist": "Cherrelle"
+  },
+  "caption": "name a fictional snake or serpent. if you said Kaa, so did everyone. what's yours? 👇\n\nthe game's in bio\n\n#deepshelf #booktok #bookstagram #skit",
+  "at": "2026-12-23T13:00:00Z",
+  "until": "2026-12-23T23:00:00Z"
+ },
+ {
+  "id": "2026-12-23-2-loot",
+  "format": "loot",
+  "look": 25,
+  "video": "ig/2026-12-23-2-loot.mp4",
+  "cover": "ig/2026-12-23-2-loot-cover.jpg",
+  "music": {
+   "id": "529367193511753",
+   "title": "Move Like This",
+   "artist": "TRC Orchestral, Vestevent"
+  },
+  "caption": "opened five books. name a book by Kurt Vonnegut. the gold one's yours to name 👇\n\n#deepshelf #booktok #bookstagram #booktrivia",
+  "at": "2026-12-23T17:00:00Z",
+  "until": "2026-12-23T23:00:00Z"
+ },
+ {
+  "id": "2026-12-23-3-tierlist",
+  "format": "tierlist",
+  "look": 32,
+  "video": "ig/2026-12-23-3-tierlist.mp4",
+  "cover": "ig/2026-12-23-3-tierlist-cover.jpg",
+  "music": {
+   "id": "1754413439232431",
+   "title": "Black Eyes",
+   "artist": "cloud cover"
+  },
+  "caption": "tier list but it's rarity. name a book by John Steinbeck. S tier is empty for a reason 👇\n\nplay it free at deepshelf.io\n\n#deepshelf #booktok #bookstagram #tierlist",
+  "at": "2026-12-23T22:00:00Z",
+  "until": "2026-12-24T12:00:00Z"
+ },
+ {
+  "id": "2026-12-24-1-platform",
+  "format": "platform",
+  "look": 29,
+  "video": "ig/2026-12-24-1-platform.mp4",
+  "cover": "ig/2026-12-24-1-platform-cover.jpg",
+  "music": {
+   "id": "624153045900123",
+   "title": "Okay (feat. d.higgs)",
+   "artist": "G7MBL3"
+  },
+  "caption": "name a figure from Irish myth. he's been waiting all day for an answer that isn't Cu Chulainn 👇\n\nthe game's in bio\n\n#deepshelf #booktok #bookstagram #lowpoly",
+  "at": "2026-12-24T13:00:00Z",
+  "until": "2026-12-24T23:00:00Z"
+ },
+ {
+  "id": "2026-12-24-2-rarer",
+  "format": "rarer",
+  "look": 19,
+  "video": "ig/2026-12-24-2-rarer.mp4",
+  "cover": "ig/2026-12-24-2-rarer-cover.jpg",
+  "music": {
+   "id": "1572213984278078",
+   "title": "Body Talk",
+   "artist": "Sbvce"
+  },
+  "caption": "name an X-Men character: which one did fewer people say? how many did you get? 👇\n\nplay it free at deepshelf.io\n\n#deepshelf #booktok #bookstagram #booktrivia",
+  "at": "2026-12-24T17:00:00Z",
+  "until": "2026-12-24T23:00:00Z"
+ },
+ {
+  "id": "2026-12-24-3-bold",
+  "format": "bold",
+  "look": 30,
+  "video": "ig/2026-12-24-3-bold.mp4",
+  "cover": "ig/2026-12-24-3-bold-cover.jpg",
+  "music": {
+   "id": "1101666193840021",
+   "title": "Kings And Queens",
+   "artist": "Global Genius"
+  },
+  "caption": "name a fictional snake or serpent. everyone said Kaa. almost nobody said Ladon. would you have? 👇\n\n#deepshelf #booktok #bookstagram #booktrivia",
+  "at": "2026-12-24T22:00:00Z",
+  "until": "2026-12-25T12:00:00Z"
+ },
+ {
+  "id": "2026-12-25-1-bold-today",
+  "format": "bold-today",
+  "look": 21,
+  "video": "ig/2026-12-25-1-bold-today.mp4",
+  "cover": "ig/2026-12-25-1-bold-today-cover.jpg",
+  "music": {
+   "id": "1939768690021469",
+   "title": "Church Party",
+   "artist": "Company Money"
+  },
+  "caption": "name a Superman character. everyone says Superman. go rarer 👇\n\ntoday's shelf is live at deepshelf.io (link in bio)\n\n#deepshelf #booktok #bookstagram #booktrivia",
+  "at": "2026-12-25T13:00:00Z",
+  "until": "2026-12-25T23:00:00Z"
+ },
+ {
+  "id": "2026-12-25-2-speedrun",
+  "format": "speedrun",
+  "look": 64,
+  "video": "ig/2026-12-25-2-speedrun.mp4",
+  "cover": "ig/2026-12-25-2-speedrun-cover.jpg",
+  "music": {
+   "id": "643389928404502",
+   "title": "Phonk (Reels Sound - Before And After)",
+   "artist": "POTG"
+  },
+  "caption": "run's dead on the last split: name a fictional elf. one rare answer saves it 👇\n\n#deepshelf #booktok #speedrun #gaming #booktrivia",
+  "at": "2026-12-25T17:00:00Z",
+  "until": "2026-12-25T23:00:00Z"
+ },
+ {
+  "id": "2026-12-25-3-boss",
+  "format": "boss",
+  "look": 21,
+  "video": "ig/2026-12-25-3-boss.mp4",
+  "cover": "ig/2026-12-25-3-boss-cover.jpg",
+  "music": {
+   "id": "2181982885402100",
+   "title": "A Dark Knight",
+   "artist": "Hans Zimmer, James Newton Howard"
+  },
+  "caption": "boss fight: name a figure from Irish myth. Cu Chulainn did 1 damage. Boann did the rest 💥\n\nwhat's your finisher? 👇\n\nthe game's in bio\n\n#deepshelf #booktok #bookstagram #gaming #booktrivia",
+  "at": "2026-12-25T22:00:00Z",
+  "until": "2026-12-26T12:00:00Z"
+ },
+ {
+  "id": "2026-12-26-1-skit-today",
+  "format": "skit-today",
+  "look": 55,
+  "scene": "kitchen",
+  "video": "ig/2026-12-26-1-skit-today.mp4",
+  "cover": "ig/2026-12-26-1-skit-today-cover.jpg",
+  "music": {
+   "id": "150504705576125",
+   "title": "Quirky Bossa (Vocals)",
+   "artist": "Scott Dugdale"
+  },
+  "caption": "everyone's first answer is Holes. name a book by Louis Sachar 👇\n\n#deepshelf #booktok #bookstagram #skit",
+  "at": "2026-12-26T13:00:00Z",
+  "until": "2026-12-26T23:00:00Z"
+ },
+ {
+  "id": "2026-12-26-2-town",
+  "format": "town",
+  "look": 3,
+  "video": "ig/2026-12-26-2-town.mp4",
+  "cover": "ig/2026-12-26-2-town-cover.jpg",
+  "music": {
+   "id": "7386171101395182",
+   "title": "Funky Fresh Fiesta",
+   "artist": "Paul Goldo"
+  },
+  "mix": {
+   "music": 30,
+   "video": 100
+  },
+  "caption": "in this town, every rare answer launches your house into the sky. i said Firestar. 🏠☁️\n\nrarest answer you've got? 👇\n\nnew shelf daily, link in bio\n\n#deepshelf #booktok #inthistown #roblox #storytime",
+  "at": "2026-12-26T17:00:00Z",
+  "until": "2026-12-26T23:00:00Z"
+ },
+ {
+  "id": "2026-12-26-3-loot",
+  "format": "loot",
+  "look": 26,
+  "video": "ig/2026-12-26-3-loot.mp4",
+  "cover": "ig/2026-12-26-3-loot-cover.jpg",
+  "music": {
+   "id": "3180983265388837",
+   "title": "Overdrive (Instrumental)",
+   "artist": "Giulio Cercato"
+  },
+  "caption": "name a Superman character. four drops in, one left. what's in it? 👇\n\nnew shelf daily, link in bio\n\n#deepshelf #booktok #bookstagram #booktrivia",
+  "at": "2026-12-26T22:00:00Z",
+  "until": "2026-12-27T12:00:00Z"
  }
 ]

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
+<style>
+  /* "Speedrun": an edit-style reveal Reel (1080 x 1920) in the look of a speedrunner's split
+     timer. Yesterday's prompt is the run; each answer is a split, from the Paperback (the route
+     everyone takes, way behind pace) to rarer ones that gain time. Odd looks: the First Edition
+     is the gold split and it's a world record. Even looks: the run dies on the last split ("???")
+     and the comments are asked for the skip. Drop at 6.0 s on a 100 BPM grid; every split row
+     stays up from the moment it lands. Words sit between y 240 and 1520. */
+  :root{--ink:#120e1f;--gold:#f2c14e;--white:#fbf6e9;--paper:#f3e7c9;--green:#5fe07a;--red:#ff5a4a}
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{width:1080px;height:1920px;overflow:hidden;background:var(--ink);color:var(--white);font:400 48px/1.2 "Jersey 10",monospace;-webkit-font-smoothing:none;font-variant-ligatures:none;position:relative}
+  canvas{position:absolute;left:0;top:0;width:1080px;height:1920px;image-rendering:pixelated}
+  #flash{position:absolute;inset:0;background:#fff6dc;opacity:0;z-index:4}
+  #head{position:absolute;left:60px;right:60px;top:250px;opacity:0}
+  #cat{display:inline-block;font-size:50px;line-height:1;padding:6px 18px 10px;color:var(--ink);box-shadow:0 0 0 6px var(--ink),8px 10px 0 rgba(0,0,0,.5)}
+  #q{font-family:"Pixelify Sans",monospace;font-weight:700;line-height:1.0;margin-top:24px;text-shadow:6px 6px 0 var(--ink),12px 12px 0 rgba(0,0,0,.45)}
+  #panel{position:absolute;left:50px;right:50px;top:540px;height:720px;opacity:0;box-shadow:0 0 0 8px var(--ink),14px 18px 0 rgba(0,0,0,.55)}
+  #panel .top{height:64px;display:flex;justify-content:space-between;align-items:center;padding:0 26px;font-size:44px;color:var(--paper)}
+  .row{position:relative;height:118px;display:flex;align-items:center;padding:0 26px;border-top:4px solid rgba(0,0,0,.35)}
+  .row .cur{position:absolute;inset:0;opacity:0}
+  .row .nm{position:relative;flex:1;min-width:0}
+  .row .ans{font-size:60px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.35}
+  .row .tier{font-size:36px;line-height:1;margin-top:6px;opacity:0}
+  .row .dl{position:relative;font-size:64px;line-height:1;width:230px;text-align:right;opacity:0;text-shadow:4px 4px 0 var(--ink)}
+  #clock{position:absolute;left:50px;right:50px;top:1284px;text-align:right;font-family:"Pixelify Sans",monospace;font-weight:700;font-size:150px;line-height:1;opacity:0;
+    text-shadow:8px 8px 0 var(--ink),16px 16px 0 rgba(0,0,0,.5)}
+  .t{position:absolute;left:40px;right:40px;text-align:center;font-family:"Pixelify Sans",monospace;font-weight:700;line-height:1.0;opacity:0;z-index:3;
+    text-shadow:8px 8px 0 var(--ink),16px 16px 0 rgba(0,0,0,.5)}
+  .lo{font-family:"Jersey 10",monospace;font-weight:400}
+  #dim{position:absolute;inset:0;background:#000;opacity:0;z-index:2}
+  #stage>div{z-index:3}
+</style>
+</head>
+<body>
+<canvas id="bg" width="216" height="384"></canvas>
+<div id="head"><span id="cat"></span><div id="q"></div></div>
+<div id="panel"><div class="top" id="top"><span id="game"></span><span id="pb"></span></div><div id="rows"></div></div>
+<div id="clock"></div>
+<div id="dim"></div>
+<div id="flash"></div>
+<div id="stage"></div>
+<script src="kit.js"></script>
+<script>
+// Data arrives as JSON in the URL hash:
+//   { kind: "speedrun", q, picks: [paperback, library, hardcover, signed, firstEdition], look, seed }
+const D = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+const { clamp, outBack, esc, slam, pick } = Kit;
+const $ = (id) => document.getElementById(id);
+const h3 = Kit.makeHash(D.seed);
+const LOOK = D.look ?? D.seed ?? 0, OUTRO = Kit.outro(LOOK);
+const WR = LOOK % 2 === 1; // odd looks: the First Edition is a gold split and it's a world record; even: the run dies on "???"
+
+// ---------- the beat ----------
+const DROP = 10, SPL = [10, 13, 16, 19, 22], BIG = 25, END = 29, LAST = OUTRO === "card" ? 35 : 31;
+const g = Kit.grid(DROP, LAST, [...SPL.slice(1), BIG]);
+const at = g.at, DURATION = at(LAST) + (OUTRO === "card" ? 1.0 : 0.6);
+
+// ---------- this Reel's look ----------
+const PAL = pick(Kit.PALETTES, LOOK, 4);
+const CAT = pick(["any%", "any% no reading", "glitchless", "100%", "any% blindfolded"], LOOK);
+const INTRO = pick(["speedrunning yesterday's prompt.", "world record attempt.", "new route just dropped.", "this run is clean so far."], LOOK, 1);
+const GAME = pick(["deep shelf · yesterday", "split timer", "run 1,402", "attempt #88"], LOOK, 2);
+const GO = pick(["go.", "run starts.", "timer's on."], LOOK);
+const CUR = pick(["#3f6fb5", "#8a5cc8", "#0f8a7a"], LOOK, 1); // the current-split highlight
+const PUNCH = WR ? pick(["world record.", "new wr. no notes.", "wr. chat's going crazy."], LOOK >> 1)
+                 : pick(["run dead.", "reset.", "it's so over."], LOOK >> 1);
+const SUB = WR ? pick(["the first edition is the skip.", "nobody's beating this.", "the skip was a first edition."], LOOK >> 1, 1)
+               : pick(["name the skip.", "who's got the skip?", "drop the skip below."], LOOK >> 1, 1);
+document.body.style.background = PAL.ink;
+$("cat").style.background = PAL.hi;
+$("panel").style.background = PAL.field;
+$("top").style.background = PAL.ink;
+
+// ---------- the run ----------
+const TIERS = [
+  { name: "paperback · everyone's route", c: "#e08a2e", d: "+0:41", good: false },
+  { name: "library copy", c: "#3f9a5b", d: "-0:03", good: true },
+  { name: "hardcover", c: "#7fb0ff", d: "-0:12", good: true },
+  { name: "signed copy", c: "#ff7aa2", d: "-0:27", good: true },
+  { name: WR ? "first edition" : "no one found it", c: "#f2c14e", d: WR ? "-1:09" : "", good: true },
+];
+const answers = D.picks.slice(0, 4).concat([WR ? D.picks[4] : "???"]);
+// the clock runs ~6x real time from the drop; each split adds its time; WR freezes on the gold split, the dead run keeps ticking
+const SPEED = 6.5;
+const runAt = (t) => {
+  if (t < at(DROP)) return 0;
+  let s = (t - at(DROP)) * SPEED + 0.0;
+  if (WR && t >= at(SPL[4] + 0.5)) s = (at(SPL[4] + 0.5) - at(DROP)) * SPEED;
+  return s;
+};
+const fmt = (s) => { const m = Math.floor(s / 60), r = s - m * 60; return `${m}:${r < 10 ? "0" : ""}${r.toFixed(1)}`; };
+
+// ---------- the words ----------
+const q = D.q.replace(/\.$/, "").toLowerCase();
+$("q").style.fontSize = (q.length < 30 ? 76 : q.length < 48 ? 64 : 54) + "px";
+$("q").textContent = q;
+$("cat").textContent = CAT;
+$("game").textContent = GAME;
+$("pb").textContent = WR ? "pb 6:12.4" : "pb 4:59.0";
+$("rows").innerHTML = answers.map((a, k) => {
+  const sz = a.length < 16 ? 60 : a.length < 22 ? 52 : a.length < 28 ? 44 : 38;
+  return `<div class="row" id="r${k}"><div class="cur" style="background:${CUR}"></div>
+    <div class="nm"><div class="ans" id="a${k}" style="font-size:${sz}px">${esc(a)}</div><div class="tier" id="tr${k}" style="color:${TIERS[k].c}">${esc(TIERS[k].name)}</div></div>
+    <div class="dl" id="d${k}" style="color:${k === 4 ? (WR ? "var(--gold)" : "var(--red)") : TIERS[k].good ? "var(--green)" : "var(--red)"}">${TIERS[k].d}</div></div>`;
+}).join("");
+$("stage").innerHTML = `
+  <div class="t" id="intro" style="top:760px;font-size:${INTRO.length > 24 ? 92 : 110}px">${esc(INTRO)}</div>
+  ${["3", "2", "1"].map((n, i) => `<div class="t" id="n${i}" style="top:700px;font-size:300px;color:var(--gold)">${n}</div>`).join("")}
+  <div class="t" id="go" style="top:740px;font-size:${GO.length > 6 ? 150 : 220}px;color:var(--gold)">${esc(GO)}</div>
+  <div class="t" id="punch" style="top:700px;font-size:${PUNCH.length > 14 ? 112 : 150}px;color:${WR ? "var(--gold)" : "var(--white)"}">${esc(PUNCH)}</div>
+  <div class="t lo" id="sub" style="top:${PUNCH.length > 14 ? 980 : 920}px;font-size:76px;color:var(--paper)"><span style="background:${PAL.ink};padding:6px 26px 12px;box-shadow:0 0 0 6px ${PAL.field}">${esc(SUB)}</span></div>
+  ${OUTRO === "card" ? `<div class="t" id="end" style="top:620px">${Kit.card("a new run every day")}</div>` : Kit.handle()}`;
+
+// ---------- the backdrop: a still pixel grid with a few stars, like a stream overlay ----------
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+(function drawBackdrop() {
+  const ctx = $("bg").getContext("2d"), W = 216, H = 384, img = ctx.createImageData(W, H), px = img.data;
+  const ink = hex(PAL.ink), field = hex(PAL.field), hi = hex(PAL.hi);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4; let c = ink;
+    if (x % 12 === 0 || y % 12 === 0) c = ink.map((v, j) => v + (field[j] - v) * 0.35);
+    if (h3(x, y, 2) > 0.996) c = hi;
+    px[i] = c[0]; px[i + 1] = c[1]; px[i + 2] = c[2]; px[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+})();
+
+function seek(t) {
+  const end = t >= at(END);
+  // the run's header and panel come in during the build
+  $("head").style.opacity = t >= at(-0.2) && !(end && OUTRO === "card") ? 1 : 0;
+  $("panel").style.opacity = t >= at(6.8) && !(end && OUTRO === "card") ? 1 : 0;
+  slam($("intro"), t, g, 0.5, 6, 1.5);
+  ["n0", "n1", "n2"].forEach((id, i) => slam($(id), t, g, 7 + i * 0.75, 7.75 + i * 0.75, 1.8));
+  slam($("go"), t, g, 9.25, DROP + 0.9, 2.2);
+  // splits: the current one is highlighted, each lands with its delta on the beat after it starts
+  SPL.forEach((b, k) => {
+    const row = $("r" + k), land = at(b + 0.5);
+    const from = k === 0 ? at(DROP) : at(SPL[k - 1] + 0.5), until = k === 4 && !WR ? Infinity : land;
+    row.querySelector(".cur").style.opacity = t >= from && t < until ? 0.9 : 0;
+    const done = t >= land;
+    $("a" + k).style.opacity = done ? 1 : t >= at(DROP) ? 0.55 : 0.35;
+    $("a" + k).style.color = done && k === 4 && WR ? "var(--gold)" : "var(--white)";
+    if (!done) { $("a" + k).textContent = k === 4 && !WR ? "???" : "· · ·"; }
+    else $("a" + k).textContent = answers[k];
+    $("tr" + k).style.opacity = done ? 1 : 0;
+    const dl = $("d" + k), x = clamp((t - land) / 0.15);
+    dl.style.opacity = done ? 1 : 0;
+    dl.style.transform = `scale(${(1.8 - 0.8 * outBack(x)).toFixed(3)})`;
+  });
+  // the dead run: the last row blinks red once its split time is long gone
+  if (!WR && t >= at(SPL[4] + 0.5)) $("d4").textContent = "+" + fmt(Math.max(0, runAt(t) - runAt(at(SPL[4] + 0.5))));
+  // the clock: white before the drop, then green when ahead, red when behind; gold on a WR
+  const clock = $("clock"); clock.style.opacity = t >= at(6.8) && !(end && OUTRO === "card") ? 1 : 0;
+  clock.textContent = fmt(runAt(t));
+  const lastDone = SPL.filter((b) => t >= at(b + 0.5)).length - 1;
+  clock.style.color = t < at(DROP) ? "var(--white)" : WR && lastDone === 4 ? "var(--gold)" : lastDone <= 0 ? "var(--red)" : (!WR && lastDone === 4 && Math.floor(t * 4) % 2) ? "var(--red)" : "var(--green)";
+  // the punchline over the dimmed run
+  $("dim").style.opacity = end && OUTRO === "card" ? 0.4 : t >= at(BIG) ? 0.75 : 0;
+  slam($("punch"), t, g, BIG, OUTRO === "card" ? END : LAST + 4, 2.2);
+  slam($("sub"), t, g, BIG + 1.5, OUTRO === "card" ? END : LAST + 4, 1.4);
+  if (OUTRO === "card") slam($("end"), t, g, END, LAST + 4, 1.4);
+  const hits = [...SPL.map((b) => at(b + 0.5)), at(BIG), at(LAST)];
+  const since = Math.min(...hits.map((h) => (t >= h ? t - h : 9)));
+  $("flash").style.opacity = since < 0.3 ? (0.4 * Math.exp(-since * 12)).toFixed(3) : 0;
+}
+
+window.REEL = {
+  duration: DURATION,
+  cover: at(SPL[4] + 0.5) + 1.2, // every split in, the gold one (or the dead "???") just landed, before the punchline dims it
+  sfx: g.sfx,
+  peak: 0.5,
+  seek(t) { seek(t); return true; },
+};
+document.fonts.ready.then(() => { REEL.seek(0); document.body.dataset.ready = "1"; });
+</script>
+</body>
+</html>

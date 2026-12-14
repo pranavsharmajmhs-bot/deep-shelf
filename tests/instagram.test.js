@@ -292,7 +292,8 @@ test("queued comment replies: each goes up once, a few per run, to the right com
   assert.strictEqual(findComment(cs, { to: "x", has: "homer" }).id, "b");
   assert.strictEqual(findComment(cs, { to: "y" }), null);
   for (const r of require("../api/_lib/ig-replies.json")) {
-    assert.ok(QUEUE.some((p) => p.id === r.post), "reply to an unknown post: " + r.post);
+    // the queue drops posts 4 days after their window, so an older post's id only has to look like a queue id
+    assert.ok(QUEUE.some((p) => p.id === r.post) || /^20\d\d-\d\d-\d\d-[\w-]+$/.test(r.post), "reply to an unknown post: " + r.post);
     assert.ok(r.to && r.text && r.text.length <= 300, "bad reply: " + JSON.stringify(r));
   }
 });
