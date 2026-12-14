@@ -161,7 +161,7 @@ function seek(t) {
   const lastDone = SPL.filter((b) => t >= at(b + 0.5)).length - 1;
   clock.style.color = t < at(DROP) ? "var(--white)" : WR && lastDone === 4 ? "var(--gold)" : lastDone <= 0 ? "var(--red)" : (!WR && lastDone === 4 && Math.floor(t * 4) % 2) ? "var(--red)" : "var(--green)";
   // the punchline over the dimmed run
-  $("dim").style.opacity = end && OUTRO === "card" ? 0.4 : t >= at(BIG) ? 0.82 : 0;
+  $("dim").style.opacity = end && OUTRO === "card" ? 0.4 : t >= at(BIG) ? 0.75 : 0;
   slam($("punch"), t, g, BIG, OUTRO === "card" ? END : LAST + 4, 2.2);
   slam($("sub"), t, g, BIG + 1.5, OUTRO === "card" ? END : LAST + 4, 1.4);
   if (OUTRO === "card") slam($("end"), t, g, END, LAST + 4, 1.4);
@@ -172,7 +172,7 @@ function seek(t) {
 
 window.REEL = {
   duration: DURATION,
-  cover: at(BIG + 2) + 0.3, // the finished splits under the punchline
+  cover: at(SPL[4] + 0.5) + 1.2, // every split in, the gold one (or the dead "???") just landed, before the punchline dims it
   sfx: g.sfx,
   peak: 0.5,
   seek(t) { seek(t); return true; },
