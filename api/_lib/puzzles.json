@@ -18060,9 +18060,9 @@
         [1, "Lurvy"],
         [1, "Mrs. Zuckerman", "edith zuckerman", "aunt edith"],
         [1, "Mrs. Arable"],
-        [2, "The goose"],
-        [2, "The gander"],
-        [2, "The old sheep"],
+        [2, "The goose", "gussy"],
+        [2, "The gander", "golly"],
+        [2, "The old sheep", "samuel", "samuel the sheep", "sam"],
         [2, "The lamb"],
         [3, "Henry Fussy"],
         [3, "Dr. Dorian"],
@@ -18444,7 +18444,8 @@
         [4, "Morpheus"],
         [4, "Nundina"],
         [3, "Libera"],
-        [4, "Picumnus"]
+        [4, "Picumnus"],
+        [3, "Iris"]
       ], "no": [
         ["Thor", "a Norse god, not a Roman one"],
         ["Odin", "a Norse god, not a Roman one"],
@@ -18514,7 +18515,8 @@
         [3, "The Moon Lady"],
         [3, "Tonikawa: Over the Moon for You", "tonikaku kawaii"],
         [2, "The Moon by Night"],
-        [3, "Mooncakes"]
+        [3, "Mooncakes"],
+        [4, "Moon"]
       ]}
   ]},
   {"date": "2026-12-16", "prompts": [
