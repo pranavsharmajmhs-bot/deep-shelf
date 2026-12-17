@@ -483,7 +483,16 @@ function oneWord(idx, t) {
 }
 
 const by = (r, how) => { r.by = how; return r; }; // which rule fired, for tests and the review script
+// judge() first reads the guess as a spelling of an answer, then, if nothing fits, as what
+// the player meant (see "what the player meant" below).
 function judge(p, guess) {
+  const r = spell(p, guess);
+  if (r.kind === "none") return meant(p, guess);
+  // "Ron from Harry Potter" holds the words of the answer Harry Potter, but it means Ron
+  if (r.by === "words") { const m = meant(p, guess); if (m.by === "context" || m.by === "about") return m; }
+  return r;
+}
+function spell(p, guess) {
   const idx = buildIndex(p), L = looseIndex(p, idx);
   const g = norm(guess);
   if (!g) return NONE;
@@ -524,6 +533,311 @@ function judge(p, guess) {
   if (code.replace(/ /g, "").length >= (code.includes(" ") ? 4 : 5) && !L.noSound.has(code)) {
     const i = L.so.get(code), k = L.soKey.get(code);
     if (i >= 0 && lev(simple(rest), simple(k), 4) <= 1 + 0.5 * code.split(" ").length) return { kind: "suggest", i, by: "sound" };
+  }
+  return NONE;
+}
+
+// ---------- what the player meant ----------
+// When no spelling fits, read the guess the way a person would. A player who types
+// "Matilda by Roald Dahl", "wild robot" for Roz, "the pig" for Wilbur, "Willy Wonka" on a
+// Roald Dahl books day, "LOTR", "Bill Weasley" for William or "Scheheraz" knows the answer
+// and only said it another way. All of this is worked out from the puzzle data itself (no
+// AI call per guess), and it only ever suggests: the player still confirms the name, so
+// a wrong reading costs them nothing. A known wrong answer stays wrong.
+
+// Words that say what kind of thing the guess is, not which one.
+const KIND = new Set(["book", "books", "novel", "novels", "story", "stories", "tale", "tales", "poem", "poems", "play", "plays", "character",
+  "characters", "series", "comic", "comics", "myth", "myths", "legend", "legends", "fable", "fables", "fairy", "folk", "one", "guy", "named",
+  "called", "who", "that", "its", "his", "her", "their", "written", "wrote", "author", "film", "movie", "version", "original", "main", "from", "by",
+  "with", "about", "is", "was", "the", "a", "an", "of", "and", "in", "on", "at", "to", "for", "or", "my", "it"]);
+// Filler a player puts around an answer: "I think it's Hedwig", "maybe the BFG".
+const AROUND = /^(?:(?:i think|i guess|i believe|i know|maybe|perhaps|probably|definitely|obviously|surely|um+|uh+|hm+|er+m*|ok|okay|oh|is it|was it|how about|what about|what is|whats|its|it is|it was|my answer is|my guess is|answer|guess|easy|duh) )+/;
+const AFTER = / (?:maybe|perhaps|probably|i think|i guess|right|lol|lmao|haha+|pls|please|duh)$/;
+const unS = (t) => (t.length > 3 && t.endsWith("s") && !t.endsWith("ss") ? t.slice(0, -1) : t);
+
+// Common short forms of first names, both ways: "Bill" for "William", "Kate" for "Katherine".
+const NICKS = [["william", "bill", "will", "billy", "willy", "liam"], ["robert", "bob", "rob", "bobby", "robbie", "bert"], ["richard", "dick", "rick", "rich", "ricky"],
+  ["james", "jim", "jimmy", "jamie"], ["john", "jack", "johnny", "jon"], ["thomas", "tom", "tommy"], ["edward", "ed", "eddie", "ted", "teddy", "ned"],
+  ["elizabeth", "liz", "lizzie", "lizzy", "beth", "betsy", "eliza", "betty", "bess"], ["margaret", "meg", "maggie", "peggy", "marge", "daisy"],
+  ["katherine", "kate", "katie", "kathy", "kitty", "kat", "catherine", "cathy", "kathryn"], ["josephine", "jo", "josie"], ["joseph", "joe", "joey"],
+  ["benjamin", "ben", "benji", "benny"], ["samuel", "sam", "sammy"], ["samwise", "sam"], ["alexander", "alex", "xander", "sasha"], ["nicholas", "nick", "nicky"],
+  ["christopher", "chris", "kit"], ["michael", "mike", "mikey", "mick"], ["anthony", "tony"], ["henry", "harry", "hank", "hal"], ["charles", "charlie", "chuck", "chas"],
+  ["frederick", "fred", "freddie", "freddy"], ["george", "georgie"], ["ronald", "ron", "ronnie"], ["gregory", "greg"], ["matthew", "matt"], ["daniel", "dan", "danny"],
+  ["david", "dave", "davy"], ["stephen", "steven", "steve"], ["peter", "pete"], ["patrick", "pat", "paddy"], ["theodore", "theo", "ted", "teddy"],
+  ["jennifer", "jenny", "jen"], ["susan", "sue", "susie"], ["deborah", "debbie", "deb"], ["rebecca", "becky"], ["victoria", "vicky", "tori"], ["virginia", "ginny"],
+  ["abigail", "abby"], ["amelia", "amy", "millie"], ["dorothy", "dot", "dottie", "dorothea"], ["eleanor", "ellie", "nell", "nellie", "elinor"],
+  ["florence", "flo"], ["frances", "fanny", "frankie"], ["francis", "frank", "frankie"], ["louisa", "lou", "louise"], ["mary", "molly", "polly", "mae"],
+  ["sarah", "sally", "sadie"], ["harriet", "hattie"], ["jonathan", "jon", "johnny"], ["lawrence", "laurie", "larry"], ["timothy", "tim", "timmy"],
+  ["percy", "perseus"], ["nevile", "neville", "nev"], ["dudley", "dud", "duddy"], ["hermione", "mione"], ["albus", "al"], ["cornelius", "neil"]];
+const NICK = new Map();
+NICKS.forEach((g) => g.forEach((n) => { if (!NICK.has(n)) NICK.set(n, new Set()); g.forEach((m) => { if (m !== n) NICK.get(n).add(m); }); }));
+
+// The book or series each answer belongs to, and every work's characters across all days,
+// so a character can lead to its book: "Willy Wonka" on a Roald Dahl day is Charlie and
+// the Chocolate Factory, "Aslan" on a C. S. Lewis day is The Lion, the Witch and the Wardrobe.
+const workName = (s) => norm(String(s).replace(/\s+(?:by|from)\s+.+$/i, "").replace(/\s+(?:comics?|novels?( and comics)?|books|series|stories)$/i, ""));
+let WORKS = null, AUTHORS = null, CAST_AUTHORS = null;
+function works() {
+  if (WORKS) return WORKS;
+  WORKS = new Map(); // character spelling -> Set of work names
+  AUTHORS = new Map(); // title spelling -> words of its author's name
+  CAST_AUTHORS = new Map(); // the same, only for books whose characters were a prompt
+  const add = (key, work) => {
+    if (!key || key.length < 4 || STOP.has(key) || !work) return;
+    if (!WORKS.has(key)) WORKS.set(key, new Set());
+    WORKS.get(key).add(work);
+  };
+  const wrote = (key, who) => {
+    if (!key || !who) return;
+    if (!AUTHORS.has(key)) AUTHORS.set(key, new Set());
+    norm(who).split(" ").forEach((t) => AUTHORS.get(key).add(t));
+  };
+  DAYS.forEach((d) => d.prompts.forEach((p) => {
+    const m = /^Name an? (?:character (?:in|from) (?:the )?(.+)|(.+?) character)$/.exec(p.q);
+    // a cast with no title in the question ("one of the five Bennet sisters") names its book as the source
+    const all = m ? (m[1] || m[2]).split(/ or /) : p.people && /^Name (?:one|some) of /.test(p.q) && p.src ? [p.src] : [];
+    if (m && p.src) all.forEach((w) => {
+      wrote(workName(w), p.src);
+      if (!CAST_AUTHORS.has(workName(w))) CAST_AUTHORS.set(workName(w), new Set());
+      norm(p.src).split(" ").forEach((x) => CAST_AUTHORS.get(workName(w)).add(x));
+    });
+    const by = /\bby (.+)$/.exec(p.q);
+    p.a.forEach((ent) => {
+      const mine = p.from && p.from[ent[1]] ? [p.from[ent[1]]] : all;
+      ent.slice(1).forEach((s) => {
+        mine.forEach((w) => add(norm(s), workName(w)));
+        if (by && !p.people) wrote(norm(s), by[1]);
+      });
+    });
+  }));
+  // a four-letter name only leads to a book when it belongs to one ("Puck")
+  WORKS.forEach((set, k) => { if (k.length === 4 && set.size > 1) WORKS.delete(k); });
+  return WORKS;
+}
+const authorsOf = (key) => { works(); return AUTHORS.get(key); };
+
+const meantCache = new WeakMap();
+function meantIndex(p) {
+  let M = meantCache.get(p);
+  if (M) return M;
+  const idx = buildIndex(p);
+  // words that describe the prompt itself, so "by Roald Dahl" or "from Charlotte's Web" add nothing
+  const ctx = new Set();
+  [p.q, p.src, p.rule].forEach((s) => s && norm(s).split(" ").forEach((t) => ctx.add(unS(t))));
+  // each answer's own words: its spellings, its book, and what it is ("pig", "spider")
+  const own = p.a.map((ent) => {
+    const s = new Set();
+    ent.slice(1).forEach((x) => norm(x).split(" ").forEach((t) => s.add(unS(t))));
+    if (p.from && p.from[ent[1]]) norm(p.from[ent[1]]).split(" ").forEach((t) => s.add(unS(t)));
+    // who wrote it, from the days that list that writer's books ("Green Eggs and Ham" -> Seuss)
+    ent.slice(1).concat(p.from && p.from[ent[1]] ? [workName(p.from[ent[1]])] : []).forEach((x) => (authorsOf(norm(x)) || []).forEach((t) => s.add(unS(t))));
+    return s;
+  });
+  // what each answer is, from "about": {"Wilbur": "pig runt", "Fawkes": "phoenix | dumbledore"}.
+  // A word several answers share ("duck") offers them all to pick from. Names after "|" are
+  // who the answer belongs with: they help ("Dumbledore's phoenix") but never count alone,
+  // so a wrong answer like "Darcy" or "Snoopy" doesn't hand out Elizabeth or Woodstock.
+  const about = new Map(), links = new Map();
+  if (p.about) p.a.forEach((ent, i) => {
+    const d = p.about[ent[1]];
+    if (typeof d !== "string") return;
+    const [what, who = ""] = d.split("|");
+    [[what, about], [who, links]].forEach(([text, m]) => norm(text).split(" ").filter((t) => t.length >= 2 && !KIND.has(t)).forEach((t) => {
+      const k = unS(t);
+      if (!m.has(k)) m.set(k, new Set());
+      m.get(k).add(i);
+    }));
+  });
+  // the books answers come from, as a little answer list of their own so typos still match
+  const byWork = new Map();
+  if (p.from) p.a.forEach((ent, i) => {
+    const w = workName(p.from[ent[1]] || "");
+    if (!w) return;
+    if (!byWork.has(w)) byWork.set(w, []);
+    byWork.get(w).push(i);
+  });
+  const workList = [...byWork.keys()];
+  const workP = { q: "", a: workList.map((w) => [0, w]) };
+  // initials of longer titles: "lotr", "lwwtw", "attwn"
+  const initials = new Map();
+  p.a.forEach((ent, i) => ent.slice(1).forEach((s) => {
+    const ws = String(s).toLowerCase().replace(/['’]/g, "").split(/[^a-z0-9]+/).filter(Boolean);
+    if (ws.length < 3) return;
+    [ws, ws.filter((t) => !FILLER.has(t))].forEach((list) => {
+      const k = list.map((t) => t[0]).join("");
+      if (k.length < 3) return;
+      if (!initials.has(k)) initials.set(k, new Set());
+      initials.get(k).add(i);
+    });
+  }));
+  const tokens = new Set();
+  idx.keys.forEach(({ k }) => k.split(" ").forEach((t) => tokens.add(t)));
+  const workOf = p.a.map((ent) => (p.from && p.from[ent[1]] ? workName(p.from[ent[1]]) : null));
+  const known = new Set([...tokens, ...ctx]);
+  workList.forEach((w) => w.split(" ").forEach((x) => known.add(x)));
+  // is this a day of books, plays or stories (so a character can stand for its book)?
+  const head = p.q.replace(/^Name (?:an?|one of(?: the)?|some)\s+/, "").split(/,|\s+(?:by|with|in|from|for|of|about)\s+/)[0].trim().split(/\s+/).pop().toLowerCase();
+  const bookish = /^(books?|novels?|plays?|stor(?:y|ies)|poems?|tales?|fables?|series|rhymes?|myster(?:y|ies)|traged(?:y|ies)|comedies|comedy)$/.test(head);
+  const wm = /\bby (.+)$/.exec(p.q);
+  const writer = wm ? new Set(norm(wm[1]).split(" ")) : null;
+  M = { people: !!p.people, bookish, writer, idx, ctx, own, about, links, byWork, workList, workP, initials, tokens, workOf, known };
+  meantCache.set(p, M);
+  return M;
+}
+
+// Are these extra words only describing answer i (its book, the prompt, the kind of thing)?
+function explains(M, rest, i, by = false) {
+  if (by && rest[0] === "by" && rest.length >= 2) return true; // "X by <its author>": the author is the player's to get wrong
+  return rest.every((t) => {
+    const u = unS(t);
+    if (KIND.has(t) || M.ctx.has(u) || M.own[i].has(u)) return true;
+    if (u.length >= 6 && [...M.own[i]].some((w) => w.length >= 6 && near(u, w))) return true;
+    // another character from the same book: "Crookshanks, Hermione's cat"
+    // (not on people days, where "Ariana Dumbledore" is someone else than Albus)
+    const w = !M.people && M.workOf[i], ws = w && (works().get(u) || works().get(t));
+    return !!(ws && ws.has(w));
+  });
+}
+const none = new Set();
+const firstOf = (r) => (r.kind === "choose" ? r.list : r.kind === "none" ? [] : [r.i]);
+function offer(p, list, how) {
+  const ids = [...new Set(list)];
+  if (!ids.length) return null;
+  return by(ids.length === 1 ? { kind: "suggest", i: ids[0] } : choose(p, ids), how);
+}
+
+function meant(p, guess) {
+  const M = meantIndex(p), idx = M.idx;
+  let g = norm(guess);
+  if (!g || g.length > 80) return NONE;
+  const isNo = (k) => idx.no.has(k) || idx.no.has(k.replace(HON, ""));
+  if (isNo(g)) return NONE;
+  // 1. filler around the answer: "I think it's Hedwig", "the book Matilda", "Hedwig lol"
+  const bare = g.replace(AROUND, "").replace(AFTER, "").replace(/^(?:the |a |an )?(?:book|novel|poem|play|character|series|comic) (?:called |named |titled )?/, "").trim();
+  if (bare && bare !== g) {
+    if (isNo(bare)) return NONE;
+    const r = spell(p, bare);
+    if (r.kind !== "none") return by(r.kind === "hit" ? { kind: "suggest", i: r.i } : r, "filler");
+    g = bare;
+  }
+  // "Harry Potters owl", "Hermiones cat": a possessive s the answer list doesn't have
+  const t = g.split(" ").map((w, n, all) => (n < all.length - 1 && w.length > 3 && w.endsWith("s") && !M.known.has(w) && M.known.has(w.slice(0, -1)) ? w.slice(0, -1) : w));
+  if (t.join(" ") !== g) {
+    g = t.join(" ");
+    const r = spell(p, g);
+    if (r.kind !== "none" && r.by !== "words") return by(r.kind === "hit" ? { kind: "suggest", i: r.i } : r, "possessive");
+  }
+  // 2. the answer plus words about it: "Matilda by Roald Dahl", "Roald Dahl's Matilda",
+  // "Charlotte the spider", "Hedwig from Harry Potter". The extra words must describe that
+  // answer, so "Owl from Harry Potter" doesn't land on Owl from Winnie-the-Pooh.
+  if (t.length >= 2 && t.length <= 12) {
+    const L = looseIndex(p, idx);
+    // the full check (typos and all) for the answer with a word or two around it; for shorter
+    // pieces of a long guess only the answer's exact spellings, so a long guess stays quick
+    const quick = (v) => {
+      const w = v.replace(HON, "");
+      for (const k of [v, w]) if (idx.exact.has(k)) return { kind: "hit", i: idx.exact.get(k) };
+      const i = L.sq.get(squash(v));
+      if (i >= 0) return { kind: "hit", i };
+      const c = L.cn.get(canon(v));
+      return c >= 0 ? { kind: "suggest", i: c } : NONE;
+    };
+    // "<answer> by/from <anything that fits it>": the full check on the part before the joining word
+    for (let s = 1; s < t.length - 1; s++) {
+      if (t[s] !== "by" && t[s] !== "from") continue;
+      const core = t.slice(0, s).join(" "), rest = t.slice(s);
+      if (core.replace(/ /g, "").length < 3 || isNo(core)) continue;
+      const r = spell(p, core);
+      if (r.by === "words" && s < 2) continue;
+      const found = firstOf(r).filter((i) => explains(M, rest, i, r.kind === "hit" || r.by === "typo"));
+      if (found.length) return offer(p, found, "context");
+    }
+    for (let len = t.length - 1; len >= 1; len--) {
+      const found = [];
+      for (let s = 0; s + len <= t.length; s++) {
+        const core = t.slice(s, s + len).join(" "), rest = t.slice(0, s).concat(t.slice(s + len));
+        if (core.replace(/ /g, "").length < 3 || KIND.has(core) || isNo(core)) continue;
+        const r = len >= t.length - 2 ? spell(p, core) : quick(core);
+        // one word of a longer title is too little to go on, and a sound-alike inside a longer guess is a guess too far
+        if ((r.by === "words" && len < 2) || r.by === "sound") continue;
+        firstOf(r).filter((i) => explains(M, rest, i, s === 0 && r.kind === "hit")).forEach((i) => found.push(i));
+      }
+      if (found.length) return offer(p, found, "context");
+    }
+  }
+  // 3. what the answer is: "the pig" for Wilbur, "kangaroo" for Kanga, "god of thunder" for Thor
+  if (M.about.size) {
+    const want = t.filter((w) => !KIND.has(w) && !M.ctx.has(unS(w))).map(unS);
+    if (want.length && want.length <= 4) {
+      // every word fits the same answer (as what it is, who it's with, or its name), and at least one says what it is
+      const fits = (w, i) => (M.about.get(w) || none).has(i) || (M.links.get(w) || none).has(i) || M.own[i].has(w);
+      const said = want.some((w) => M.about.has(w)) || t.some((w) => !KIND.has(w) && M.ctx.has(unS(w))); // "Ron's rat"
+      const hits = new Set();
+      if (said) want.forEach((w) => [M.about, M.links].forEach((m) => (m.get(w) || none).forEach((i) => hits.add(i))));
+      const set = [...hits].filter((i) => want.every((w) => fits(w, i)) && (want.some((w) => (M.about.get(w) || none).has(i)) || t.some((w) => !KIND.has(w) && M.ctx.has(unS(w)))));
+      if (set.length) return offer(p, set, "about");
+    }
+  }
+  // 4. the book instead of the character: "Wild Robot" for Roz, "I, Robot" for its robots,
+  // "Harry Potter owl" for Hedwig and the other owls
+  if (M.workList.length) {
+    const W = buildIndex(M.workP);
+    for (let len = t.length; len >= 1 && len >= t.length - 2; len--) {
+      for (let s = 0; s + len <= t.length; s++) {
+        const part = t.slice(s, s + len).join(" ");
+        if (part.replace(/ /g, "").length < 4 || KIND.has(part)) continue;
+        const rest = t.slice(0, s).concat(t.slice(s + len)).filter((x) => !KIND.has(x) && !M.ctx.has(unS(x))).map(unS);
+        // the book's name exactly, or nearly when it's all that was typed
+        let w = W.exact.has(part) ? W.exact.get(part) : -1;
+        if (w < 0 && len === t.length && len >= 2 && part.length >= 8) w = fuzzy(W, [part]);
+        if (w < 0) continue;
+        const list = M.byWork.get(M.workList[w]);
+        const fits = (i, x) => M.own[i].has(x) || (M.about.get(x) || none).has(i) || (M.links.get(x) || none).has(i);
+        const best = rest.length ? list.filter((i) => rest.every((x) => fits(i, x))) : [];
+        // one plain word like "owl" can narrow nothing down and still mean the book's birds
+        if (!best.length && (rest.length > 1 || (rest.length === 1 && len < 2))) continue;
+        return offer(p, best.length ? best : list, "work");
+      }
+    }
+  }
+  // 5. a character on a books day: "Willy Wonka" for Charlie and the Chocolate Factory
+  if (!p.people && M.bookish) {
+    const titles = works().get(g) || works().get(g.replace(HON, ""));
+    if (titles) {
+      const found = [];
+      titles.forEach((w) => {
+        // on "a book by X" days the book has to be X's ("Stilgar" isn't Stephen King's The Dune)
+        works();
+        const who = CAST_AUTHORS.get(w);
+        if (M.writer && who && ![...M.writer].some((x) => x.length > 2 && who.has(x))) return;
+        const r = spell(p, w);
+        if (r.kind === "hit") found.push(r.i);
+      });
+      if (found.length) return offer(p, found, "character");
+    }
+  }
+  // 6. initials of a title: "lotr", "attwn"
+  if (t.length === 1 && g.length <= 8 && (g.length >= 4 || !/[aeiouy]/.test(g)) && g.length >= 3 && !M.tokens.has(g) && !works().has(g)) {
+    const set = M.initials.get(g);
+    if (set && set.size <= 3) return offer(p, [...set], "initials");
+  }
+  // 7. a nickname for a first name, or the full name for a nickname: "Bill Weasley", "Samwise"
+  if (p.people && t.length >= 2) {
+    const found = [];
+    t.forEach((w, n) => (NICK.get(w) || []).forEach((alt) => {
+      if (found.length) return;
+      const r = spell(p, t.slice(0, n).concat(alt, t.slice(n + 1)).join(" "));
+      if (r.kind === "hit") found.push(r.i);
+    }));
+    if (found.length) return offer(p, found, "nickname");
+  }
+  // 8. a long word, half typed: "Scheheraz", "Rumpelstilt"
+  if (t.length === 1 && g.length >= 6 && !STOP.has(g)) {
+    const found = new Set();
+    idx.keys.forEach(({ k, i }) => k.split(" ").forEach((w) => {
+      if (w.length >= g.length + 2 && w.startsWith(g) && g.length >= w.length * 0.6) found.add(i);
+    }));
+    if (found.size && found.size <= 3) return offer(p, [...found], "prefix");
   }
   return NONE;
 }

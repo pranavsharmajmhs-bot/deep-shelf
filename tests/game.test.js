@@ -364,3 +364,77 @@ test("did you mean: the guess endpoint offers the fix, and only the confirmed na
     assert.deepStrictEqual(m.prompts[i].misses, [["gandalf", 2]], "a suggestion is not a miss");
   } finally { global.Date = RealDate; stats.useStore(null); }
 });
+
+test("what the player meant: answers said another way are offered back", () => {
+  const { judge, DAYS } = require("../api/_lib/game");
+  const find = (q) => { for (const d of DAYS) for (const p of d.prompts) if (p.q === q) return p; throw new Error(q); };
+  const say = (q, guess) => {
+    const p = find(q), r = judge(p, guess);
+    if (r.kind === "hit" || r.kind === "suggest") return r.kind + " " + p.a[r.i][1];
+    if (r.kind === "choose") return "choose " + r.list.map((i) => p.a[i][1]).join(" | ");
+    return "none";
+  };
+  const cases = [
+    // the answer with words around it
+    ["Name a book by Roald Dahl", "Matilda by Roald Dahl", "suggest Matilda"],
+    ["Name a book by Roald Dahl", "Roald Dahl's The Witches", "suggest The Witches"],
+    ["Name a book by Roald Dahl", "i think its the bfg", "suggest The BFG"],
+    ["Name a children's picture book", "hungry caterpilar by eric carle", "suggest The Very Hungry Caterpillar"],
+    ["Name a Harry Potter character", "Ron from Harry Potter", "suggest Ron Weasley"],
+    ["Name a fictional cat, big or small", "Crookshanks, Hermione's cat", "suggest Crookshanks"],
+    // the book instead of the character, and the other way round
+    ["Name a fictional robot", "Hitchhiker's Guide to the Galaxy", "suggest Marvin"],
+    ["Name a fictional bird", "the owl in harry potter", "choose Hedwig | Errol | Pigwidgeon"],
+    ["Name a fictional mouse or rat from a book or comic", "Ron's rat", "suggest Scabbers"],
+    ["Name a book by Roald Dahl", "Willy Wonka", "suggest Charlie and the Chocolate Factory"],
+    ["Name a book by Roald Dahl", "Miss Trunchbull", "suggest Matilda"],
+    ["Name a book series for kids or teens", "Katniss", "suggest The Hunger Games"],
+    ["Name a book by C. S. Lewis", "Aslan", "choose The Lion, the Witch and the Wardrobe | The Chronicles of Narnia"],
+    // what the answer is
+    ["Name a character in Charlotte's Web", "the pig", "hit Wilbur"],
+    ["Name a character in Winnie-the-Pooh", "mom", "suggest Kanga"],
+    ["Name a Batman character", "Batman's butler", "suggest Alfred Pennyworth"],
+    ["Name a monster from Greek myth", "three headed dog", "suggest Cerberus"],
+    ["Name a Norse god or goddess", "god of thunder", "suggest Thor"],
+    ["Name a fictional bird", "Dumbledore's phoenix", "suggest Fawkes"],
+    // initials, nicknames, half-typed names
+    ["Name a book series for kids or teens", "LOTR", "suggest The Lord of the Rings"],
+    ["Name a book by C. S. Lewis", "lww", "suggest The Lion, the Witch and the Wardrobe"],
+    ["Name a Harry Potter character", "Nev Longbottom", "suggest Neville Longbottom"],
+    ["Name a story or character from the Arabian Nights", "Scheheraz", "suggest Scheherazade"],
+  ];
+  for (const [q, g, want] of cases) assert.strictEqual(say(q, g), want, `${q}: ${g}`);
+  // and what it must not do: a wrong answer stays wrong
+  const traps = [
+    ["Name one of the five Bennet sisters", "Darcy"],             // a link name alone hands out nothing
+    ["Name a fictional bird", "Snoopy"],
+    ["Name a book by Stephen King", "Stilgar"],                  // Dune's, not King's "The Dune"
+    ["Name a famous poet", "Ezra Jack Keats"],                    // a nickname never makes someone else
+    ["Name a book with a color in its title", "Girls Like Girls"], // one shared word of a title is too little
+    ["Name a book by Neil Gaiman", "Sam"],                         // a short word isn't initials
+    ["Name a fictional teacher", "Ariana Dumbledore"],             // a relative is someone else
+    ["Name a fictional vampire", "Mariel"],
+    ["Name a monster from Greek myth", "Midas"],
+    ["Name one of the twelve Olympian gods", "Pollux"],
+    ["Name a story or poem by Edgar Allan Poe", "Allen the Alien"],
+  ];
+  for (const [q, g] of traps) assert.strictEqual(say(q, g), "none", `${q}: ${g}`);
+  // owl from Harry Potter is Hedwig's kind of owl, not Owl from Winnie-the-Pooh
+  assert.ok(!say("Name a fictional bird", "owl from harry potter").includes("| Owl") && !say("Name a fictional bird", "owl from harry potter").endsWith(" Owl"));
+});
+
+test("about words are well formed", () => {
+  const { DAYS } = require("../api/_lib/game");
+  const bad = [];
+  DAYS.forEach((d) => d.prompts.forEach((p) => {
+    if (p.about === undefined) return;
+    const where = `${d.date} "${p.q}"`, names = new Set(p.a.map((e) => e[1]));
+    if (typeof p.about !== "object" || Array.isArray(p.about)) return bad.push(where + ": about must be an object");
+    Object.entries(p.about).forEach(([k, v]) => {
+      if (!names.has(k)) bad.push(where + `: about names "${k}", which isn't an answer`);
+      if (typeof v !== "string" || !v.trim() || v.length > 120 || /[<>\u0000-\u001f]/.test(v) || v.split("|").length > 2) bad.push(where + `: bad about for "${k}"`);
+      else if (!v.split("|")[0].trim()) bad.push(where + `: about for "${k}" needs a word for what it is before any "|"`);
+    });
+  }));
+  assert.deepStrictEqual(bad, []);
+});
