@@ -45,6 +45,11 @@
         </div>
         <div class="play-in"><button class="btn gold play" id="start" disabled><svg class="tri" viewBox="0 0 4 7" width="4" height="7" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><rect x="0" y="0" width="1" height="7"/><rect x="1" y="1" width="1" height="5"/><rect x="2" y="2" width="1" height="3"/><rect x="3" y="3" width="1" height="1"/></svg><span id="start-label">Opening the library</span></button></div>
         <p class="meta" id="intro-meta"></p>
+        <details id="receipt" hidden><summary>Save your private access code</summary>
+          <p>Keep this code to restore your purchase on another device.</p>
+          <input readonly aria-label="Private access code" id="code">
+        </details>
+        <a class="unlimited-link" id="member" href="?unlimited" hidden>∞ Play Unlimited</a>
       </div>
     </section>
 
@@ -94,6 +99,15 @@
           <p class="follow">See the answers every evening: <a href="https://www.instagram.com/playdeepshelf/" target="_blank" rel="noopener">@playdeepshelf on Instagram</a></p>
         </div>
 
+      <section class="box unlimited" id="offer" hidden>
+        <h2>∞ Deep Shelf Unlimited</h2>
+        <p>Play as many five-prompt rounds as you like. Each round shuffles past shelves. Your daily streak stays separate.</p>
+        <button class="btn gold wide" id="unlock">Unlock for $5 once</button>
+        <details><summary id="restore-label">Already paid? Restore access</summary>
+          <label>Private access code<input id="access" autocomplete="off" spellcheck="false"></label>
+          <button class="btn dark" id="restore">Restore and play</button>
+        </details>
+      </section>
       <div class="ledger">
         <section class="sec rv" id="sec-readers" aria-labelledby="h-readers" hidden>
           <h2 class="sec-h" id="h-readers">Today's readers <small id="readers-n"></small></h2>
@@ -129,6 +143,7 @@
       <div class="box">
         <h2 class="prompt">The library is closed</h2>
         <p class="rules" id="error-text">We couldn't reach today's shelf. Check your connection and try again.</p>
+        <a href="/" class="daily-link">Back to daily</a>
         <button class="btn gold wide" id="retry" type="button">Try again</button>
       </div>
     </section>

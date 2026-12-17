@@ -17,6 +17,12 @@
 
   // ---------- helpers ----------
   const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const returning = location.hash.startsWith("#purchase=cs_");
+  const unlimited = returning || new URLSearchParams(location.search).has("unlimited");
+  const purchase = returning ? location.hash.slice(10) : storeCode();
+  function storeCode() {
+    try { return localStorage.getItem("shelf-pass"); } catch { return null; }
+  }
   const today = iso(new Date());
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const store = {
@@ -41,6 +47,10 @@
   function shakeScreen() { const w = $("wrap"); w.classList.remove("wrap-shake"); void w.offsetWidth; w.classList.add("wrap-shake"); }
 
   async function api(path, opts) {
+    if (unlimited && day?.token) {
+      if (path.includes("?")) path += "&mix=" + day.token.slice(-20);
+      opts = { ...opts, headers: { "Content-Type": "application/json", "X-Round": day.token } };
+    }
     const res = await fetch(path, Object.assign({ headers: { "Content-Type": "application/json" } }, opts));
     if (!res.ok) throw new Error("http " + res.status);
     return res.json();
@@ -49,6 +59,7 @@
   // Counts for the daily numbers (POST /api/stats): a page load, a game started, a share click.
   // Fire and forget; a failure never affects the game.
   function track(e, extra) {
+    if (unlimited) return;
     try {
       fetch("/api/stats", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
         body: JSON.stringify(Object.assign({ e, date: today, pid: playerId() }, extra)) }).catch(() => {});
@@ -64,8 +75,8 @@
 
   // ---------- state ----------
   let day = null; // {date, number, prompts}
-  let state = store.get("ds-" + today, null) || { results: [], done: false };
-  const save = () => store.set("ds-" + today, state);
+  let state = !unlimited && store.get("ds-" + today, null) || { results: [], done: false };
+  const save = () => !unlimited && store.set("ds-" + today, state);
   const points = () => state.results.reduce((s, r) => s + tierOf(r).pts, 0);
   const shelves = () => Math.round(points() / 10);
 
@@ -118,18 +129,61 @@
     return n;
   }
 
+  async function showOffer() {
+    const play = () => unlimited ? location.reload() : location.assign("?unlimited");
+    if (purchase) {
+      $("unlock").textContent = unlimited ? "Play another round" : "Play Unlimited";
+      $("unlock").onclick = play;
+      $("restore-label").textContent = "Manage access code";
+      $("access").value = purchase;
+    } else {
+      const { checkout } = await api("/api/today?unlimited=1");
+      if (!checkout) return;
+      $("unlock").onclick = () => location.assign(checkout);
+    }
+    $("restore").onclick = () => {
+      const code = $("access").value.trim();
+      if (!/^cs_(test|live)_[a-zA-Z0-9]{15,200}$/.test(code)) return toast("Check your access code");
+      if (unlimited) {
+        location.hash = "purchase=" + code;
+        location.reload();
+      } else location.assign("/?unlimited#purchase=" + code);
+    };
+    $("offer").hidden = false;
+  }
+
   async function load() {
     show("s-intro");
     $("start").disabled = true; $("start-label").textContent = "Opening the library"; $("start").classList.add("loading");
     try {
-      day = await api("/api/today?date=" + today);
+      if (unlimited) {
+        day = await api("/api/today?unlimited=1", { method: "POST", body: JSON.stringify({ code: purchase }) });
+        try {
+          localStorage.setItem("shelf-pass", purchase);
+          history.replaceState(null, "", "?unlimited");
+        } catch {}
+        $("receipt").hidden = false;
+        $("receipt").open = returning;
+        $("code").value = purchase;
+        $("code").onclick = () => $("code").select();
+        $("member").href = "/";
+        $("member").textContent = "Back to daily";
+      } else {
+        day = await api("/api/today?date=" + today);
+      }
+      $("member").hidden = !purchase;
     } catch (e) {
+      if (unlimited) $("error-text").textContent = "Couldn’t verify your purchase. Retry or return to daily results to restore your code.";
       show("s-error");
       return;
     }
     const st = streakNow();
     $("intro-meta").textContent = `No. ${day.number} · ${new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}` + (st ? ` · ${st} day streak` : "");
     $("start").disabled = false; $("start-label").textContent = "Play today's shelf"; $("start").classList.remove("loading");
+    if (unlimited) {
+      $("intro-meta").textContent = "Unlimited · From the archives";
+      $("start-label").textContent = "Play Unlimited";
+    }
     $("intro-meta").classList.add("in");
     if (state.done || state.results.length >= day.prompts.length) return finish(true);
     if (state.results.length > 0) { setDepth(shelves(), false); return startPrompt(); }
@@ -312,13 +366,13 @@
   let answers = null, answersFailed = false, cdTimer = null, stats = null;
 
   function shareText() {
-    return `${NAME} No. ${day.number}\n${shelves()} shelves deep \u{1F4DA}\n${state.results.map((r) => tierOf(r).emoji).join("")}\nCan you go deeper?\n${location.origin}/?src=share`;
+    return `${NAME} ${unlimited ? "Unlimited" : "No. " + day.number}\n${shelves()} shelves deep \u{1F4DA}\n${state.results.map((r) => tierOf(r).emoji).join("")}\nCan you go deeper?\n${location.origin}/?src=share`;
   }
 
   function finish(instant) {
     clearInterval(timer);
     if (!state.done) { state.done = true; save(); }
-    const streak = bumpStreak();
+    const streak = unlimited ? 0 : bumpStreak();
     show("s-done");
     window.scrollTo(0, 0);
     setDepth(shelves(), !instant);
@@ -327,6 +381,14 @@
     renderLog();
     renderRanks();
     renderCatch();
+    showOffer().catch(() => {});
+    if (unlimited) {
+      $("h-book").parentElement.hidden = true;
+      $("passage").hidden = true;
+      revealOnScroll();
+      loadAnswers();
+      return;
+    }
     renderStats(streak);
     renderPassage();
     revealOnScroll();
@@ -347,7 +409,7 @@
   }
 
   function renderHero(instant) {
-    $("end-no").textContent = `No. ${day.number} complete`;
+    $("end-no").textContent = unlimited ? "Unlimited complete" : `No. ${day.number} complete`;
     $("end-date").textContent = new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" });
     $("end-pts").textContent = `${points()} of ${day.prompts.length * 100} points`;
     const era = Scene.era(shelves());

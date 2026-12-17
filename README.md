@@ -63,3 +63,18 @@ Vercel runs `npm test` as the build step, so a broken puzzle file can't go live:
 ## Credits
 
 Passages are quoted from the free texts at [Project Gutenberg](https://www.gutenberg.org). Fonts: Pixelify Sans and Jersey 10 (Google Fonts).
+
+## Deep Shelf Unlimited
+
+The results page offers a one-time $5 USD unlock when all four server environment variables are configured. Create a Stripe Payment Link for one $5 item with fixed quantity, instant card payment, and no discounts or added charges. Set its after-payment redirect to the following URL, replacing the example domain and keeping the literal placeholder.
+
+```
+https://example.com/?unlimited#purchase={CHECKOUT_SESSION_ID}
+```
+
+- `STRIPE_PAYMENT_URL` is the hosted https://buy.stripe.com/ link.
+- `STRIPE_PAYMENT_LINK_ID` is its plink_ identifier.
+- `STRIPE_SECRET_KEY` needs read access to Checkout Sessions, PaymentIntents and Charges in the same Stripe mode.
+- `ROUND_SECRET` is a random server-only signing key of at least 32 characters.
+
+Test in Stripe test mode first. Complete checkout, save the private code, play another round, and restore in a fresh browser from daily results. The Checkout Session ID acts as a bearer pass. Anyone with the code can use it. The browser saves it locally. A player who loses it needs the merchant to recover the session ID from Stripe. Each round rechecks payment and refund status. Switching to live mode requires matching live credentials and a live link.

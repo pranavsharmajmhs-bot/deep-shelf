@@ -394,3 +394,12 @@ body.on-done main,body.on-done .hud{max-width:620px}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition:none!important}
 }
+
+.unlimited {text-align:center;margin:18px 6px 24px}
+.unlimited h2 {font-size:30px;line-height:1}
+.unlimited p, #receipt p {font-size:19px;line-height:1.2;margin:10px auto 18px;max-width:34ch}
+.unlimited details, #receipt {margin-top:18px;font-size:19px}
+.unlimited summary, #receipt summary {cursor:pointer;text-decoration:underline}
+.unlimited input, #receipt input {display:block;width:100%;font:16px monospace;padding:10px;margin:10px auto}
+.unlimited-link, #receipt {color:var(--gold-lt);font-size:20px}
+.daily-link {display:block;margin:12px;color:var(--ink)}

@@ -3,6 +3,7 @@
 const { dayIndex, puzzleFor, send } = require("./_lib/game");
 
 module.exports = (req, res) => {
+  if (new URL(req.url, "http://x").searchParams.has("unlimited")) return require("./_lib/purchase")(req, res);
   if (req.method !== "GET") return send(res, 405, { error: "method" });
   const url = new URL(req.url, "http://x");
   const date = url.searchParams.get("date");
