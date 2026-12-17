@@ -138,7 +138,16 @@
       $("access").value = purchase;
     } else {
       const { checkout } = await api("/api/today?unlimited=1");
-      if (!checkout) return;
+      if (!checkout) {
+        $("unlock").textContent = "$5 one-time purchase";
+        $("unlock").disabled = true;
+        $("restore-label").parentElement.hidden = true;
+        const status = document.createElement("p");
+        status.textContent = "Checkout coming soon";
+        $("unlock").after(status);
+        $("offer").hidden = false;
+        return;
+      }
       $("unlock").onclick = () => location.assign(checkout);
     }
     $("restore").onclick = () => {
