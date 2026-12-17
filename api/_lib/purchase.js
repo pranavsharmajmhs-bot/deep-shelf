@@ -22,9 +22,11 @@ module.exports = async (req, res) => {
     if (!response.ok) return send(res, response.status === 404 ? 403 : 503, {});
     const session = await response.json();
     const charge = session.payment_intent?.latest_charge;
+    const tax = session.total_details?.amount_tax ?? 0;
     if (session.payment_link !== STRIPE_PAYMENT_LINK_ID || session.mode !== "payment" ||
         session.status !== "complete" || session.payment_status !== "paid" ||
-        session.currency !== "usd" || session.amount_total !== 500 ||
+        session.currency !== "usd" || session.amount_subtotal !== 500 ||
+        !Number.isSafeInteger(tax) || tax < 0 || session.amount_total !== 500 + tax ||
         !charge?.paid || charge.amount_refunded !== 0 || charge.disputed) return send(res, 403, {});
     const token = draw();
     const prompts = unpack(token).map(({ q, rule, src }) => ({ q, rule, src }));
