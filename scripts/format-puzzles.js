@@ -15,6 +15,8 @@ function format(days) {
       if (p.from && Object.keys(p.from).length)
         out += `, "from": {\n${Object.entries(p.from).map(([k, v]) => `        ${j(k)}: ${j(v)}`).join(",\n")}\n      }`;
       if (p.no && p.no.length) out += `, "no": [\n${p.no.map(row).join(",\n")}\n      ]`;
+      if (p.about && Object.keys(p.about).length)
+        out += `, "about": {\n${Object.entries(p.about).map(([k, v]) => `        ${j(k)}: ${j(v)}`).join(",\n")}\n      }`;
       return out + "}";
     }).join(",\n");
     return `  {"date": ${j(d.date)}, "prompts": [\n${prompts}\n  ]}`;
