@@ -1,0 +1,106 @@
+# The weekly Instagram Reels job (scripts/weekly-reels.js), run by GitHub instead of a Claude task so
+# it uses no Claude usage (Pranav, Dec 17, 2026). Free: the repo is public, so GitHub Actions minutes
+# cost nothing. Sundays 14:47 UTC (9:47 AM New York). It reweights formats from the Reels' numbers,
+# tops up the music pool, renders the next 7 days of Reels in HD, checks every video, runs the
+# tests, and pushes to main, which Vercel deploys; the publisher then posts them on schedule.
+name: Weekly Reels
+on:
+  schedule:
+    - cron: "47 14 * * 0"
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/weekly-reels.yml", "scripts/weekly-reels.js"]
+permissions:
+  contents: write
+concurrency:
+  group: weekly-reels
+  cancel-in-progress: false
+jobs:
+  reels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      # a push from a test branch renders a few samples into a scratch folder and never commits
+      TEST_RUN: ${{ github.event_name == 'push' && '1' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && github.ref || 'main' }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Plan
+        id: plan
+        run: |
+          if [ -n "$TEST_RUN" ]; then echo "start=$(date -u -d '+1 day' +%F)" >> "$GITHUB_OUTPUT"; else node scripts/weekly-reels.js plan; fi
+      - name: Nothing to do
+        if: steps.plan.outputs.skip != ''
+        run: echo "::notice::${{ steps.plan.outputs.skip }}"
+      - name: Install renderer (Playwright, Chromium, ffmpeg, Kokoro TTS)
+        if: steps.plan.outputs.start != ''
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps chromium
+          pip install --quiet kokoro-onnx soundfile
+      - name: Cache Kokoro voice model
+        if: steps.plan.outputs.start != ''
+        uses: actions/cache@v4
+        with:
+          path: /tmp/kokoro
+          key: kokoro-model-files-v1.0
+      - name: Reweight formats and top up music
+        if: steps.plan.outputs.start != ''
+        run: node scripts/weekly-reels.js prepare ${{ steps.plan.outputs.start }}
+      - name: Render samples (test run, not queued)
+        if: steps.plan.outputs.start != '' && env.TEST_RUN != ''
+        run: |
+          node social/render-posts.js /tmp/ig-test week ${{ steps.plan.outputs.start }} --dry
+          node social/render-posts.js /tmp/ig-test sample huss 2026-12-20 --look=1
+          node social/render-posts.js /tmp/ig-test sample build 2026-12-20 --look=2
+          node social/render-posts.js /tmp/ig-test sample chat 2026-12-20 --look=3
+          for f in /tmp/ig-test/*.mp4; do echo "$(ffprobe -v error -show_entries stream=width,height:format=duration -of csv=p=0 "$f" | tr '\n' ' ') $(du -k "$f" | cut -f1) KB $(basename "$f")"; done | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "::notice::test render ok: $(ls /tmp/ig-test/*.mp4 | wc -l) videos, $(ls /tmp/ig-test/*.mp4 | xargs -n1 basename | tr '\n' ' ')"
+      - name: Publish test frames to a scratch branch (test run only)
+        if: steps.plan.outputs.start != '' && env.TEST_RUN != ''
+        run: |
+          mkdir -p /tmp/out/test-output
+          for f in /tmp/ig-test/*.mp4; do b=$(basename "$f" .mp4); for t in 2 7 12; do ffmpeg -v error -ss $t -i "$f" -frames:v 1 -vf scale=360:-1 "/tmp/out/test-output/$b-$t.jpg" || true; done; done
+          git diff --stat > /tmp/out/test-output/prepare-diff.txt; git diff social/formats.json social/music.json | head -300 >> /tmp/out/test-output/prepare-diff.txt
+          cp "$GITHUB_STEP_SUMMARY" /tmp/out/test-output/summary.md 2>/dev/null || true
+          cd /tmp/out && git init -q && git checkout -q -b reels-test-output && git add -A
+          git -c user.name="Pranav Sharma" -c user.email="pranavsharmajmhs-bot@users.noreply.github.com" commit -qm "weekly reels test output"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" reels-test-output:claude/reels-test-output
+      - name: Render the week
+        if: steps.plan.outputs.start != '' && env.TEST_RUN == ''
+        run: node social/render-posts.js /tmp/ig-week week ${{ steps.plan.outputs.start }} --queue
+      - name: Check videos and swap tracks
+        if: steps.plan.outputs.start != '' && env.TEST_RUN == ''
+        run: node scripts/weekly-reels.js finish /tmp/ig-week
+      - name: Tests
+        if: steps.plan.outputs.start != ''
+        run: npm test
+      - name: Commit and push to main
+        if: steps.plan.outputs.start != '' && env.TEST_RUN == ''
+        run: |
+          git config user.name "Pranav Sharma"
+          git config user.email "pranavsharmajmhs-bot@users.noreply.github.com"
+          git add -A api/_lib/ig-queue.json public/ig social/music.json social/formats.json social/insights-log.json
+          git commit -m "Instagram Reels from ${{ steps.plan.outputs.start }} (weekly script)" || { echo "nothing to commit"; exit 0; }
+          for i in 1 2 3 4; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep $((i * 15))
+          done
+          exit 1
+      - name: Keep the rendered files
+        if: always() && steps.plan.outputs.start != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: reels-${{ steps.plan.outputs.start }}
+          path: |
+            /tmp/ig-week/captions.md
+            /tmp/ig-week/*-cover.jpg
+            /tmp/ig-test
+          retention-days: 14
+          if-no-files-found: ignore

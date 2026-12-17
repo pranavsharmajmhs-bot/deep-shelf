@@ -98,3 +98,15 @@ Add `--queue` to also schedule the posts: each video and cover goes to `public/i
 | Starter posts | first run after merging | never |
 
 Settings (Vercel, Production): `IG_ACCESS_TOKEN` and `CRON_SECRET` (Vercel sends it with each cron call). The token is a system-user token that never expires, made in the Meta app "Deep Shelf Poster" (business portfolio "Deep Shelf"): Use cases > Instagram API > Customize > API setup with Unified login > 2. Generate access tokens > Generate token next to playdeepshelf. To swap it, paste the new one into `IG_ACCESS_TOKEN` and redeploy. `GET /api/ig-status` shows what's waiting, posted, missed or failed, and which track each Reel has.
+
+## The weekly job (no AI)
+
+Pranav (Dec 17, 2026): every recurring job should run as a script that uses no Claude usage. So the weekly Reels batch runs on GitHub Actions (`.github/workflows/weekly-reels.yml`, Sundays 14:47 UTC, free because the repo is public) through `scripts/weekly-reels.js`:
+
+- `plan`: the batch starts the day after the last queued Reel; with 8+ days queued it does nothing.
+- `prepare`: saves every Reel's latest numbers to `insights-log.json` (the queue forgets posts a few days after they go up), reweights `formats.json` by a fixed rule (1.6x the average views or better: +0.5, max 3; half or worse over 3+ posts: -0.3, min 0.3; a fifth or worse over 6+ posts: retired), adds trending songs only when Instagram marks them not explicit or they are by an artist already in the pool (a script can't hear lyrics, and the popular list is full of explicit rap), and tops the pool up with Sound Collection tracks so at least 60 stay unused.
+- `render-posts.js week <start> --queue` renders the 7 days in HD, as before.
+- `finish`: checks every queued future Reel (file there, 1080x1920, 5-90 s, has sound, under 14 MB, cover, caption) and leaves broken ones out, then gives queued Reels a free trending track where one is available.
+- `npm test`, then a commit straight to main, which Vercel deploys.
+
+What the script doesn't do that the old Claude task did: invent a new format each week, judge new songs by ear, and look at the frames. New formats now come from a Claude thread when Pranav asks. A push to a `claude/` branch that changes the workflow or the script runs a test instead: three sample Reels, frames pushed to the `claude/reels-test-output` branch, nothing queued.
