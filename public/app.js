@@ -129,7 +129,7 @@
     return n;
   }
 
-  async function showOffer() {
+  function showOffer() {
     const play = () => unlimited ? location.reload() : location.assign("?unlimited");
     if (purchase) {
       $("unlock").textContent = unlimited ? "Play another round" : "Play Unlimited";
@@ -137,18 +137,33 @@
       $("restore-label").textContent = "Manage access code";
       $("access").value = purchase;
     } else {
-      const { checkout } = await api("/api/today?unlimited=1");
-      if (!checkout) {
-        $("unlock").textContent = "$5 one-time purchase";
-        $("unlock").disabled = true;
-        $("restore-label").parentElement.hidden = true;
-        const status = document.createElement("p");
-        status.textContent = "Checkout coming soon";
-        $("unlock").after(status);
-        $("offer").hidden = false;
-        return;
-      }
-      $("unlock").onclick = () => location.assign(checkout);
+      const button = $("unlock");
+      button.textContent = "View Unlimited · $5";
+      button.setAttribute("aria-haspopup", "dialog");
+      const dialog = document.createElement("dialog");
+      dialog.className = "unlimited";
+      dialog.setAttribute("aria-labelledby", "checkout-title");
+      dialog.innerHTML = `
+        <form method="dialog" class="box">
+          <div aria-hidden="true" class="books">${icon(4)}</div>
+          <h2 id="checkout-title">Deep Shelf Unlimited</h2>
+          <p>Five prompts per round, shuffled from past shelves. Play again whenever you like.</p>
+          <hr>
+          <p><strong>$5.00 USD</strong> · One-time purchase</p>
+          <p>Checkout coming soon. The daily shelf is free.</p>
+          <button class="btn gold wide" autofocus>Back to results</button>
+        </form>`;
+      Object.assign(dialog.style, {
+        position: "fixed", margin: "auto", width: "min(92vw, 390px)",
+        padding: "8px", background: "var(--ink)", border: "4px solid var(--gold)"
+      });
+      document.body.append(dialog);
+      button.onclick = () => dialog.showModal();
+      const restore = $("restore-label").parentElement;
+      restore.hidden = true;
+      api("/api/today?unlimited=1").then(({ checkout }) => {
+        restore.hidden = !checkout;
+      }).catch(() => {});
     }
     $("restore").onclick = () => {
       const code = $("access").value.trim();
@@ -390,7 +405,7 @@
     renderLog();
     renderRanks();
     renderCatch();
-    showOffer().catch(() => {});
+    showOffer();
     if (unlimited) {
       $("h-book").parentElement.hidden = true;
       $("passage").hidden = true;
