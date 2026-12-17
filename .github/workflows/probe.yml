@@ -1,9 +1,0 @@
-name: probe
-on:
-  push:
-    branches: [claude/project-thread-lesmad]
-jobs:
-  probe:
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo ok; node --version; ffmpeg -version | head -1 || true
