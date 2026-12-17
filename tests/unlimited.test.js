@@ -12,12 +12,12 @@ test("Unlimited verifies the purchase and binds answers to a five-prompt round",
   });
   const charge = { paid: true, amount_refunded: 0 };
   const session = { payment_link: "plink_test", mode: "payment", status: "complete",
-    payment_status: "paid", currency: "usd", amount_total: 500, payment_intent: { latest_charge: charge } };
+    payment_status: "paid", currency: "usd", amount_subtotal: 500, amount_total: 500, payment_intent: { latest_charge: charge } };
   t.mock.method(global, "fetch", async () => Response.json(session));
   const req = { method: "POST", headers: {}, url: "/api/today?unlimited=1",
     body: { code: "cs_test_12345678901234567890" } };
   const res = { setHeader() {}, end(data) { this.data = JSON.parse(data); } };
-  for (const change of [{ amount_total: 499 }, { payment_link: "other" }, { payment_status: "unpaid" }]) {
+  for (const change of [{ amount_total: 499 }, { amount_total: 530 }, { amount_subtotal: 499 }, { payment_link: "other" }, { payment_status: "unpaid" }]) {
     const original = { ...session };
     Object.assign(session, change);
     await today(req, res);
@@ -28,6 +28,10 @@ test("Unlimited verifies the purchase and binds answers to a five-prompt round",
   await today(req, res);
   assert.equal(res.statusCode, 403);
   charge.amount_refunded = 0;
+  await today(req, res);
+  assert.equal(res.statusCode, 200);
+  session.total_details = { amount_tax: 30 };
+  session.amount_total = 530;
   await today(req, res);
   assert.equal(res.statusCode, 200);
   const { token, prompts } = res.data;
