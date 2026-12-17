@@ -18549,7 +18549,7 @@
         ["Wilkinson", "a spy made up for the 1971 film"]
       ]},
       {"q": "Name a fictional robot", "src": "Books and comics", "rule": "Any robot, android or thinking machine from a book or comic. Ones only in films or TV don't count.", "a": [
-        [0, "Roz", "rozzum unit 7134"],
+        [0, "Roz", "rozzum unit 7134", "wild robot"],
         [0, "Optimus Prime"],
         [0, "Astro Boy", "atom", "tetsuwan atomu"],
         [1, "HAL 9000", "hal"],
@@ -18624,7 +18624,14 @@
         [4, "Brittle"],
         [4, "Zot"],
         [4, "Clink"],
-        [4, "Adam"]
+        [4, "Adam"],
+        [1, "R2-D2", "r2d2", "artoo", "artoo-detoo"],
+        [1, "C-3PO", "c3po", "threepio", "see-threepio"],
+        [2, "BB-8", "bb8"],
+        [3, "K-2SO", "k2so", "kay-tu"],
+        [3, "IG-88", "ig88"],
+        [4, "0-0-0", "triple-zero"],
+        [4, "BT-1", "beetee"]
       ], "from": {
         "Roz": "The Wild Robot",
         "Optimus Prime": "Transformers comics",
@@ -18701,7 +18708,14 @@
         "Brittle": "Sea of Rust",
         "Zot": "Robot Zot!",
         "Clink": "Clink",
-        "Adam": "Machines Like Me"
+        "Adam": "Machines Like Me",
+        "R2-D2": "Star Wars novels and comics",
+        "C-3PO": "Star Wars novels and comics",
+        "BB-8": "Star Wars: The Force Awakens novel",
+        "K-2SO": "Rogue One novel",
+        "IG-88": "Tales of the Bounty Hunters",
+        "0-0-0": "Star Wars: Darth Vader (Marvel comic)",
+        "BT-1": "Star Wars: Darth Vader (Marvel comic)"
       }, "no": [
         ["The Tin Man", "a man made of tin in Oz, not a robot", "tin woodman"],
         ["WALL-E", "from a film, not a book", "walle"],
@@ -23237,7 +23251,13 @@
         [4, "Asanbosam"],
         [4, "Abhartach"],
         [4, "Vetala"],
-        [4, "Penanggalan"]
+        [4, "Penanggalan"],
+        [2, "Alucard"],
+        [3, "Seras Victoria", "seras"],
+        [2, "Marceline", "marceline the vampire queen"],
+        [3, "Barnabas Collins"],
+        [3, "Selene"],
+        [3, "Count Duckula", "duckula"]
       ], "from": {
         "Count Dracula": "Dracula, Bram Stoker",
         "Edward Cullen": "Twilight",
@@ -23313,7 +23333,13 @@
         "Asanbosam": "Akan folklore",
         "Abhartach": "Irish legend",
         "Vetala": "Indian folklore",
-        "Penanggalan": "Malay folklore"
+        "Penanggalan": "Malay folklore",
+        "Alucard": "Hellsing (manga)",
+        "Seras Victoria": "Hellsing (manga)",
+        "Marceline": "Adventure Time comics",
+        "Barnabas Collins": "Dark Shadows novels",
+        "Selene": "Underworld novels",
+        "Count Duckula": "Count Duckula comics"
       }, "no": [
         ["Count Orlok", "from the film Nosferatu, not a book"],
         ["Count von Count", "a Sesame Street puppet, not a book vampire"]
