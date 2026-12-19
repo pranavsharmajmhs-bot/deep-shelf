@@ -101,7 +101,7 @@ async function shoot(page, data, file, type = "png") {
 // the settings skit.html can play in, for each slot (see sceneFor in main)
 const SKIT_SCENES = { today: ["kitchen", "class", "bedroom"], reveal: ["class", "bedroom", "lockers", "office"] };
 const PAGES = { loot: "loot.html", tierlist: "tierlist.html", bold: "bold.html", boss: "boss.html", rarer: "rarer.html", chat: "chat.html", skit: "skit.html", appraisal: "appraisal.html",
-  build: "build.html", planets: "planets.html", platform: "platform.html", huss: "huss.html", town: "town.html", speedrun: "speedrun.html" };
+  build: "build.html", planets: "planets.html", platform: "platform.html", huss: "huss.html", town: "town.html", speedrun: "speedrun.html", shift: "shift.html" };
 const GL_PAGES = new Set(["build", "platform", "huss", "town"]); // three.js pages (see glBrowser in main)
 
 // A Reel (social/reel.html, or one of the edit-style pages above): every frame
@@ -253,6 +253,19 @@ const FORMATS = {
         `${lowerFirst(p.q)}. every train is the ${bare(c)} train. be a different train 👇`,
         `${lowerFirst(p.q)}. he's been waiting all day for an answer that isn't ${c} 👇`,
       ], look), ...soft(look + 10), ``, "#deepshelf #booktok #bookstagram #lowpoly"] };
+  } },
+  // Dec 19: a character bit (social/shift.html). POV: you're today's most obvious answer and the
+  // prompt just dropped. A tired pixel book clocks in behind a counter, everyone says him, a "said
+  // today" counter runs into the thousands, the mugs pile up, "please." Only the obvious answer shows.
+  shift: { slot: "today", moods: ["funny", "trending"], ok: () => true, make: (p, iso, look) => {
+    const common = allOf(p, 0).slice(0, 3), c = common[0];
+    return { title: "pov: you're the obvious answer (character bit)",
+      data: { kind: "shift", seed: numberOf(iso) + 150, look, q: p.q, common },
+      caption: [pickL([
+        `pov: you're ${c} and the prompt just dropped 😮‍💨\n\n${lowerFirst(p.q)}. give him a day off 👇`,
+        `${c} clocking in for another shift. ${lowerFirst(p.q)} 👇 say anything else`,
+        `${lowerFirst(p.q)}. ${c} has been said 9,000 times today and it's not even noon 👇`,
+      ], look), ...soft(look + 11), ``, "#deepshelf #booktok #bookstagram #pov"] };
   } },
   // noon and evening: one of yesterday's prompts, now that its day is over
   // Pranav (Dec 8): "use trending audios and script for the skits", starting with the "in this town,

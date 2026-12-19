@@ -1,7 +1,7 @@
 {
   "_about": "How often each Reel format gets picked. render-posts.js lets the formats used in the last few picks sit out, then draws among the rest, weighted by these numbers and by how long each has waited; a weight above 1 brings a format back more often, below 1 less, and 0 retires it. The weekly task sets these from /api/ig/insights (views, reach, shares, saves per format; likes and comments while the token lacks the insights permission) and notes why in history.",
   "weights": {
-    "countdown": 1.5,
+    "countdown": 1.2,
     "bold-today": 1.2,
     "ladder": 0.5,
     "loot": 1.5,
@@ -10,7 +10,7 @@
     "chat": 1.7,
     "boss": 1.2,
     "rarer": 0.6,
-    "skit-today": 2,
+    "skit-today": 2.5,
     "skit": 2.5,
     "appraisal": 1.2,
     "build": 1.2,
@@ -18,7 +18,8 @@
     "platform": 1.2,
     "huss": 1.5,
     "town": 2,
-    "speedrun": 1.2
+    "speedrun": 1.2,
+    "shift": 1.2
   },
   "history": [
     "2026-12-03: all formats start at 1. countdown and ladder ran Dec 3-4; loot's first post is Dec 4.",
@@ -29,6 +30,7 @@
     "2026-12-08: Pranav: \"use trending audios and script for the skits\", starting with the \"in this town, everybody goes out partying... except me... huss huss huss\" trend. Added huss (reveal) at 1.5: a PS1 low-poly night street, the party next door, a blocky kid on his porch \"playing Deep Shelf\", each huss a rarer answer, voiced with Kokoro TTS (social/tts.py), with Instagram's own \"Huss Huss Huss\" track low under it. The first one went straight to the front of the queue (Dec 8, held that day's noon bold). Skits are the best performers so far (about 4x the likes of countdown and ladder).",
     "2026-12-09: Pranav asked for Reels made with the \"In This Town\" story series of the Vhoo Roblox 3D Video skill (separate from the Huss series). Added town (reveal) at 2: a Roblox-look story where every rare answer launches a house into the sky and the narrator, who said the obvious answer, stays on the ground; voiced with Kokoro TTS. Compare with huss and the other skits before reweighting.",
     "2026-12-08: Pranav asked for more of what works. By likes (views still need the insights permission): skit 46, loot 36 and 11, bold-today 31, against ladder 7 and 8 and rarer 6. Raised skit to 2.5, skit-today to 2, loot and bold-today to 1.5; lowered ladder to 0.5 and rarer to 0.6. Small sample, so check again once each has a few more posts.",
-    "2026-12-14: views are in now (the token has the insights permission). Over reels 2+ days old (pre-Dec 6 counted half): the animation-skill group (platform 243/151 views, planets 63, build 162) averaged 154 views and 0.48 (shares+saves+comments)/100 views over 4 posts, against 1058 and 0.72 for all the other formats over 21, so it clearly does worse: build, planets and platform back to 1.2. chat is the clear winner (223 and 5557 views; the Dec 9 one had 80 likes, 24 comments, 9 shares, 10 saves): 1.2 to 1.7. countdown has the best engagement (986 avg views, 1.25 per 100): 1 to 1.5. bold-today slipped (1488 then 207, 0.26 per 100): 1.5 to 1.2. Others stay (single posts or close numbers). Added speedrun (reveal) at 1.2: a speedrunner split timer where each of yesterday answers is a split, the Paperback +0:41 behind; a gold First Edition split sets a world record, or the run dies on a ??? split and asks for the skip. Not an animation-skill style, since that group is losing."
+    "2026-12-14: views are in now (the token has the insights permission). Over reels 2+ days old (pre-Dec 6 counted half): the animation-skill group (platform 243/151 views, planets 63, build 162) averaged 154 views and 0.48 (shares+saves+comments)/100 views over 4 posts, against 1058 and 0.72 for all the other formats over 21, so it clearly does worse: build, planets and platform back to 1.2. chat is the clear winner (223 and 5557 views; the Dec 9 one had 80 likes, 24 comments, 9 shares, 10 saves): 1.2 to 1.7. countdown has the best engagement (986 avg views, 1.25 per 100): 1 to 1.5. bold-today slipped (1488 then 207, 0.26 per 100): 1.5 to 1.2. Others stay (single posts or close numbers). Added speedrun (reveal) at 1.2: a speedrunner split timer where each of yesterday answers is a split, the Paperback +0:41 behind; a gold First Edition split sets a world record, or the run dies on a ??? split and asks for the skip. Not an animation-skill style, since that group is losing.",
+    "2026-12-19 (manager run): the morning slot is lopsided. skit-today's Dec 17 Reel was the week's best (1354 views, 23 likes, 12.0 s average watch, the longest of any Reel) while every other morning format sat near the 150-view floor: bold-today 207/160/136, countdown 146, platform 151/159/192, chat 192 so far. skit-today 2 to 2.5. countdown 1.5 to 1.2: its 1.5 came from one Dec 4 post's engagement, and its latest had 146 views and 1 like. Added shift (morning) at 1.2: a character bit, \"pov: you're [today's obvious answer]\", a tired pixel book clocks in behind a counter while mom, the group chat and your teacher all say him, a \"said today\" counter runs into the thousands, mugs pile up, \"please.\" A second entertainment-first morning option next to skit-today."
   ]
 }
