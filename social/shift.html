@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
+<style>
+  /* "Shift": a morning character bit (1080 x 1920). POV: you're today's most obvious answer and
+     the prompt just dropped. A tired pixel book clocks in behind a counter; everyone (mom, the
+     group chat, your teacher) says him, a "said today" counter runs into the thousands, he gets
+     visibly more exhausted (eyelids, bags, slump, a pile of empty mugs), and ends on "please."
+     Then: say literally anything else. Only the obvious answer is ever shown (it's today's prompt).
+     Drop at 6.0 s on a 100 BPM grid. Words sit between y 240 and 1520. */
+  :root{--ink:#120e1f;--gold:#f2c14e;--white:#fbf6e9;--paper:#f3e7c9}
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{width:1080px;height:1920px;overflow:hidden;background:var(--ink);color:var(--white);font:400 48px/1.2 "Jersey 10",monospace;-webkit-font-smoothing:none;font-variant-ligatures:none;position:relative}
+  canvas{position:absolute;left:0;top:0;width:1080px;height:1920px;image-rendering:pixelated}
+  #flash{position:absolute;inset:0;background:#fff6dc;opacity:0;z-index:5}
+  #head{position:absolute;left:60px;right:60px;top:250px;opacity:0;z-index:2}
+  #pov{font-size:54px;color:var(--paper);text-shadow:4px 4px 0 var(--ink)}
+  #who{display:inline-block;font-family:"Pixelify Sans",monospace;font-weight:700;line-height:1;padding:8px 22px 14px;color:var(--ink);margin-top:8px;box-shadow:0 0 0 6px var(--ink),10px 12px 0 rgba(0,0,0,.5);max-width:960px}
+  #q{font-size:50px;line-height:1.05;margin-top:22px;color:var(--white);text-shadow:4px 4px 0 var(--ink)}
+  #count{position:absolute;left:60px;right:60px;top:1330px;text-align:center;opacity:0;z-index:2}
+  #count .lab{font-size:52px;color:var(--paper);text-shadow:4px 4px 0 var(--ink)}
+  #count .num{font-family:"Pixelify Sans",monospace;font-weight:700;font-size:130px;line-height:1;text-shadow:8px 8px 0 var(--ink),16px 16px 0 rgba(0,0,0,.5)}
+  .bub{position:absolute;top:560px;max-width:470px;opacity:0;z-index:3}
+  .bub .who{font-size:40px;color:var(--paper);text-shadow:3px 3px 0 var(--ink);margin:0 0 6px 8px}
+  .bub .say{display:inline-block;background:var(--white);color:var(--ink);font-family:"Pixelify Sans",monospace;font-weight:700;line-height:1.05;padding:16px 26px 20px;box-shadow:0 0 0 6px var(--ink),10px 12px 0 rgba(0,0,0,.45)}
+  .bub.l{left:50px;transform-origin:0 100%}
+  .bub.r{right:50px;text-align:right;transform-origin:100% 100%}
+  #me{position:absolute;left:0;right:0;top:600px;text-align:center;opacity:0;z-index:3}
+  #me .say{display:inline-block;background:var(--gold);color:var(--ink);font-family:"Pixelify Sans",monospace;font-weight:700;font-size:96px;line-height:1;padding:18px 40px 26px;box-shadow:0 0 0 8px var(--ink),12px 14px 0 rgba(0,0,0,.5)}
+  .t{position:absolute;left:40px;right:40px;text-align:center;font-family:"Pixelify Sans",monospace;font-weight:700;line-height:1.0;opacity:0;z-index:4;
+    text-shadow:8px 8px 0 var(--ink),16px 16px 0 rgba(0,0,0,.5)}
+  .lo{font-family:"Jersey 10",monospace;font-weight:400}
+  #dim{position:absolute;inset:0;background:#000;opacity:0;z-index:3}
+</style>
+</head>
+<body>
+<canvas id="bg" width="216" height="384"></canvas>
+<div id="head"><div id="pov"></div><div id="who"></div><div id="q"></div></div>
+<div id="bubs"></div>
+<div id="me"><span class="say" id="meSay"></span></div>
+<div id="count"><div class="lab" id="lab"></div><div class="num" id="num">0</div></div>
+<div id="dim"></div>
+<div id="flash"></div>
+<div id="stage"></div>
+<script src="kit.js"></script>
+<script>
+// Data arrives as JSON in the URL hash:
+//   { kind: "shift", q, common: [obvious answers to today's prompt], look, seed }
+const D = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+const { clamp, outBack, outCubic, esc, slam, pick } = Kit;
+const $ = (id) => document.getElementById(id);
+const h3 = Kit.makeHash(D.seed);
+const LOOK = D.look ?? D.seed ?? 0, OUTRO = Kit.outro(LOOK);
+const C = (D.common && D.common[0]) || "the obvious one";
+
+// ---------- the beat ----------
+const DROP = 10, BUBS = [10, 12, 14, 16, 18, 20], PLEASE = 22, BIG = 25, END = 29, LAST = OUTRO === "card" ? 35 : 31;
+const g = Kit.grid(DROP, LAST, [PLEASE, BIG]);
+const at = g.at, DURATION = at(LAST) + (OUTRO === "card" ? 1.0 : 0.6);
+
+// ---------- this Reel's look ----------
+const PAL = pick(Kit.PALETTES, LOOK, 2);
+const COVER = pick(["#c8553d", "#3d7fc8", "#4fa36b", "#9a5cc8", "#d99a2b"], LOOK, 1);
+const DRINK = pick(["mug", "can", "cup"], LOOK, 2);
+const POV = pick(["pov:", "pov: it's 6 am and", "pov: the prompt just dropped and"], LOOK);
+const CLOCKIN = pick(["clocking in.", "6:00 am. shift starts.", "prompt's live. here we go."], LOOK, 1);
+const ME = pick(["please.", "i'm so tired.", "i have a family.", "day off. please."], LOOK, 3);
+const PUNCH = pick(["say literally anything else.", "give him a day off.", "he's begging you.", "be the one who doesn't."], LOOK, 1);
+const SUB = pick(["rarest one you know, below.", "today's shelf is open.", "find a rarer one.", "one answer. not him."], LOOK, 2);
+const LABEL = pick(["said today:", "times typed today:", "guesses so far:"], LOOK, 1);
+const SPEAKERS = pick([
+  ["mom", "the group chat", "your teacher", "some guy", "literally everyone", "the group chat again"],
+  ["@mia", "@jake_reads", "your english teacher", "the kid in the back", "your dad", "chat"],
+  ["guy #1", "guy #2", "guy #3", "guy #4", "guy #847", "guy #2,113"],
+], LOOK);
+const LINES = [`${C}.`, `easy. ${C}.`, `${C} obviously`, `um... ${C}?`, `${C}!!!`, `${C} 100%`, `is it ${C}`, `${C}. next.`];
+const lineAt = (k) => LINES[(((LOOK | 0) * 3 + k * 5) % LINES.length + LINES.length) % LINES.length];
+const TOTAL = 6000 + Math.floor(h3(1, 2, 3) * 6000); // where the counter ends up
+document.body.style.background = PAL.ink;
+$("who").style.background = PAL.hi;
+
+// ---------- the words ----------
+const q = D.q.replace(/\.$/, "").toLowerCase();
+$("pov").textContent = POV;
+$("who").textContent = `you're ${C}.`;
+$("who").style.fontSize = (C.length < 14 ? 92 : C.length < 22 ? 74 : C.length < 32 ? 58 : 46) + "px";
+$("q").textContent = `today's prompt: ${q}`;
+$("lab").textContent = LABEL;
+$("meSay").textContent = ME;
+$("bubs").innerHTML = BUBS.map((b, k) => {
+  const line = lineAt(k), sz = line.length < 14 ? 72 : line.length < 22 ? 60 : line.length < 30 ? 50 : 42;
+  return `<div class="bub ${k % 2 ? "r" : "l"}" id="b${k}" style="top:${k % 2 ? 610 : 540}px"><div class="who">${esc(SPEAKERS[k])}</div><span class="say" style="font-size:${sz}px">${esc(line)}</span></div>`;
+}).join("");
+const big = (s) => (s.length > 22 ? 100 : s.length > 14 ? 124 : 150);
+$("stage").innerHTML = `
+  <div class="t" id="i0" style="top:720px;font-size:150px">${esc(POV)}</div>
+  <div class="t" id="i1" style="top:700px;font-size:${(`you're ${C}.`).length > 22 ? 96 : 130}px;color:var(--gold)">${esc(`you're ${C}.`)}</div>
+  <div class="t lo" id="i2" style="top:560px;font-size:84px;color:var(--paper)"><span style="background:${PAL.ink};padding:6px 26px 12px;box-shadow:0 0 0 6px ${PAL.field}">${esc(CLOCKIN)}</span></div>
+  <div class="t" id="punch" style="top:720px;font-size:${big(PUNCH)}px;color:var(--white)">${esc(PUNCH)}</div>
+  <div class="t lo" id="sub" style="top:${PUNCH.length > 22 ? 1000 : 960}px;font-size:76px;color:var(--paper)"><span style="background:${PAL.ink};padding:6px 26px 12px;box-shadow:0 0 0 6px ${PAL.field}">${esc(SUB)}</span></div>
+  ${OUTRO === "card" ? `<div class="t" id="end" style="top:620px">${Kit.card("a new prompt every day")}</div>` : `<div id="hdl" style="opacity:0">${Kit.handle()}</div>`}`;
+
+// ---------- the scene, drawn per frame on a 216 x 384 pixel canvas (x5) ----------
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const rgb = (c) => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
+const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+const ctx = $("bg").getContext("2d");
+const INK = hex(PAL.ink), FIELD = hex(PAL.field), HI = hex(PAL.hi), COV = hex(COVER), PAPER = hex("#f3e7c9"), WOOD = hex("#6b4226");
+const R = (x, y, w, h, c) => { ctx.fillStyle = typeof c === "string" ? c : rgb(c); ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+
+function drawScene(t, tired, mugs, shake) {
+  // wall with vertical stripes, floor
+  R(0, 0, 216, 384, mix(INK, FIELD, 0.55));
+  for (let x = 0; x < 216; x += 18) R(x, 0, 9, 252, mix(INK, FIELD, 0.7));
+  R(0, 252, 216, 132, INK);
+  // a wall clock: the minute hand spins faster as the day goes
+  const cx = 34, cy = 168;
+  for (let a = 0; a < 64; a++) { const r = 14, an = a / 64 * Math.PI * 2; R(cx + Math.cos(an) * r - 1, cy + Math.sin(an) * r - 1, 2, 2, INK); }
+  for (let y = -12; y <= 12; y++) for (let x = -12; x <= 12; x++) if (x * x + y * y < 144) R(cx + x, cy + y, 1, 1, PAPER);
+  const spins = t < at(DROP) ? 0 : Math.pow(Math.max(0, t - at(DROP)), 1.6) * 1.1;
+  const mA = -Math.PI / 2 + spins * Math.PI * 2, hA = -Math.PI / 2 + Math.PI + spins * Math.PI / 6; // 6 o'clock start
+  for (let i = 0; i < 11; i++) R(cx + Math.cos(mA) * i, cy + Math.sin(mA) * i, 1, 1, INK);
+  for (let i = 0; i < 7; i++) R(cx + Math.cos(hA) * i - 0.5, cy + Math.sin(hA) * i - 0.5, 2, 2, INK);
+  // the book: slumps lower and tilts as he gets tired
+  const sl = tired * 10, sx = 78 + shake, sy = 150 + sl, w = 60, h = 92;
+  R(sx + 4, sy + 4, w, h, mix(INK, [0, 0, 0], 0.4)); // shadow
+  R(sx, sy, w, h, COV);
+  R(sx, sy, 8, h, mix(COV, INK, 0.35)); // spine
+  R(sx + 14, sy + 10, w - 22, 12, PAPER); // title strip
+  R(sx + 18, sy + 14, w - 30, 4, mix(PAPER, INK, 0.5));
+  // eyes: lids close as tired goes up; bags show past half
+  const ey = sy + 38, eh = 12, lid = Math.round(eh * (0.15 + tired * 0.6));
+  [sx + 20, sx + 40].forEach((ex) => {
+    R(ex - 1, ey - 1, 12, eh + 2, INK);
+    R(ex, ey, 10, eh, PAPER);
+    R(ex + 3 + (tired > 0.7 ? 0 : 2), ey + 4 + Math.round(tired * 3), 4, 5, INK); // pupil, drifts down
+    R(ex, ey, 10, lid, mix(COV, INK, 0.2));
+    if (tired > 0.45) R(ex, ey + eh + 1, 10, 2, mix(COV, INK, 0.55));
+    if (tired > 0.75) R(ex + 1, ey + eh + 3, 8, 1, mix(COV, INK, 0.55));
+  });
+  // mouth: a smile at clock-in, flat, then a wobbly frown
+  const my = sy + 64;
+  if (tired < 0.25) { R(sx + 24, my, 14, 2, INK); R(sx + 22, my - 2, 2, 2, INK); R(sx + 38, my - 2, 2, 2, INK); }
+  else if (tired < 0.6) R(sx + 24, my, 14, 2, INK);
+  else { R(sx + 24, my, 14, 2, INK); R(sx + 22, my + 2, 2, 2, INK); R(sx + 38, my + 2, 2, 2, INK); }
+  // a sweat drop late in the shift
+  if (tired > 0.6) { R(sx + 54, sy + 22, 3, 5, [140, 200, 255]); R(sx + 55, sy + 27, 2, 1, [140, 200, 255]); }
+  // the counter (desk) in front of him
+  R(0, 232, 216, 6, mix(WOOD, PAPER, 0.25));
+  R(0, 238, 216, 30, WOOD);
+  for (let x = 6; x < 216; x += 30) R(x, 244, 18, 2, mix(WOOD, INK, 0.3));
+  // empty drinks pile up on the desk
+  for (let i = 0; i < mugs; i++) {
+    const mx = (i % 2 ? 150 : 18) + Math.floor(i / 2) * 16 * (i % 2 ? 1 : 1), my2 = 220;
+    const c = DRINK === "can" ? hex(pick(["#e0523f", "#4fd6e0", "#a6e06a"], i)) : DRINK === "cup" ? PAPER : hex("#d7dbe3");
+    R(mx, my2, 10, 12, INK); R(mx + 1, my2 + 1, 8, 10, c);
+    if (DRINK === "mug") { R(mx + 10, my2 + 3, 3, 6, INK); R(mx + 10, my2 + 4, 2, 4, c); }
+    if (DRINK === "cup") R(mx + 1, my2 + 4, 8, 3, hex(PAL.hi));
+  }
+}
+
+// how tired he is (0 fresh .. 1 done) and how many drinks are on the desk
+const tiredAt = (t) => clamp((t - at(DROP)) / (at(PLEASE) - at(DROP))) ** 1.1;
+const countAt = (t) => t < at(DROP) ? 0 : Math.round(TOTAL * Math.pow(clamp((t - at(DROP)) / (at(PLEASE) - at(DROP))), 2.2));
+
+function bubble(el, t, from, until) {
+  const a = at(from), b = at(until);
+  if (t < a || t >= b) { el.style.opacity = 0; return; }
+  const x = clamp((t - a) / 0.14), out = clamp((t - (b - 0.1)) / 0.1);
+  el.style.opacity = 1 - out;
+  el.style.transform = `scale(${(0.6 + 0.4 * outBack(x)).toFixed(3)})`;
+}
+
+function seek(t) {
+  const end = t >= at(END) && OUTRO === "card";
+  const shown = t >= at(6.5) && !end;
+  const tired = tiredAt(t), mugs = Math.min(8, BUBS.filter((b) => t >= at(b + 1)).length + (t >= at(PLEASE) ? 2 : 0));
+  const shake = t >= at(PLEASE) && t < at(BIG) ? (Math.floor(t * 20) % 2 ? 1 : -1) : 0;
+  drawScene(t, shown ? tired : 0, shown ? mugs : 0, shake);
+  $("bg").style.opacity = t >= at(6.5) ? 1 : 0.15;
+  $("head").style.opacity = shown ? 1 : 0;
+  slam($("i0"), t, g, 0.5, 3, 1.6);
+  slam($("i1"), t, g, 3, 6.5, 1.8);
+  slam($("i2"), t, g, 7, DROP, 1.4);
+  BUBS.forEach((b, k) => bubble($("b" + k), t, b, b + 3.3));
+  // the counter: ticks up from the drop, the number turns gold once it's silly
+  const n = countAt(t);
+  $("count").style.opacity = t >= at(DROP) && t < at(BIG) ? 1 : 0;
+  $("num").textContent = n.toLocaleString("en-US");
+  $("num").style.color = n > TOTAL * 0.6 ? "var(--gold)" : "var(--white)";
+  $("num").style.transform = `scale(${(1 + g.punch(t) * 0.06).toFixed(3)})`;
+  // "please."
+  const pl = t >= at(PLEASE) && t < at(BIG);
+  $("me").style.opacity = pl ? 1 : 0;
+  if (pl) $("me").style.transform = `scale(${(0.5 + 0.5 * outBack(clamp((t - at(PLEASE)) / 0.16))).toFixed(3)})`;
+  // the punchline over the dimmed shift
+  $("dim").style.opacity = end ? 0.4 : t >= at(BIG) ? 0.72 : 0;
+  slam($("punch"), t, g, BIG, OUTRO === "card" ? END : LAST + 4, 2.0);
+  slam($("sub"), t, g, BIG + 1.5, OUTRO === "card" ? END : LAST + 4, 1.4);
+  if (OUTRO === "card") slam($("end"), t, g, END, LAST + 4, 1.4);
+  else $("hdl").style.opacity = t >= at(BIG + 1.5) ? 1 : 0; // the handle sits where the counter was, so it waits for the punchline
+  const hits = [at(DROP), ...BUBS.slice(1).map(at), at(PLEASE), at(BIG), at(LAST)];
+  const since = Math.min(...hits.map((x) => (t >= x ? t - x : 9)));
+  $("flash").style.opacity = since < 0.3 ? (0.35 * Math.exp(-since * 12)).toFixed(3) : 0;
+}
+
+window.REEL = {
+  duration: DURATION,
+  cover: at(PLEASE) + 1.0, // the counter in the thousands, mugs piled up, "please."
+  sfx: g.sfx,
+  peak: 0.5,
+  seek(t) { seek(t); return true; },
+};
+document.fonts.ready.then(() => { REEL.seek(0); document.body.dataset.ready = "1"; });
+</script>
+</body>
+</html>
