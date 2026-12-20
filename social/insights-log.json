@@ -1,0 +1,345 @@
+{
+ "_about": "Each Reel's latest numbers, kept by scripts/weekly-reels.js (the queue forgets posts a few days after they go up). Used to reweight formats.",
+ "posts": [
+  {
+   "id": "2026-12-09-3-appraisal",
+   "format": "appraisal",
+   "posted": "2026-12-09T22:55:32.582Z",
+   "views": 284,
+   "likes": 6,
+   "comments": 7,
+   "shares": 13,
+   "saved": 0
+  },
+  {
+   "id": "2026-12-09-4-town",
+   "format": "town",
+   "posted": "2026-12-10T13:11:11.450Z",
+   "views": 1425,
+   "likes": 20,
+   "comments": 1,
+   "shares": 0,
+   "saved": 1
+  },
+  {
+   "id": "2026-12-10-1-bold-today",
+   "format": "bold-today",
+   "posted": "2026-12-10T13:11:20.591Z",
+   "views": 207,
+   "likes": 6,
+   "comments": 1,
+   "shares": 0,
+   "saved": 0
+  },
+  {
+   "id": "2026-12-10-2-ladder",
+   "format": "ladder",
+   "posted": "2026-12-10T17:34:32.889Z",
+   "views": 1304,
+   "likes": 10,
+   "comments": 2,
+   "shares": 0,
+   "saved": 0
+  },
+  {
+   "id": "2026-12-10-3-build",
+   "format": "build",
+   "posted": "2026-12-10T22:55:36.277Z",
+   "views": 162,
+   "likes": 4,
+   "comments": 0,
+   "shares": 0,
+   "saved": 0
+  },
+  {
+   "id": "2026-12-11-1-platform",
+   "format": "platform",
+   "posted": "2026-12-11T13:10:52.151Z",
+   "views": 152,
+   "likes": 9,
+   "comments": 0,
+   "shares": 0,
+   "saved": 0
+  },
+  {
+   "id": "2026-12-11-2-boss",
+   "format": "boss",
+   "posted": "2026-12-11T17:35:14.496Z",
+   "views": 977,
+   "likes": 6,
+   "comments": 0,
+   "shares": 0,
+   "saved": 2
+  },
+  {
+   "id": "2026-12-11-3-loot",
+   "format": "loot",
+   "posted": "2026-12-11T22:56:30.192Z",
+   "views": 456,
+   "likes": 4,
+   "comments": 0,
+   "shares": 0,
+   "saved": 0
+  },
+  {
+   "id": "2026-12-12-1-chat",
+   "format": "chat",
+   "posted": "2026-12-12T13:10:51.258Z",
+   "views": 761,
+   "likes": 10,
+   "comments": 0,
+   "shares": 1,
+   "saved": 1
+  },
+  {
+   "id": "2026-12-12-2-tierlist",
+   "format": "tierlist",
+   "posted": "2026-12-12T17:34:28.859Z",
+   "views": 1148,
+   "likes": 14,
+   "comments": 3,
+   "shares": 0,
+   "saved": 3
+  },
+  {
+   "id": "2026-12-12-3-bold",
+   "format": "bold",
+   "posted": "2026-12-12T22:55:42.631Z",
+   "views": 303,
+   "likes": 6,
+   "comments": 0,
+   "shares": 0,
+   "saved": 0
+  },
+  {
+   "id": "2026-12-13-1-bold-today",
+   "format": "bold-today",
+   "posted": "2026-12-13T13:11:32.051Z",
+   "views": 160,
+   "likes": 1,
+   "comments": 2,
+   "shares": 0,
+   "saved": 1
+  },
+  {
+   "id": "2026-12-13-2-passage",
+   "format": "passage",
+   "posted": "2026-12-13T17:34:33.554Z",
+   "views": 125,
+   "likes": 3,
+   "comments": 0,
+   "shares": 0,
+   "saved": 0
+  },
+  {
+   "id": "2026-12-13-2-skit",
+   "format": "skit",
+   "posted": "2026-12-13T17:34:42.169Z",
+   "views": 628,
+   "likes": 11,
+   "comments": 1,
+   "shares": 0,
+   "saved": 1
+  },
+  {
+   "id": "2026-12-13-3-build",
+   "format": "build",
+   "posted": "2026-12-13T22:55:51.691Z",
+   "views": 1226,
+   "likes": 7,
+   "comments": 0,
+   "shares": 0,
+   "saved": 1
+  },
+  {
+   "id": "2026-12-14-1-platform",
+   "format": "platform",
+   "posted": "2026-12-14T13:11:44.721Z",
+   "views": 159,
+   "likes": 5,
+   "comments": 1,
+   "shares": 0,
+   "saved": 0
+  },
+  {
+   "id": "2026-12-14-2-planets",
+   "format": "planets",
+   "posted": "2026-12-14T17:34:54.814Z",
+   "views": 176,
+   "likes": 6,
+   "comments": 0,
+   "shares": 0,
+   "saved": 0
+  },
+  {
+   "id": "2026-12-14-3-appraisal",
+   "format": "appraisal",
+   "posted": "2026-12-14T22:55:42.335Z",
+   "views": 186,
+   "likes": 2,
+   "comments": 0,
+   "shares": 0,
+   "saved": 0
+  },
+  {
+   "id": "2026-12-15-1-countdown",
+   "format": "countdown",
+   "posted": "2026-12-15T13:11:11.061Z",
+   "views": 146,
+   "likes": 1,
+   "comments": 0,
+   "shares": 0,
+   "saved": 0
+  },
+  {
+   "id": "2026-12-15-2-loot",
+   "format": "loot",
+   "posted": "2026-12-15T17:34:39.882Z",
+   "views": 1414,
+   "likes": 16,
+   "comments": 8,
+   "shares": 1,
+   "saved": 1
+  },
+  {
+   "id": "2026-12-15-3-ladder",
+   "format": "ladder",
+   "posted": "2026-12-15T22:55:34.164Z",
+   "views": 145,
+   "likes": 2,
+   "comments": 0,
+   "shares": 0,
+   "saved": 0
+  },
+  {
+   "id": "2026-12-16-1-bold-today",
+   "format": "bold-today",
+   "posted": "2026-12-16T13:10:55.123Z",
+   "views": 136,
+   "likes": 3,
+   "comments": 0,
+   "shares": 0,
+   "saved": 1
+  },
+  {
+   "id": "2026-12-16-2-bold",
+   "format": "bold",
+   "posted": "2026-12-16T17:34:48.195Z",
+   "views": 153,
+   "likes": 3,
+   "comments": 0,
+   "shares": 0,
+   "saved": 0
+  },
+  {
+   "id": "2026-12-16-3-ladder",
+   "format": "ladder",
+   "posted": "2026-12-16T22:55:35.711Z",
+   "views": 151,
+   "likes": 2,
+   "comments": 0,
+   "shares": 0,
+   "saved": 0
+  },
+  {
+   "id": "2026-12-17-1-skit-today",
+   "format": "skit-today",
+   "posted": "2026-12-17T13:10:55.394Z",
+   "views": 1357,
+   "likes": 23,
+   "comments": 2,
+   "shares": 2,
+   "saved": 0
+  },
+  {
+   "id": "2026-12-17-2-skit",
+   "format": "skit",
+   "posted": "2026-12-17T17:35:14.685Z",
+   "views": 717,
+   "likes": 9,
+   "comments": 0,
+   "shares": 0,
+   "saved": 1
+  },
+  {
+   "id": "2026-12-17-3-tierlist",
+   "format": "tierlist",
+   "posted": "2026-12-17T22:55:35.959Z",
+   "views": 148,
+   "likes": 5,
+   "comments": 0,
+   "shares": 0,
+   "saved": 0
+  },
+  {
+   "id": "2026-12-18-1-platform",
+   "format": "platform",
+   "posted": "2026-12-18T13:11:00.955Z",
+   "views": 192,
+   "likes": 5,
+   "comments": 0,
+   "shares": 0,
+   "saved": 1
+  },
+  {
+   "id": "2026-12-18-2-planets",
+   "format": "planets",
+   "posted": "2026-12-18T17:34:41.788Z",
+   "views": 132,
+   "likes": 2,
+   "comments": 1,
+   "shares": 0,
+   "saved": 0
+  },
+  {
+   "id": "2026-12-18-3-loot",
+   "format": "loot",
+   "posted": "2026-12-18T22:56:26.057Z",
+   "views": 526,
+   "likes": 8,
+   "comments": 2,
+   "shares": 0,
+   "saved": 0
+  },
+  {
+   "id": "2026-12-19-1-chat",
+   "format": "chat",
+   "posted": "2026-12-19T13:11:09.477Z",
+   "views": 198,
+   "likes": 4,
+   "comments": 0,
+   "shares": 0,
+   "saved": 0
+  },
+  {
+   "id": "2026-12-19-2-bold",
+   "format": "bold",
+   "posted": "2026-12-19T17:34:41.582Z",
+   "views": 157,
+   "likes": 2,
+   "comments": 0,
+   "shares": 0,
+   "saved": 0
+  },
+  {
+   "id": "2026-12-19-3-rarer",
+   "format": "rarer",
+   "posted": "2026-12-19T22:55:41.592Z",
+   "views": 121,
+   "likes": 2,
+   "comments": 0,
+   "shares": 0,
+   "saved": 0
+  },
+  {
+   "id": "2026-12-20-1-skit-today",
+   "format": "skit-today",
+   "posted": "2026-12-20T13:10:50.377Z",
+   "views": 1460,
+   "likes": 7,
+   "comments": 4,
+   "shares": 0,
+   "saved": 0
+  }
+ ]
+}
