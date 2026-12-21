@@ -20118,7 +20118,7 @@
         [1, "Reynard the Fox", "reynard", "reineke fuchs", "renart"],
         [1, "Mr. Tod"],
         [1, "Br'er Fox"],
-        [1, "Foxy Loxy", "foxy woxy"],
+        [1, "Foxy Loxy", "foxy woxy", "foxy"],
         [1, "The fox in The Fox and the Grapes", "the fox and the grapes", "the fox and the crow"],
         [1, "The wolf in The Boy Who Cried Wolf", "the boy who cried wolf"],
         [1, "Remus Lupin", "lupin"],
@@ -21093,7 +21093,7 @@
         "Horatio": "friend"
       }},
       {"q": "Name a novel by one of the Brontë sisters", "src": "Charlotte, Emily and Anne Brontë", "rule": "Novels by Charlotte, Emily or Anne Brontë. Poems don't count.", "a": [
-        [0, "Jane Eyre"],
+        [0, "Jane Eyre", "jane"],
         [0, "Wuthering Heights"],
         [1, "The Tenant of Wildfell Hall"],
         [2, "Agnes Grey"],
