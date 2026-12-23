@@ -13,7 +13,6 @@
   ];
   const MISS = { name: "Missed", pts: 0, emoji: "⬜" };
   const $ = (id) => document.getElementById(id);
-  const DAY = 86400000;
 
   // ---------- helpers ----------
   const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -65,12 +64,17 @@
         body: JSON.stringify(Object.assign({ e, date: today, pid: playerId() }, extra)) }).catch(() => {});
     } catch (err) { /* never mind */ }
   }
+  // Which app the page is open in. Links tapped in Instagram and TikTok open in their own built-in
+  // browser, which has no bookmarks and may not share or add to a calendar.
+  const APP = ((ua) => (/Instagram/i.test(ua) ? "instagram" : /musical_ly|BytedanceWebview|TikTok/i.test(ua) ? "tiktok" : /FBAN|FBAV/i.test(ua) ? "facebook" : "browser"))(navigator.userAgent || "");
+  const inApp = APP !== "browser";
+  const event = (name) => track("event", { name, app: APP });
   function trackVisit() {
     let ref = "", src = "";
     try { ref = document.referrer ? new URL(document.referrer).hostname : ""; } catch (e) {}
     try { const q = new URLSearchParams(location.search); src = q.get("utm_source") || q.get("src") || ""; } catch (e) {}
     const mobile = window.matchMedia ? window.matchMedia("(pointer: coarse)").matches : null;
-    track("visit", { ref, src, mobile });
+    track("visit", { ref, src, mobile, app: APP });
   }
 
   // ---------- state ----------
@@ -79,6 +83,20 @@
   const save = () => !unlimited && store.set("ds-" + today, state);
   const points = () => state.results.reduce((s, r) => s + tierOf(r).pts, 0);
   const shelves = () => Math.round(points() / 10);
+
+  // ---------- friend challenges (see challenge.js) ----------
+  // The friends whose links were opened today, as [{n, t, shelves}], newest first.
+  let friends = [];
+  function loadFriends() {
+    if (unlimited) return;
+    const code = new URLSearchParams(location.search).get("vs");
+    const mine = state.results.length === day.prompts.length ? Challenge.encode(day.number, state.results) : null;
+    const next = Challenge.remember(store.get("ds-vs", null), today, code, mine);
+    store.set("ds-vs", { date: next.date, list: next.list, seen: next.seen });
+    friends = next.list.map(Challenge.decode);
+    if (next.added) event("vs_open");
+  }
+  const deepest = () => friends.reduce((a, b) => (b.shelves > a.shelves ? b : a), friends[0]);
 
   // The deeper the shelf, the older the stacks (see ERAS in scene.js). The HUD names the
   // era, and crossing into an older one during play puts up a banner.
@@ -115,15 +133,18 @@
   $("books").innerHTML = TIERS.map((_, i) => `<span class="bk">${icon(i)}</span>`).join("");
   $("glass").innerHTML = Scene.hourglass();
 
+  // Counted from the shelf's own date, so a game finished just after midnight keeps its streak.
+  function dayBack(n) { const [y, m, d] = today.split("-").map(Number); return iso(new Date(y, m - 1, d - n)); }
+  const yesterday = () => dayBack(1);
   function streakNow() {
     const s = store.get("ds-streak", { last: null, n: 0 });
-    const y = iso(new Date(Date.now() - DAY));
+    const y = yesterday();
     return s.last === today || s.last === y ? s.n : 0;
   }
   function bumpStreak() {
     const s = store.get("ds-streak", { last: null, n: 0 });
     if (s.last === today) return s.n;
-    const y = iso(new Date(Date.now() - DAY));
+    const y = yesterday();
     const n = s.last === y ? s.n + 1 : 1;
     store.set("ds-streak", { last: today, n });
     return n;
@@ -201,9 +222,11 @@
       show("s-error");
       return;
     }
+    loadFriends();
     const st = streakNow();
-    $("intro-meta").textContent = `No. ${day.number} · ${new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}` + (st ? ` · ${st} day streak` : "");
-    $("start").disabled = false; $("start-label").textContent = "Play today's shelf"; $("start").classList.remove("loading");
+    $("intro-meta").textContent = `No. ${day.number} · ${new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}` ;
+    renderNudge(st);
+    $("start").disabled = false; $("start-label").textContent = friends.length && deepest().shelves ? `Beat ${deepest().shelves} shelves` : "Play today's shelf"; $("start").classList.remove("loading");
     if (unlimited) {
       $("intro-meta").textContent = "Unlimited · From the archives";
       $("start-label").textContent = "Play Unlimited";
@@ -212,6 +235,20 @@
     if (state.done || state.results.length >= day.prompts.length) return finish(true);
     if (state.results.length > 0) { setDepth(shelves(), false); return startPrompt(); }
     setDepth(-1, false);
+  }
+  // Above Play: a friend's challenge, else the streak at stake, else a returning reader's best.
+  function renderNudge(streak) {
+    const el = $("nudge");
+    let html = "";
+    if (friends.length) {
+      const f = deepest(), n = f.shelves === 1 ? "1 shelf" : f.shelves + " shelves";
+      html = f.n === day.number ? `A friend went <b>${n}</b> deep. Your turn!` : `A friend went <b>${n}</b> deep on No. ${f.n}. Your turn!`;
+    } else if (!unlimited && streak) html = `<b>${streak} day streak.</b> Play to make it ${streak + 1}.`;
+    else if (!unlimited) {
+      const past = playedGames();
+      if (past.length) html = `Welcome back. Your best is <b>${Math.max(...past.map((g) => g.shelves))} shelves</b>.`;
+    }
+    el.innerHTML = html; el.hidden = !html;
   }
   $("start").onclick = () => { setDepth(0, true); startPrompt(); };
   $("retry").onclick = load;
@@ -254,12 +291,18 @@
     const box = $("play-box"); box.classList.remove("shake"); replay(box, "enter");
     endAt = Date.now() + SECONDS * 1000;
     clearInterval(timer); timer = setInterval(tick, 200); tick();
-    setTimeout(() => $("input").focus(), 60);
+    // iPhones only open the keyboard for a focus made during the tap itself, so focus now
+    $("input").focus();
+    setTimeout(() => { if (!locked) $("input").focus(); }, 60);
   }
   function tick() {
     const left = Math.max(0, endAt - Date.now());
     renderTimer(left);
-    if (left <= 0 && !busy) lockIn(null, "time");
+    if (left > 0 || busy || locked) return;
+    // the bell takes whatever is in the box, so a right answer never dies for want of a tap on Go
+    const v = $("input").value.trim();
+    if (!v) return lockIn(null, "time");
+    guess(v);
   }
 
   function lockIn(hit, why) {
@@ -285,6 +328,9 @@
     hit.innerHTML = `${icon(k)}<div><div class="tname ${r.tier != null ? "t" + r.tier + "c" : ""}">${t.name}</div><div class="tpts">${r.tier != null ? "+" + t.pts + " points" : "0 points"}</div></div><p class="yours">${line}</p>`;
     $("next").textContent = cur === day.prompts.length - 1 ? "See my results" : "Next prompt";
     $("others").innerHTML = "";
+    const f = friends.find((x) => x.n === day.number), ft = f && f.t[cur];
+    $("vs-line").hidden = !f;
+    if (f) $("vs-line").innerHTML = ft === "x" ? "Your friend <b>missed</b> this one." : `Your friend found a <b>${TIERS[ft].name}</b> here.`;
     setTimeout(() => $("next").focus(), 50);
     try {
       const o = await api(`/api/reveal?date=${today}&i=${cur}`);
@@ -295,18 +341,23 @@
     } catch (e) { /* the reveal is a bonus; the game goes on without it */ }
   }
 
-  $("form").addEventListener("submit", async (e) => {
+  $("form").addEventListener("submit", (e) => {
     e.preventDefault();
-    if (busy || locked) return;
     const v = $("input").value.trim();
-    if (!v) return;
+    if (v && !busy && !locked) guess(v);
+  });
+  async function check(v) {
+    try { return await api("/api/guess", { method: "POST", body: JSON.stringify({ date: today, i: cur, guess: v }) }); }
+    catch (err) { return { result: "error" }; }
+  }
+  async function guess(v) {
     busy = true; $("enter").disabled = true;
-    let res;
-    try { res = await api("/api/guess", { method: "POST", body: JSON.stringify({ date: today, i: cur, guess: v }) }); }
-    catch (err) { res = { result: "error" }; }
+    let res = await check(v);
+    // out of time to confirm a "did you mean", so take the fix as read
+    if (Date.now() >= endAt && res.result === "suggest" && typeof res.answer === "string") res = await check(res.answer);
     busy = false; $("enter").disabled = false;
     if (locked) return;
-    if (res.result === "hit") return lockIn(res);
+    if (res.result === "hit") { if (Date.now() >= endAt) event("buzzer"); return lockIn(res); }
     if (Date.now() >= endAt) return lockIn(null, "time");
     // a misspelling, or a guess that fits a few answers: ask first, and it costs nothing
     if (res.result === "suggest" && typeof res.answer === "string") return offerFix(v, [res.answer]);
@@ -322,7 +373,7 @@
     Scene.react("miss");
     const box = $("play-box"); box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
     $("input").value = ""; $("input").focus();
-  });
+  }
   // ---------- did you mean ----------
   // The server writes the fix into the box; Go again keeps it, typing anything else drops it,
   // and Escape puts back what was typed. Several answers come up as buttons to pick from.
@@ -390,12 +441,12 @@
   let answers = null, answersFailed = false, cdTimer = null, stats = null;
 
   function shareText() {
-    return `${NAME} ${unlimited ? "Unlimited" : "No. " + day.number}\n${shelves()} shelves deep \u{1F4DA}\n${state.results.map((r) => tierOf(r).emoji).join("")}\nCan you go deeper?\n${location.origin}/?src=share`;
+    return `${NAME} ${unlimited ? "Unlimited" : "No. " + day.number}\n${shelves()} shelves deep \u{1F4DA}\n${state.results.map((r) => tierOf(r).emoji).join("")}\n${unlimited ? "Can you go deeper?" : "Beat me:"}\n${location.origin}/?${unlimited ? "" : `vs=${Challenge.encode(day.number, state.results)}&`}src=share`;
   }
 
   function finish(instant) {
     clearInterval(timer);
-    if (!state.done) { state.done = true; save(); }
+    if (!state.done) { state.done = true; save(); if (friends.length) event("vs_finish"); }
     const streak = unlimited ? 0 : bumpStreak();
     show("s-done");
     window.scrollTo(0, 0);
@@ -408,11 +459,14 @@
     showOffer();
     if (unlimited) {
       $("h-book").parentElement.hidden = true;
+      $("tomorrow").hidden = true;
       $("passage").hidden = true;
       revealOnScroll();
       loadAnswers();
       return;
     }
+    renderFriends();
+    renderTomorrow(streak);
     renderStats(streak);
     renderPassage();
     revealOnScroll();
@@ -570,10 +624,13 @@
   function renderReaders() {
     const mine = shelves(), total = stats.players, others = Math.max(0, total - 1);
     const below = stats.scores.slice(0, mine).reduce((a, b) => a + b, 0);
-    const line = $("end-rank");
-    line.innerHTML = others
-      ? `Deeper than <b>${Math.round((100 * Math.min(below, others)) / others)}%</b> of today's ${fmt(total)} readers`
-      : "You're the first reader to finish today";
+    const line = $("end-rank"), pct = others ? Math.round((100 * Math.min(below, others)) / others) : 0;
+    // On a low day, lead with an answer nobody else gave; the chart below still shows the full spread.
+    const only = state.results.map((r, i) => (r.tier != null && (stats.picks[i] || {})[r.answer] <= 1 ? r : null)).filter(Boolean).sort((a, b) => b.tier - a.tier)[0];
+    line.innerHTML = !others ? "You're the first reader to finish today"
+      : pct >= 40 ? `Deeper than <b>${pct}%</b> of today's ${fmt(total)} readers`
+      : only && others >= 3 ? `Of today's ${fmt(total)} readers, only you said <b>${esc(only.answer)}</b>`
+      : `${fmt(total)} readers have finished today's shelf`;
     line.hidden = false;
     $("readers-n").textContent = `${fmt(total)} finished`;
     renderDist(mine);
@@ -612,28 +669,87 @@
   }
 
   // ---------- logbook ----------
-  function renderStats(streak) {
-    let played = 0, sum = 0, best = 0;
+  // every finished game this browser remembers, as [{date, shelves}]
+  function playedGames() {
+    const out = [];
     try {
       for (let k = 0; k < localStorage.length; k++) {
         const key = localStorage.key(k);
         if (!/^ds-\d{4}-\d{2}-\d{2}$/.test(key)) continue;
         const s = store.get(key, null);
         if (!s || !s.done || !Array.isArray(s.results)) continue;
-        const sh = Math.round(s.results.reduce((a, r) => a + ptsOf(r), 0) / 10);
-        played++; sum += sh; best = Math.max(best, sh);
+        out.push({ date: key.slice(3), shelves: Math.round(s.results.reduce((a, r) => a + ptsOf(r), 0) / 10) });
       }
     } catch (e) { /* storage blocked: today's game still counts */ }
+    return out;
+  }
+  function renderStats(streak) {
+    const past = playedGames();
+    let played = past.length, sum = past.reduce((a, g) => a + g.shelves, 0), best = Math.max(0, ...past.map((g) => g.shelves));
     if (!played) { played = 1; sum = best = shelves(); }
     const cell = (label, v) => `<div><b>${v}</b><span>${label}</span></div>`;
     $("stats").innerHTML = cell("Streak", streak) + cell("Played", played) + cell("Avg", Math.round(sum / played)) + cell("Best", best);
   }
 
+  // ---------- you against your friends ----------
+  function renderFriends() {
+    $("vs").hidden = !friends.length;
+    if (!friends.length) return;
+    const mine = { me: true, n: day.number, t: Challenge.encode(day.number, state.results).split("-")[1], shelves: shelves() };
+    const names = friends.length > 1 ? friends.map((_, i) => `Friend ${friends.length - i}`) : ["Friend"];
+    const rows = [mine, ...friends.map((f, i) => ({ ...f, name: names[i] }))].sort((a, b) => b.shelves - a.shelves);
+    $("vs-head").textContent = Challenge.verdict(shelves(), friends);
+    $("vs-rows").innerHTML = rows.map((r) => `<li class="${r.me ? "me" : ""}"><span class="nm">${r.me ? "You" : r.name}${r.n !== day.number ? `<small>No. ${r.n}</small>` : ""}</span>` +
+      `<span class="cp" aria-hidden="true">${[...r.t].map((c) => `<span class="${c === "x" ? "miss" : ""}">${icon(c === "x" ? "miss" : Number(c))}</span>`).join("")}</span><b>${r.shelves}<span class="sr"> shelves</span></b></li>`).join("");
+  }
+
+  // ---------- tomorrow: the streak, the last seven days, what's next and a reminder ----------
+  function renderTomorrow(streak) {
+    const best = new Map(playedGames().map((g) => [g.date, g.shelves]));
+    $("streak-line").innerHTML = streak > 1 ? `<b>${streak} days in a row.</b> Come back tomorrow for ${streak + 1}.` : "<b>Day 1 of your streak.</b> Come back tomorrow for day 2.";
+    $("week").innerHTML = [6, 5, 4, 3, 2, 1, 0].map((n) => {
+      const date = dayBack(n), [y, m, d] = date.split("-").map(Number), s = best.get(date);
+      const name = new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: "short" });
+      const tier = s == null ? null : RANKS.findIndex((r) => s <= r.max);
+      return `<li class="${s == null ? "off" : ""}${n ? "" : " now"}"><span class="bk" aria-hidden="true">${icon(tier == null ? "miss" : tier)}</span><span>${esc(name)}</span><span class="sr">${s == null ? "not played" : s + " shelves"}</span></li>`;
+    }).join("");
+    $("next-topic").hidden = !day.next;
+    if (day.next) $("next-topic").innerHTML = `On tomorrow's shelf: <b>${esc(day.next)}</b>`;
+    $("in-app").hidden = !inApp;
+    $("remind").hidden = inApp;
+  }
+  // A plain daily calendar entry; nothing is signed up for and nothing leaves the phone.
+  const ANDROID = /Android/i.test(navigator.userAgent || "");
+  $("remind").href = ANDROID
+    ? "https://calendar.google.com/calendar/render?" + new URLSearchParams({ action: "TEMPLATE", text: "Play Deep Shelf", details: "Today's shelf: https://deepshelf.io/?src=reminder", dates: `${today.replace(/-/g, "")}T160000/${today.replace(/-/g, "")}T160500`, recur: "RRULE:FREQ=DAILY" })
+    : "/reminder.ics";
+  if (ANDROID) { $("remind").target = "_blank"; $("remind").rel = "noopener"; }
+  $("remind").addEventListener("click", () => event("remind"));
+  // Chrome on Android offers a home-screen icon; the button only shows when it does.
+  let install = null;
+  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); install = e; $("install").hidden = false; });
+  $("install").onclick = () => { if (!install) return; install.prompt(); install = null; $("install").hidden = true; event("install"); };
+
   function countdown() {
+    if (iso(new Date()) !== today) { // midnight has passed with the results still open
+      clearInterval(cdTimer);
+      $("next-in").hidden = true; $("play-new").hidden = false;
+      return;
+    }
     const n = new Date(), t = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1);
     const s = Math.max(0, Math.floor((t - n) / 1000));
     $("next-in").innerHTML = `Next shelf in <b>${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}</b>`;
   }
+  $("play-new").onclick = () => location.assign("/");
+  // A tab left open overnight opens on the new shelf, not yesterday's results. A game in
+  // progress is left alone.
+  function freshen() {
+    if (document.visibilityState !== "visible" || unlimited || iso(new Date()) === today) return;
+    if (!$("s-play").classList.contains("on")) location.replace("/");
+  }
+  document.addEventListener("visibilitychange", freshen);
+  addEventListener("pageshow", (e) => { if (e.persisted) freshen(); });
+
   function renderPassage() {
     const P = window.PASSAGES;
     if (!P || !P.length || !day) return;
@@ -661,18 +777,39 @@
     els.forEach((e) => io.observe(e));
   }
 
-  $("copy").onclick = async () => {
-    track("share", { how: "copy" });
-    try { await navigator.clipboard.writeText(shareText()); toast("Copied! Paste it anywhere."); }
-    catch (e) { toast("Couldn't copy here. Try Share instead."); }
-  };
-  if (navigator.share) {
-    $("share").hidden = false;
-    $("share").onclick = async () => {
-      track("share", { how: "share" });
-      try { await navigator.share({ text: shareText() }); } catch (e) { /* closing the share sheet is fine */ }
-    };
+  // ---------- sharing ----------
+  // Built-in browsers can lack the share sheet and refuse the clipboard, so each way falls back
+  // to the next, and the last resort is the text itself in a box, ready to copy by hand.
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* try the old way */ }
+    const box = document.createElement("textarea");
+    box.value = text; box.readOnly = true; box.className = "sr";
+    document.body.append(box);
+    box.select(); box.setSelectionRange(0, text.length);
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { /* not here either */ }
+    box.remove();
+    return ok;
   }
+  async function copyResult() {
+    if (await copyText(shareText())) { event("copy_done"); return toast("Copied! Paste it to a friend."); }
+    event("copy_failed");
+    $("by-hand").hidden = false;
+    $("by-hand-text").value = shareText();
+    $("by-hand-text").focus(); $("by-hand-text").select();
+  }
+  $("copy").onclick = () => { track("share", { how: "copy" }); copyResult(); };
+  $("share").onclick = async () => {
+    track("share", { how: "share" });
+    if (!navigator.share) return copyResult();
+    try { await navigator.share({ text: shareText() }); event("share_done"); }
+    catch (e) {
+      if (e && e.name === "AbortError") return event("share_closed"); // they changed their mind
+      event("share_failed");
+      copyResult();
+    }
+  };
+  $("copy").hidden = !navigator.share; // without a share sheet the main button already copies
 
   // ---------- boot ----------
   Scene.init($("scene"));

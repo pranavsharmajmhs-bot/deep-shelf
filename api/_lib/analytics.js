@@ -8,6 +8,8 @@
 //   an:D:new / :ret    first-time / returning visitors an:D:st  people who started a game (HLL)
 //   an:D:ref           referrer host -> visitors       an:D:src utm_source (or ?src=) -> visitors
 //   an:D:dev           mobile/desktop -> visitors      an:D:cc  country -> visitors
+//   an:D:app           instagram/tiktok/facebook (their built-in browsers) or browser -> visitors
+//   an:D:ev            event.app -> count: how a share ended, friend challenges, reminders (EVENTS)
 //   an:D:sh            share method -> clicks          an:D:g   guess result -> count
 //   an:D:seen:<pid>    marks a visitor counted today (3 days)
 //   an:first:<pid>     the day a visitor was first seen
@@ -25,6 +27,10 @@ const TAG = /^[a-z0-9_.-]{1,40}$/;
 const OWN = /(^|\.)deepshelf\.io$|vercel\.app$|^localhost$/;
 const GUESS = new Set(["hit", "miss", "suggest", "choose", "ambiguous", "why"]);
 const SHARE = new Set(["copy", "share"]);
+const APPS = new Set(["instagram", "tiktok", "facebook", "browser"]);
+// share_* and copy_*: whether the tap on Share or Copy worked. vs_*: a friend's challenge opened,
+// and a game finished after one. buzzer: an answer still in the box that counted when time ran out.
+const EVENTS = new Set(["share_done", "share_closed", "share_failed", "copy_done", "copy_failed", "vs_open", "vs_finish", "buzzer", "remind", "install"]);
 const MAX_FIELDS = 300; // a hash with this many fields stops taking new ones (stops junk floods)
 
 const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / DAY);
@@ -73,6 +79,7 @@ async function visit(date, pid, info, country) {
   if (tag) await bump(k + ":src", tag);
   if (dev) await bump(k + ":dev", dev);
   if (cc) await bump(k + ":cc", cc);
+  if (info && APPS.has(info.app)) await bump(k + ":app", info.app);
   return { counted: true, returning: !isNew };
 }
 
@@ -83,6 +90,12 @@ async function start(date, pid) {
 async function share(date, how) {
   if (!SHARE.has(how)) return;
   await store.run([["HINCRBY", `an:${date}:sh`, how, "1"], ["EXPIRE", `an:${date}:sh`, KEEP]]);
+}
+
+async function event(date, name, app) {
+  if (!EVENTS.has(name)) return;
+  const key = `an:${date}:ev`;
+  await store.run([["HINCRBY", key, `${name}.${APPS.has(app) ? app : "browser"}`, "1"], ["EXPIRE", key, KEEP]]);
 }
 
 // Called by /api/guess for every answer checked.
@@ -104,13 +117,14 @@ async function read(date) {
   const out = await store.run([
     ["GET", k + ":pv"], ["PFCOUNT", k + ":u"], ["GET", k + ":new"], ["GET", k + ":ret"], ["PFCOUNT", k + ":st"],
     ["HGETALL", k + ":ref"], ["HGETALL", k + ":src"], ["HGETALL", k + ":dev"], ["HGETALL", k + ":cc"],
-    ["HGETALL", k + ":sh"], ["HGETALL", k + ":g"],
+    ["HGETALL", k + ":sh"], ["HGETALL", k + ":g"], ["HGETALL", k + ":app"], ["HGETALL", k + ":ev"],
   ]);
   const n = (v) => Number(v) || 0;
   return {
     pageviews: n(out[0]), visitors: n(out[1]), newVisitors: n(out[2]), returning: n(out[3]), started: n(out[4]),
     referrers: top(pairs(out[5])), sources: top(pairs(out[6])), devices: pairs(out[7]), countries: top(pairs(out[8])),
     shares: pairs(out[9]), guesses: pairs(out[10]),
+    apps: pairs(out[11]), events: pairs(out[12]),
   };
 }
 
@@ -126,4 +140,4 @@ async function retention(dates, today) {
   });
 }
 
-module.exports = { clean, visit, start, share, guess, read, retention, daysBetween, KEEP };
+module.exports = { clean, visit, start, share, event, guess, read, retention, daysBetween, KEEP };

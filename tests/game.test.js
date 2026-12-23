@@ -263,6 +263,22 @@ test("wrong guesses are counted, and only repeated ones are listed", async () =>
   stats.useStore(null);
 });
 
+test("today's shelf hints at one topic from tomorrow, never a prompt", () => {
+  const { DAYS } = require("../api/_lib/game"), today = require("../api/today");
+  const RealDate = global.Date, when = RealDate.parse("2026-12-04T12:00:00Z");
+  global.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [when])); } static now() { return when; } };
+  try {
+    let hints = 0;
+    for (let d = 0; d < 4; d++) {
+      const res = { setHeader() {}, end(b) { this.body = b; } };
+      today({ method: "GET", url: "/api/today?date=" + DAYS[d].date, headers: {} }, res);
+      const { next } = JSON.parse(res.body);
+      if (next) { hints++; assert.ok(DAYS[d + 1].prompts.some((p) => p.src === next)); assert.doesNotMatch(next, /^(Any )?book|^Name /i); }
+    }
+    assert.ok(hints > 0);
+  } finally { global.Date = RealDate; }
+});
+
 test("players see the rule, the reason for a known near-miss, and where answers come from", async () => {
   const { DAYS } = require("../api/_lib/game");
   const at = (q) => { const di = DAYS.findIndex((d) => d.prompts.some((p) => p.q === q)); return [DAYS[di].date, DAYS[di].prompts.findIndex((p) => p.q === q)]; };

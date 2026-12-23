@@ -7,7 +7,7 @@ const stats = require("./_lib/stats");
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") return send(res, 405, { error: "method" });
-  if (rateLimited(req, 20)) return send(res, 429, { error: "slow down" });
+  if (rateLimited(req, 90)) return send(res, 429, { error: "slow down" });
   if (!stats.enabled()) return send(res, 503, { error: "stats off" });
   let body;
   try { body = await readJson(req); } catch (e) { return send(res, 400, { error: "body" }); }
