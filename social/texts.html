@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
+<style>
+  /* "Texts": a group chat on a phone (1080 x 1920). Someone asks yesterday's prompt, everybody
+     texts the same obvious answer, then the member who never texts starts typing. The dots hang
+     there, the First Edition lands, and the chat loses it. It ends on a lock screen where the
+     answer is a notification. The question is up on the first frame and the first answer by 2 s;
+     the rare one is the drop. Words sit between y 240 and 1520. Nothing moves on its own:
+     render-posts.js calls REEL.seek(t) for every frame. */
+  :root{--ink:#120e1f;--gold:#f2c14e;--white:#fbf6e9;--paper:#f3e7c9}
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{width:1080px;height:1920px;overflow:hidden;background:var(--ink);color:var(--white);font:400 48px/1.2 "Jersey 10",monospace;-webkit-font-smoothing:none;font-variant-ligatures:none;position:relative}
+  .full{position:absolute;inset:0}
+  canvas{image-rendering:pixelated;display:block}
+  #wall{position:absolute;left:0;top:0;width:1080px;height:1920px}
+  #hook{position:absolute;left:0;right:0;top:0;height:372px;padding:236px 50px 0;text-align:center;font-family:"Pixelify Sans",monospace;font-weight:700;font-size:60px;line-height:1.05;color:var(--gold);background:var(--ink);z-index:4}
+  #bar{position:absolute;left:0;right:0;top:372px;height:132px;background:var(--bar);border-bottom:8px solid var(--ink);display:flex;align-items:center;padding:0 50px;gap:26px;z-index:4}
+  #bar .faces{display:flex}
+  #bar .faces canvas{width:80px;height:80px;margin-right:-22px}
+  #bar .nm{margin-left:22px;font-size:62px;line-height:1;white-space:nowrap}
+  #bar .ct{font-size:40px;opacity:.75;line-height:1.1}
+  #clip{position:absolute;left:0;right:0;top:504px;height:1026px;overflow:hidden}
+  #list{position:absolute;left:0;top:0;width:1080px;transform-origin:50% 100%}
+  .m{position:absolute;left:0;width:1080px;opacity:0}
+  .m .av{position:absolute;left:40px;bottom:0;width:96px;height:96px}
+  .m .who{margin-left:166px;font-size:42px;line-height:1.1;color:var(--paper);text-shadow:3px 3px 0 var(--ink)}
+  .m .b{display:inline-block;max-width:760px;font-size:76px;line-height:.98;padding:16px 30px 24px;box-shadow:0 0 0 6px var(--ink),10px 12px 0 rgba(0,0,0,.35);overflow-wrap:break-word;text-wrap:balance;transform-origin:0 100%}
+  .m .in{margin-left:160px;background:var(--white);color:var(--ink)}
+  .m.me{text-align:right}
+  .m.me .b{margin-right:60px;background:var(--mine);color:var(--ink);text-align:left;transform-origin:100% 100%}
+  .m .gold{background:var(--gold);font-family:"Pixelify Sans",monospace;font-weight:700}
+  .m.sys{text-align:center;font-size:50px;line-height:1.1;color:var(--paper)}
+  .m.sys span{display:inline-block;background:var(--ink);padding:10px 28px 16px;max-width:920px}
+  .dots i{display:inline-block;width:20px;height:20px;background:var(--ink);margin:16px 8px 8px}
+  #flash{background:#fff6dc;opacity:0;z-index:6}
+  #lock{opacity:0;z-index:5}
+  #lock canvas{position:absolute;left:0;top:0;width:1080px;height:1920px}
+  #lock .shade{position:absolute;inset:0;background:var(--ink);opacity:.45}
+  #clock{position:absolute;left:0;right:0;top:300px;text-align:center;font-size:290px;line-height:1;text-shadow:10px 10px 0 var(--ink)}
+  #date{position:absolute;left:0;right:0;top:560px;text-align:center;font-size:58px;text-shadow:4px 4px 0 var(--ink)}
+  .note{position:absolute;left:60px;right:60px;background:var(--white);color:var(--ink);padding:24px 36px 32px;box-shadow:0 0 0 8px var(--ink),14px 16px 0 rgba(0,0,0,.45);opacity:0}
+  .note .top{display:flex;justify-content:space-between;font-size:44px;opacity:.7;line-height:1.1}
+  .note .tx{font-size:72px;line-height:1;margin-top:8px;overflow-wrap:break-word}
+  #card{position:absolute;left:40px;right:40px;top:620px;text-align:center;font-family:"Pixelify Sans",monospace;font-weight:700;line-height:1;opacity:0;z-index:7}
+</style>
+</head>
+<body>
+<canvas id="wall" width="135" height="240"></canvas>
+<div id="clip"><div id="list"></div></div>
+<div id="hook"></div>
+<div id="bar"><div class="faces" id="faces"></div><div><div class="nm" id="nm"></div><div class="ct" id="ct"></div></div></div>
+<div id="lock" class="full"><canvas id="lockwall" width="135" height="240"></canvas><div class="shade"></div><div id="clock"></div><div id="date"></div>
+  <div class="note" id="n0"></div><div class="note" id="n1"></div><div id="hd"></div></div>
+<div id="card"></div>
+<div id="flash" class="full"></div>
+<script src="kit.js"></script>
+<script>
+// Data arrives as JSON in the URL hash:
+//   { kind: "texts", q, picks: [paperback, library, hardcover, signed, firstEdition], look, seed }
+const D = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+const { clamp, outBack, outCubic, esc, slam, pick } = Kit;
+const $ = (id) => document.getElementById(id);
+const h3 = Kit.makeHash(D.seed);
+const LOOK = D.look ?? D.seed ?? 0, OUTRO = Kit.outro(LOOK);
+const lc = (s) => String(s).toLowerCase();
+const Q = lc(D.q).replace(/\.$/, ""), C = lc(D.picks[0]), F = lc(D.picks[4]);
+
+// ---------- the chats ----------
+// Each has a member who never texts (`ghost`). A line is [who, text] ("me" is on the right, "sys" is
+// a line from the app); hit marks the rare answer, rename changes the chat's name from there on.
+const P = (salt, list) => pick(list, LOOK, salt);
+const CHATS = [
+  () => ({ hook: P(1, ["pov: grandma is in the group chat", "nobody knew grandma could text", "grandma has never texted before"]), name: P(2, ["the family", "family (do not mute)", "fam chat 2"]), time: "9:41",
+    people: ["mom", "dad", "grandma"], ghost: "grandma", lines: [
+      ["me", `${Q}. go`], ["mom", `${C}!`], ["dad", `${C}.`], ["me", P(3, ["you're in the same room", "you guys said the same thing", "that's two of the same"])],
+      ["grandma", `${F}.`, "hit"], ["mom", P(4, ["mom???", "MOM??", "who taught her that"])], ["dad", P(5, ["she's had this phone 6 years", "that's her first text ever", "she's been reading all of this?"])], ["grandma", "love, grandma"]] }),
+  () => ({ hook: P(1, ["the kid who never replies", "group project, night before", "pov: it's due at midnight"]), name: P(2, ["group project", "project (due tmrw)", "history group 4"]), time: "11:52",
+    people: ["mia", "jake", "tyler"], ghost: "tyler", lines: [
+      ["mia", `last question. ${Q}`], ["jake", `${C}`], ["me", `i also put ${C}`], ["mia", P(3, ["everyone's gonna put that", "the whole class put that", "we need a better one"])],
+      ["tyler", `${F}`, "hit"], ["jake", P(4, ["TYLER??", "tyler is in this chat??", "he's alive"])], ["mia", P(5, ["first text since september", "where have you BEEN", "ok tyler gets an A"])], ["sys", "tyler muted the chat"]] }),
+  () => ({ hook: P(1, ["who lives in 4b", "the apartment group chat", "pov: your building has a group chat"]), name: P(2, ["building chat", "floor 4 neighbors", "maple st. apartments"]), time: "2:07",
+    people: ["linda 4a", "greg 4c", "4b"], ghost: "4b", lines: [
+      ["linda 4a", `can't sleep. ${Q}`], ["greg 4c", `${C}`], ["me", `${C}`], ["linda 4a", P(3, ["that's everyone's answer", "i already had that one", "wow. so creative"])],
+      ["4b", `${F}`, "hit"], ["greg 4c", P(4, ["who lives in 4b", "wait who's in 4b", "...4b?"])], ["linda 4a", P(5, ["nobody lives in 4b", "4b has been empty for years", "4b is a closet"])], ["sys", "4b is typing..."]] }),
+  () => ({ hook: P(1, ["he got a fan club for this", "every friend group has a sam", "the quiet one finally texted"]), name: P(2, ["the boys + mia", "lunch table", "do not add teachers"]), time: "3:15",
+    people: ["jake", "mia", "sam"], ghost: "sam", lines: [
+      ["jake", `quick. ${Q}`], ["mia", `${C}`], ["me", `${C}`], ["sys", `jake named the chat "${C} fan club"`, "", `${C} fan club`],
+      ["sam", `${F}`, "hit"], ["mia", P(4, ["that's not real", "you made that up", "sam. be serious"])], ["jake", P(5, ["i looked it up. it's real", "no wait. it's real", "google says it's real"])], ["sys", `jake named the chat "sam fan club"`, "", "sam fan club"]] }),
+];
+const S = pick(CHATS, LOOK)();
+
+// ---------- this Reel's look ----------
+const THEME = pick([
+  { wall: "#2c2350", dot: "#3a2f68", bar: "#4a3b86", mine: "#b9a0ff" }, { wall: "#123f42", dot: "#1b5558", bar: "#1f6a69", mine: "#74e3cd" },
+  { wall: "#4a1c33", dot: "#612845", bar: "#8a3357", mine: "#ff9dba" }, { wall: "#1a2f5e", dot: "#254079", bar: "#2f559f", mine: "#93bdff" },
+  { wall: "#3d2a14", dot: "#54391c", bar: "#7d5426", mine: "#ffc27a" },
+], LOOK);
+const PATTERN = pick(["dots", "checks", "waves"], LOOK, 1);
+document.body.style.setProperty("--bar", THEME.bar); document.body.style.setProperty("--mine", THEME.mine);
+function wall(id) {
+  const c = $(id).getContext("2d"), r = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+  r(0, 0, 135, 240, THEME.wall);
+  for (let y = 0; y < 240; y += 12) for (let x = 0; x < 144; x += 12) {
+    const odd = (x / 12 + y / 12) % 2;
+    if (PATTERN === "dots" && odd) r(x + 4, y + 4, 3, 3, THEME.dot);
+    if (PATTERN === "checks" && odd) r(x, y, 12, 12, THEME.dot);
+    if (PATTERN === "waves") { r(x, y + 4, 6, 2, THEME.dot); r(x + 6, y + 6, 6, 2, THEME.dot); }
+  }
+}
+wall("wall"); wall("lockwall");
+
+// a member's picture: a 16 x 16 pixel head; the one who never texts has the default grey one
+const SKIN = ["#f6d2b3", "#e8b48a", "#c98b5b", "#9a6440", "#6b4127"], HAIR = ["#1c1410", "#3d2617", "#b9853f", "#a8382d", "#6e4322"], BACK = ["#e0523f", "#3f9a5b", "#3f6fb5", "#8e5bd6", "#2bb3a3"];
+function face(name) {
+  const cv = document.createElement("canvas"); cv.width = cv.height = 16;
+  const c = cv.getContext("2d"), r = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+  const i = S.people.indexOf(name), gran = name === "grandma", blank = name === S.ghost && !gran;
+  r(0, 0, 16, 16, "#120e1f"); r(1, 1, 14, 14, blank ? "#8a8f9c" : pick(BACK, LOOK, i * 2));
+  const sk = blank ? "#d7dbe3" : pick(SKIN, LOOK, i * 2 + 1), hr = gran ? "#d7dbe3" : pick(HAIR, LOOK, i + 2);
+  r(3, 13, 10, 2, blank ? "#d7dbe3" : pick(BACK, LOOK, i * 2 + 3)); r(4, 4, 8, 8, sk);
+  if (!blank) {
+    r(4, 3, 8, 2, hr);
+    if (gran) { r(6, 1, 4, 2, hr); r(3, 4, 1, 3, hr); r(12, 4, 1, 3, hr); r(5, 6, 3, 3, "#120e1f"); r(9, 6, 3, 3, "#120e1f"); r(6, 7, 1, 1, "#fbf6e9"); r(10, 7, 1, 1, "#fbf6e9"); r(8, 7, 1, 1, "#120e1f"); }
+    else { if (i === 0) { r(3, 4, 1, 8, hr); r(12, 4, 1, 8, hr); } r(6, 7, 1, 2, "#120e1f"); r(9, 7, 1, 2, "#120e1f"); }
+    r(7, 10, 3, 1, "#120e1f");
+  }
+  return cv;
+}
+
+// ---------- the beat: a line lands, holds long enough to read, then the next one ----------
+let beat = 0;
+const LINES = S.lines.map(([who, text, flag, rename], i) => {
+  const hit = flag === "hit", words = text.split(/\s+/).length;
+  const dots = i === 0 || who === "me" || who === "sys" ? 0 : hit ? 5 : 1; // how long they're "typing"
+  const L = { who, text, hit, rename, i, dotsAt: beat, at: beat + dots };
+  beat = L.at + (hit ? 5 : clamp(Math.ceil((0.75 + words * 0.24) / Kit.B), 2, 4));
+  return L;
+});
+const DROP = LINES.find((L) => L.hit).at, END = beat, LAST = OUTRO === "card" ? END + 5 : END;
+const g = Kit.grid(DROP, LAST, OUTRO === "card" ? [END] : []);
+const at = g.at, DURATION = at(LAST) + (OUTRO === "card" ? 3.0 : 4.0);
+const SFX = g.sfx.concat(LINES.filter((L) => !L.hit && L.i).map((L) => ({ t: +at(L.at).toFixed(3), kind: "pop", n: 0 })), [{ t: +at(END + 1.5).toFixed(3), kind: "pop", n: 0 }]);
+
+// ---------- the page ----------
+$("hook").textContent = S.hook;
+if (S.hook.length > 28) $("hook").style.fontSize = "54px";
+S.people.forEach((n) => $("faces").appendChild(face(n)));
+$("ct").textContent = `${S.people.length + 1} people`;
+const fitName = (n) => { $("nm").textContent = n; $("nm").style.fontSize = (n.length < 20 ? 62 : n.length < 28 ? 50 : 38) + "px"; };
+LINES.forEach((L) => {
+  const m = document.createElement("div"); L.el = m;
+  m.className = "m" + (L.who === "me" ? " me" : L.who === "sys" ? " sys" : "");
+  if (L.who === "sys") m.innerHTML = `<span>${esc(L.text)}</span>`;
+  else m.innerHTML = (L.who === "me" ? "" : `<div class="who">${esc(L.who)}</div>`) + `<div class="b ${L.who === "me" ? "" : "in"} ${L.hit ? "gold" : ""}"${L.hit ? ` style="font-size:${F.length < 12 ? 104 : F.length < 26 ? 80 : 68}px"` : ""}>${esc(L.text)}</div>`;
+  if (L.who !== "me" && L.who !== "sys") { const f = face(L.who); f.className = "av"; m.appendChild(f); }
+  $("list").appendChild(m);
+  if (L.at > L.dotsAt) { // the same row while they're still typing
+    const d = document.createElement("div"); d.className = "m"; L.dots = d;
+    d.innerHTML = `<div class="who">${esc(L.who)}</div><div class="b in dots"><i></i><i></i><i></i></div>`;
+    const f = face(L.who); f.className = "av"; d.appendChild(f); $("list").appendChild(d);
+  }
+});
+$("clock").textContent = S.time;
+$("date").textContent = P(1, ["one new message", "tuesday", "do not disturb: off"]);
+const note = (el, a, b, tx, big) => { el.innerHTML = `<div class="top"><span>${esc(a)}</span><span>${esc(b)}</span></div><div class="tx" style="font-size:${big}px">${esc(tx)}</div>`; };
+note($("n0"), `${S.ghost} · ${LINES.filter((L) => L.rename).map((L) => L.rename).pop() || S.name}`, "now", F, F.length < 18 ? 110 : F.length < 30 ? 84 : 66);
+note($("n1"), "deep shelf", "now", P(2, ["almost nobody said it. new prompts are up, link in bio", "rarest answer of the day. today's is live, link in bio", "that's a first edition. think you'd get one? link in bio"]), 60);
+$("hd").innerHTML = Kit.handle();
+if (OUTRO === "card") $("card").innerHTML = Kit.card("new prompts every day");
+
+let H = 0;
+function layout() {
+  // a wrapped bubble keeps the full width; pull it in to its longest line
+  for (const L of LINES) {
+    const b = L.el.querySelector(".b"); if (!b) continue;
+    const range = document.createRange(); range.selectNodeContents(b);
+    b.style.width = Math.ceil(range.getBoundingClientRect().width) + 62 + "px";
+  }
+  let y = 30;
+  for (const L of LINES) {
+    const h = L.el.offsetHeight;
+    L.y = y; L.h = h; L.el.style.top = y + "px";
+    if (L.dots) { L.dh = L.dots.offsetHeight; L.dots.style.top = y + "px"; }
+    y += h + (L.who === "sys" ? 34 : 30);
+  }
+  H = $("clip").clientHeight;
+}
+// how far the chat has scrolled: each new row pushes the older ones up once the screen is full
+function scrollAt(t) {
+  let s = 0;
+  const go = (from, bottom) => { if (t >= from) { const to = Math.max(s, bottom + 40 - H); s += (to - s) * outCubic(clamp((t - from) / 0.22)); } };
+  for (const L of LINES) { if (L.dots) go(at(L.dotsAt), L.y + L.dh); go(at(L.at), L.y + L.h); }
+  return s;
+}
+
+function seek(t) {
+  let name = S.name;
+  for (const L of LINES) {
+    const a = at(L.at), on = t >= a;
+    L.el.style.opacity = on ? 1 : 0;
+    if (on && L.rename) name = L.rename;
+    const b = L.el.querySelector(".b, span"), x = L.i === 0 ? 1 : clamp((t - a) / 0.16);
+    b.style.transform = `scale(${(L.hit ? 1.25 - 0.25 * outBack(x) + 0.03 * g.punch(t) * (t < a + 1.5) : 0.7 + 0.3 * outBack(x)).toFixed(3)})`;
+    if (L.dots) {
+      const d = t >= at(L.dotsAt) && !on;
+      L.dots.style.opacity = d ? 1 : 0;
+      // the ghost's dots stop for a moment, as if they thought better of it, then come back
+      const gone = L.hit && t >= at(L.at - 2.5) && t < at(L.at - 1.75);
+      L.dots.querySelector(".b").style.opacity = gone ? 0 : 1;
+      L.dots.querySelectorAll("i").forEach((el, k) => { el.style.transform = `translateY(${Math.floor(t * 6 + 9 - k) % 4 === 0 ? -12 : 0}px)`; });
+    }
+  }
+  if ($("nm").textContent !== name) fitName(name);
+  // slow push in while the dots hang there, a shake when the answer lands
+  const hit = t - at(DROP), wait = clamp((t - at(DROP - 5)) / at(5));
+  const z = hit < 0 ? 1 + 0.05 * wait : 1 + 0.05 * (1 - clamp(hit / 0.2));
+  const sh = hit >= 0 && hit < 0.3 ? Math.round((h3(Math.floor(t * 30), 1, 2) - 0.5) * 26 * (1 - hit / 0.3)) : 0;
+  $("list").style.transform = `translate(${sh}px, ${(-scrollAt(t)).toFixed(1)}px)`;
+  $("clip").style.transformOrigin = "20% 90%"; $("clip").style.transform = `scale(${z.toFixed(4)})`;
+  // the lock screen
+  const e = t - at(END), card = OUTRO === "card" && t >= at(LAST);
+  $("lock").style.opacity = e >= 0 ? 1 : 0;
+  [["n0", 0.15], ["n1", at(1.5)]].forEach(([id, d]) => { const x = clamp((e - d) / 0.2); $(id).style.opacity = x > 0 && !card ? 1 : 0; $(id).style.transform = `translateY(${Math.round((1 - outBack(x)) * -70)}px)`; });
+  ["clock", "date", "hd"].forEach((id) => ($(id).style.opacity = card ? 0 : 1));
+  if (OUTRO === "card") slam($("card"), t, g, LAST, LAST + 9, 1.4);
+  const since = Math.min(...[DROP, END, LAST].map((b) => (t >= at(b) ? t - at(b) : 9)));
+  $("flash").style.opacity = since < 0.3 ? (0.45 * Math.exp(-since * 12)).toFixed(3) : 0;
+}
+
+window.REEL = { duration: DURATION, cover: at(DROP) + 1.2, sfx: SFX, peak: 0.5, seek(t) { seek(t); return true; } };
+document.fonts.ready.then(() => { layout(); fitName(S.name); $("n0").style.top = "700px"; $("n1").style.top = 700 + $("n0").offsetHeight + 44 + "px"; REEL.seek(0); document.body.dataset.ready = "1"; });
+</script>
+</body>
+</html>

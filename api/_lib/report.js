@@ -66,6 +66,23 @@ async function snapshot(date, { withSocial = true, save = true, now = new Date()
   return snap;
 }
 
+// What Instagram gained between two snapshots. The queue drops posts a few days after they go up, so the
+// totals cover a moving set of posts and can fall while every post gains: likes, comments and views are
+// counted post by post, over the posts in the newer snapshot (a new post counts in full). Pure, for tests.
+function instagramChange(cur, prev) {
+  const change = {};
+  if (cur.followers != null && prev.followers != null) change.followers = cur.followers - prev.followers;
+  const before = new Map((prev.perPost || []).map((p) => [p.id, p]));
+  if (cur.perPost && prev.perPost) for (const k of ["likes", "comments", "views"]) {
+    if (cur[k] == null || prev[k] == null) continue;
+    change[k] = cur.perPost.reduce((n, p) => {
+      const was = before.get(p.id);
+      return p[k] == null || (was && was[k] == null) ? n : n + p[k] - (was ? was[k] : 0);
+    }, 0);
+  }
+  return change;
+}
+
 // The last `days` finished days (newest first), today so far, and retention by first-visit day.
 async function report(days = 7, now = new Date(), live = false) {
   const today = utcToday(now);
@@ -74,13 +91,10 @@ async function report(days = 7, now = new Date(), live = false) {
   const daysOut = await Promise.all(dates.map(async (d, i) => parse(saved && saved[i]) || { ...(await snapshot(d, { withSocial: false, save: false, now })), note: "no morning snapshot; site numbers only" }));
   // snapshots saved before STARTS_SINCE existed still carry a rate
   daysOut.forEach((s) => { if (s.date < STARTS_SINCE && s.site) s.site.finishRate = null; });
-  // day-over-day change in the running social totals
+  // day-over-day change in the social numbers
   daysOut.forEach((s, i) => {
     const prev = daysOut.slice(i + 1).find((p) => p.instagram && p.instagram.followers != null);
-    if (s.instagram && prev) {
-      s.instagram.change = {};
-      for (const k of ["followers", "likes", "comments", "views"]) if (s.instagram[k] != null && prev.instagram[k] != null) s.instagram.change[k] = s.instagram[k] - prev.instagram[k];
-    }
+    if (s.instagram && prev) s.instagram.change = instagramChange(s.instagram, prev.instagram);
   });
   const cohorts = Array.from({ length: 31 }, (_, i) => shift(today, -1 - i));
   const retention = (await analytics.retention(cohorts, today)).filter((r) => r.size);
@@ -89,4 +103,4 @@ async function report(days = 7, now = new Date(), live = false) {
   return out;
 }
 
-module.exports = { snapshot, report, site, social, shift, utcToday, isoDay };
+module.exports = { snapshot, report, instagramChange, site, social, shift, utcToday, isoDay };

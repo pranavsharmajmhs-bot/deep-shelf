@@ -112,3 +112,10 @@ test("the site stays within the Hobby plan's 12 functions per deployment", () =>
   const n = walk(path.join(__dirname, "..", "api")).length;
   assert.ok(n <= 12, `api/ has ${n} functions; Vercel Hobby refuses more than 12, so fold new endpoints into existing files`);
 });
+
+test("Instagram gains are counted post by post, so a post leaving the queue is not a loss", () => {
+  const { instagramChange } = require("../api/_lib/report");
+  const prev = { followers: 30, likes: 90, comments: 9, views: 6827, perPost: [{ id: "old", likes: 60, comments: 5, views: 5000 }, { id: "a", likes: 30, comments: 4, views: 1827 }] };
+  const cur = { followers: 32, likes: 41, comments: 5, views: 2100, perPost: [{ id: "a", likes: 33, comments: 4, views: 1900 }, { id: "new", likes: 8, comments: 1, views: 200 }] };
+  assert.deepStrictEqual(instagramChange(cur, prev), { followers: 2, likes: 11, comments: 1, views: 273 });
+});
