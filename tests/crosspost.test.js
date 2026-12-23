@@ -126,6 +126,14 @@ test("a disconnected or missing channel, a bad key and no key are all reported, 
   });
 });
 
+test("YouTube gets one Reel a day, the skit when there is one; TikTok gets them all", () => {
+  const q = [["a", "2026-12-26T13:00:00Z", "shift"], ["b", "2026-12-26T22:00:00Z", "skit"], ["c", "2026-12-27T13:00:00Z", "chat"], ["d", "2026-12-27T22:00:00Z", "loot"]]
+    .map(([id, at, format]) => reel({ id, at, format, until: null }));
+  assert.deepStrictEqual(xp.platformsOf(q), { a: ["tiktok"], b: ["tiktok", "youtube"], c: ["tiktok", "youtube"], d: ["tiktok"] });
+  const { due } = xp.plan(q, new Date("2026-12-26T13:05:00Z"), new Set());
+  assert.deepStrictEqual(due.map((x) => [x.p.id, x.platforms.length]), [["a", 1], ["b", 2]]);
+});
+
 test("every queued Reel's wording fits TikTok and YouTube", () => {
   for (const p of QUEUE.filter((x) => x.video)) {
     const y = xp.youtube(p.caption), t = xp.caption(p.caption);

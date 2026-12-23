@@ -131,4 +131,4 @@ What the script doesn't do that the old Claude task did: invent a new format eac
 - Same video, with "link in bio" and Instagram-only hashtags swapped out, and a YouTube title taken from the prompt. The Instagram library track isn't in the file and Buffer can't add sounds, so these copies only have the Reel's own sound effects and voices.
 - `/api/ig-status` lists every copy under `crosspost`, and the morning rundown says when one failed. A copy stuck on `sending` means Buffer never answered: check Buffer before doing anything, since it may have gone up.
 - Setting (Vercel, Production): `BUFFER_API_KEY`, from publish.buffer.com/settings/api. It lasts at most a year. Redeploy after changing it. Removing it switches cross-posting off.
-- Buffer's free plan allows 2 YouTube posts a day, which is what `perDay: 2` in `formats.json` gives. At 3 a day the third is refused on YouTube.
+- Accounts: @usedeepshelf on both. Buffer's free plan allows 1 YouTube post a day, so TikTok gets every Reel and YouTube gets one: that day's skit, or its first Reel if there is no skit.

@@ -17,7 +17,7 @@
 //
 // Settings (Vercel env, Production): BUFFER_API_KEY, a personal key from publish.buffer.com/settings/api
 // with posts, channels, account and assets permissions. Keys last at most a year.
-// Free plan: 2 YouTube posts a day, 10 waiting posts per channel, 100 requests per 15 minutes.
+// Free plan: 1 YouTube post a day (so YouTube gets one Reel a day, see platformsOf), 10 waiting posts per channel, 100 requests per 15 minutes.
 //
 // Redis keys: xp:<platform>:<id> {state: sending|scheduled|sent|error|missed|skipped, post?, due?, link?, error?, t},
 // xp:err:<platform>:<id> {msg, t} for a refusal that will be retried, xp:asset:<id> Buffer's copy
@@ -30,7 +30,7 @@ const API = "https://api.buffer.com";
 const UPLOAD = "https://uploads.buffer.com/uploads/url";
 const PLATFORMS = ["tiktok", "youtube"];
 const NAMES = { tiktok: "TikTok", youtube: "YouTube" };
-const HANDLE = "playdeepshelf";
+const HANDLE = "usedeepshelf"; // on both; Instagram is @playdeepshelf
 const LINK = "deepshelf.io";
 const HORIZON = 18 * 3600000;  // the longest gap between runs is 15 h, plus up to an hour of cron drift
 const RUN_BUDGET = 200000;     // ms after which a run starts nothing new; the function may run for 300 s
@@ -39,6 +39,19 @@ const KEEP = String(60 * 86400);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const key = () => (process.env.BUFFER_API_KEY || "").trim() || null;
 const untilOf = (p) => (p.until ? Date.parse(p.until) : Date.parse(p.at) + 86400000);
+
+// Where each Reel goes: {id: [platforms]}. TikTok gets them all. YouTube gets one per New York day,
+// all Buffer's free plan allows: a skit if there is one (they do best), else the day's first. Pure.
+const dayOf = (p) => new Date(p.at).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+function platformsOf(queue) {
+  const best = new Map(), skit = (p) => /^skit/.test(p.format || "");
+  const reels = queue.filter((p) => p.video).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  for (const p of reels) {
+    const b = best.get(dayOf(p));
+    if (!b || (skit(p) && !skit(b))) best.set(dayOf(p), p);
+  }
+  return Object.fromEntries(reels.map((p) => [p.id, best.get(dayOf(p)) === p ? PLATFORMS : ["tiktok"]]));
+}
 
 // ---------- wording ----------
 
@@ -86,9 +99,9 @@ function postInput(p, platform, channelId, assetId, now) {
 // Which Reels go to which platform now, and which missed their window. `done` holds
 // "<platform>:<id>" for everything already dealt with. Pure, for tests.
 function plan(queue, now, done, horizon = HORIZON) {
-  const t = now.getTime(), due = [], missed = [];
+  const t = now.getTime(), due = [], missed = [], to = platformsOf(queue);
   for (const p of queue.filter((x) => x.video).sort((a, b) => Date.parse(a.at) - Date.parse(b.at))) {
-    const open = PLATFORMS.filter((f) => !done.has(f + ":" + p.id));
+    const open = to[p.id].filter((f) => !done.has(f + ":" + p.id));
     if (!open.length || Date.parse(p.at) > t + horizon) continue;
     (untilOf(p) <= t ? missed : due).push({ p, platforms: open });
   }
@@ -174,7 +187,8 @@ async function create(input) {
 
 const stateKey = (f, p) => `xp:${f}:${p.id}`;
 async function states(queue) {
-  const keys = queue.filter((p) => p.video).flatMap((p) => PLATFORMS.map((f) => ({ f, p })));
+  const to = platformsOf(queue);
+  const keys = queue.filter((p) => p.video).flatMap((p) => to[p.id].map((f) => ({ f, p })));
   if (!keys.length) return [];
   const [vals, errs] = await store.run([["MGET", ...keys.map((x) => stateKey(x.f, x.p))], ["MGET", ...keys.map((x) => `xp:err:${x.f}:${x.p.id}`)]]);
   return keys.map((x, i) => ({ ...x, s: parse(vals[i]), err: parse(errs[i]) }));
@@ -267,7 +281,7 @@ async function status(now = new Date(), queue = QUEUE) {
   const [last] = await store.run([["GET", "xp:last"]]);
   return {
     configured: !!key(), lastRun: parse(last),
-    posts: (await states(near)).map(({ f, p, s, err }) => ({
+    posts: (await states(queue)).filter((x) => near.includes(x.p)).map(({ f, p, s, err }) => ({
       platform: f, id: p.id, at: p.at, state: s ? s.state : "waiting",
       ...(s && s.link ? { link: s.link } : {}),
       ...(s && s.error ? { error: s.error } : err && !s ? { error: err.msg } : {}),
@@ -275,4 +289,4 @@ async function status(now = new Date(), queue = QUEUE) {
   };
 }
 
-module.exports = { caption, youtube, postInput, plan, run, status, PLATFORMS, NAMES };
+module.exports = { platformsOf, caption, youtube, postInput, plan, run, status, PLATFORMS, NAMES };
