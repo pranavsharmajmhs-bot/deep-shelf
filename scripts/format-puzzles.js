@@ -9,7 +9,7 @@ function format(days) {
   const j = JSON.stringify;
   const out = days.map((d) => {
     const prompts = d.prompts.map((p) => {
-      const head = `{"q": ${j(p.q)}, "src": ${j(p.src)}` + (p.rule ? `, "rule": ${j(p.rule)}` : "") + (p.people ? `, "people": true` : "");
+      const head = `{"q": ${j(p.q)}, "src": ${j(p.src)}` + (p.rule ? `, "rule": ${j(p.rule)}` : "") + (p.people ? `, "people": true` : "") + (p.known ? `, "known": ${j(p.known)}` : "");
       const row = (e) => "        [" + e.map((x) => j(x)).join(", ") + "]";
       let out = `      ${head}, "a": [\n${p.a.map(row).join(",\n")}\n      ]`;
       if (p.from && Object.keys(p.from).length)
