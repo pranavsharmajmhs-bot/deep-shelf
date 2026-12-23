@@ -22,7 +22,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { execFileSync } = require("child_process");
-const { chromium } = require("playwright");
+
 const sfx = require("./sfx");
 
 const ROOT = path.join(__dirname, "..");
@@ -44,8 +44,39 @@ const TAGS = "#deepshelf #bookstagram #booklover #booktrivia #bookgame";
 const numberOf = (iso) => Math.round((Date.parse(iso + "T00:00:00Z") - START) / DAY) + 1;
 const addDays = (iso, n) => new Date(Date.parse(iso + "T00:00:00Z") + n * DAY).toISOString().slice(0, 10);
 const weekday = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" });
-// The teaser rotates through the five slots so every kind of prompt gets a turn.
-const slotFor = (iso) => (numberOf(iso) * 2) % 5;
+// Which of a day's five prompts its morning Reel teases (and the next evening's Reel answers).
+// It used to rotate through the five slots. Over the first 58 Reels the prompt mattered as much as the
+// format: every "a book with X in its title" Reel got 530+ views (median 1,304), while "a book by
+// <author>" had a median of 154 and one book's cast 203, because anyone can play the first kind and only
+// a reader of that book can play the others. So every other day teases the title prompt, and the days
+// between draw from the rest, leaning toward the prompts most people can answer.
+const TOPIC_WEIGHT = { title: 3, myth: 1.5, open: 1.5, cast: 1, author: 0.1 };
+function topicOf(q) {
+  const s = String(q).toLowerCase();
+  if (/\bin its title\b/.test(s)) return "title";
+  if (/\b(myth|gods?|goddess|titan|folklore|legends?|muses|olympian|arabian nights|ramayana|shahnameh|round table)\b/.test(s)) return "myth";
+  if (/^name an? (book|novel|story|play|mystery|poem)\b.*\bby\b/.test(s)) return "author";
+  if (/^name (a|an|the|someone|one)\b.*\b(character (in|from)|character$|member of|cat$)/.test(s)) return "cast";
+  return "open";
+}
+const NEW_TEASER_FROM = "2026-12-24"; // days before this were teased by the old rotation, and their reveals must match
+const teaserCache = new Map();
+function slotFor(iso) {
+  if (iso < NEW_TEASER_FROM) return (numberOf(iso) * 2) % 5;
+  if (teaserCache.has(iso)) return teaserCache.get(iso);
+  const day = BY_DATE.get(iso);
+  if (!day) return (numberOf(iso) * 2) % 5;
+  const usable = day.prompts.map((p, i) => ({ i, topic: topicOf(p.q), p })).filter((x) => [0, 1, 2, 3, 4].every((t) => x.p.a.some((e) => e[0] === t)));
+  const title = usable.find((x) => x.topic === "title"), rest = usable.filter((x) => x.topic !== "title");
+  let pick = title;
+  if (!title || (numberOf(iso) % 2 === 1 && rest.length)) {
+    let r = rnd(iso, 7, "teaser") * rest.reduce((a, x) => a + TOPIC_WEIGHT[x.topic], 0);
+    pick = rest.find((x) => (r -= TOPIC_WEIGHT[x.topic]) <= 0) || rest[rest.length - 1];
+  }
+  const slot = pick ? pick.i : (numberOf(iso) * 2) % 5;
+  teaserCache.set(iso, slot);
+  return slot;
+}
 const tidy = (s) => s.replace(/--/g, "—").replace(/\.\.\.\.?/g, "…").replace(/_([^_]+)_/g, "$1");
 const lowerFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 // Every Reel gets its own track, never one another Reel has had (Pranav, Dec 5: "dont reuse
@@ -99,9 +130,13 @@ async function shoot(page, data, file, type = "png") {
 
 // Which page draws each kind of Reel; everything else is social/reel.html.
 // the settings skit.html can play in, for each slot (see sceneFor in main)
-const SKIT_SCENES = { today: ["kitchen", "class", "bedroom"], reveal: ["class", "bedroom", "lockers", "office"] };
+const SKIT_SCENES = { today: ["court", "library", "diner", "lab", "kitchen", "class", "bedroom"], reveal: ["bridge", "vip", "gameshow", "dinner", "class", "bedroom", "lockers", "office"] };
 const PAGES = { loot: "loot.html", tierlist: "tierlist.html", bold: "bold.html", boss: "boss.html", rarer: "rarer.html", chat: "chat.html", skit: "skit.html", appraisal: "appraisal.html",
   build: "build.html", planets: "planets.html", platform: "platform.html", huss: "huss.html", town: "town.html", speedrun: "speedrun.html", shift: "shift.html" };
+// Seconds of build-up cut from the front. These pages put their first answer on screen at 6 s, but the
+// average viewer had left by 5 to 8 s; the skits, which start on people talking, hold for 11. So the video
+// starts this far into the page, with the prompt already up and the first answer about 3 s away.
+const LEAD = { loot: 3, tierlist: 3.8, boss: 3, chat: 2.4, speedrun: 4.3, appraisal: 3, build: 3, shift: 2.4 };
 const GL_PAGES = new Set(["build", "platform", "huss", "town"]); // three.js pages (see glBrowser in main)
 
 // A Reel (social/reel.html, or one of the edit-style pages above): every frame
@@ -130,16 +165,20 @@ async function shootReel(page, data, mp4, coverJpg) {
   const url = "file://" + path.join(__dirname, PAGES[data.kind] || "reel.html") + "?n=" + (++shots) + "#" + encodeURIComponent(JSON.stringify(data));
   await page.goto(url);
   await page.waitForSelector("body[data-ready]");
-  const { duration, cues, coverAt, top, crf, voice } = await page.evaluate(() => ({ duration: REEL.duration, cues: REEL.sfx, coverAt: REEL.cover, top: REEL.peak, crf: REEL.crf, voice: REEL.voice }));
+  const lead = LEAD[data.kind] || 0;
+  let { duration, cues, coverAt, top, crf, voice } = await page.evaluate(() => ({ duration: REEL.duration, cues: REEL.sfx, coverAt: REEL.cover, top: REEL.peak, crf: REEL.crf, voice: REEL.voice }));
+  coverAt = coverAt ?? duration - 0.02;
+  duration -= lead;
+  if (lead) cues = [{ t: 0, kind: "impact", n: 0 }, ...cues.filter((c) => c.t > lead).map((c) => ({ ...c, t: +(c.t - lead).toFixed(3) }))];
   if (data.silent) cues.length = 0; // a silent track, for a video that gets its sound added by hand in the app
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "reel-"));
   const frames = Math.ceil(duration * FPS);
   for (let f = 0; f < frames; f++) {
-    await page.evaluate((t) => REEL.seek(t), f / FPS);
+    await page.evaluate((t) => REEL.seek(t), lead + f / FPS);
     await page.screenshot({ path: path.join(tmp, String(f).padStart(4, "0") + ".png"), type: "png" }); // lossless frames encode about 30% smaller
   }
   // the cover (the grid shows its middle 3:4): the last frame, with everything on screen, unless the page names a better moment
-  await page.evaluate((t) => REEL.seek(t), coverAt ?? duration - 0.02);
+  await page.evaluate((t) => REEL.seek(t), coverAt);
   await page.screenshot({ path: coverJpg, type: "jpeg", quality: 92 });
   sfx.writeWav(path.join(tmp, "sfx.wav"), cues, frames / FPS, top);
   if (lines && voice && voice.length) {
@@ -199,8 +238,9 @@ const allOf = (p, t) => p.a.filter((e) => e[0] === t).map((e) => e[1]);
 const picksOf = (p, look) => [0, 1, 2, 3, 4].map((t) => { const l = allOf(p, t); return l[(look + t) % Math.min(3, l.length)]; });
 const pickL = (list, look, salt = 0) => list[(((look + salt) % list.length) + list.length) % list.length];
 const EDIT_TAGS = "#deepshelf #booktok #bookstagram #booktrivia";
-// the last line of an edit-style caption: often nothing, since these are meant to play like clips rather than ads
-const soft = (look) => { const line = pickL(["", `new shelf daily, link in bio`, "", `play it free at ${SITE}`, `the game's in bio`], look); return line ? ["", line] : []; };
+// the last line of an edit-style caption. It used to be empty two times in five; but only about 1 viewer in
+// 150 ever reached the site, and nothing in a clip says it comes from a game, so now it always says so.
+const soft = (look) => ["", pickL([`it's a free daily game, link in bio`, `new shelf daily, link in bio`, `there's a new one every day, link in bio`, `play it free at ${SITE}`, `the game's in bio, it's free`], look)];
 // "the The Big Bad Wolf train" reads wrong: drop a leading "The" inside a sentence
 const bare = (s) => String(s).replace(/^the /i, "");
 const FORMATS = {
@@ -426,7 +466,9 @@ const FORMATS = {
       `play along: ${lowerFirst(p.q)}, rarer or not. 3/3 or nah? 👇`,
     ], look), ...soft(look + 4), ``, EDIT_TAGS] }) },
 };
-const WEIGHTS = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, "formats.json"), "utf8")).weights || {}; } catch (e) { return {}; } })();
+const PLAN = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, "formats.json"), "utf8")); } catch (e) { return {}; } })();
+const WEIGHTS = PLAN.weights || {};
+const PER_DAY = PLAN.perDay || 3; // 2 = morning teaser + evening reveal; 3 adds a noon reveal
 // a repeatable random number for a day, slot and format (the same week always renders the same)
 const rnd = (iso, n, f = "") => { let x = (numberOf(iso) * 2654435761 + n * 40503) >>> 0; for (const ch of f) x = (Math.imul(x ^ ch.charCodeAt(0), 2246822519) + 3266489917) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822507) >>> 0; x ^= x >>> 13; return (x >>> 0) / 4294967296; };
 // Picks the format for one slot. `history` is every format used so far, oldest first. The formats
@@ -440,7 +482,8 @@ function pickFormat(slot, history, ok, avoid = [], iso = "", n = 0) {
   const gap = (f) => { const i = mine.lastIndexOf(f); return i < 0 ? mine.length + 3 : mine.length - i; };
   const live = Object.keys(FORMATS).filter((f) => FORMATS[f].slot === slot && (WEIGHTS[f] ?? 1) > 0).length;
   const cool = Math.max(1, Math.floor(live / 2));
-  const fresh = pool.filter((f) => gap(f) > cool);
+  // a skit changes its room, cast and script every time, so it only has to skip one pick
+  const fresh = pool.filter((f) => gap(f) > (f.startsWith("skit") ? 1 : cool));
   const choices = (fresh.length ? fresh : pool).sort();
   const score = choices.map((f) => (WEIGHTS[f] ?? 1) * (1 + 0.3 * Math.min(gap(f), 8)));
   let r = rnd(iso, n) * score.reduce((a, b) => a + b, 0);
@@ -462,6 +505,7 @@ async function main() {
     process.exit(1);
   }
   fs.mkdirSync(out, { recursive: true });
+  const { chromium } = require("playwright"); // loaded here so the tests can read this file without it
   const browser = await chromium.launch();
   // The 3D pages draw with WebGL, which headless Chromium runs on SwiftShader, and load three.js as a
   // module from social/vendor, which a file:// page may only do with file access. They get a browser
@@ -552,7 +596,7 @@ async function main() {
       const scene = made.data.kind === "skit" ? sceneFor(f, look) : null;
       history.push(f);
       const id = `${iso}-${n}-${f}`;
-      posts.push({ id, format: f, look, ...(scene ? { scene } : {}), title: `${weekday(iso)}, ${["", "morning", "noon", "evening"][n]}: ${made.title} (look ${look}${scene ? ", " + scene : ""})`, reel: true,
+      posts.push({ id, format: f, look, topic: topicOf(p.q), ...(scene ? { scene } : {}), title: `${weekday(iso)}, ${["", "morning", "noon", "evening"][n]}: ${made.title} (look ${look}${scene ? ", " + scene : ""})`, reel: true,
         music: trackInfo(trackFor(id, FORMATS[f].moods, iso, n, taken, release)), ...when, data: { ...made.data, beat: false, ...(scene ? { scene } : {}) }, caption: made.caption });
     };
     for (let i = 0; i < DAYS; i++) {
@@ -562,7 +606,7 @@ async function main() {
       const tp = d.prompts[slotFor(iso)];
       const fm = pickFormat("today", history, (f) => FORMATS[f].ok(tp), [], iso, 1);
       if (fm) add(iso, 1, fm, tp, SLOTS.prompt(iso));
-      if (new Date(iso + "T00:00:00Z").getUTCDay() === 0) {
+      if (new Date(iso + "T00:00:00Z").getUTCDay() === 0 && (WEIGHTS.passage ?? 1) > 0) {
         const ps = PASSAGES[(numberOf(iso) - 1) % PASSAGES.length];
         posts.push({ id: `${iso}-2-passage`, format: "passage", title: `${weekday(iso)}, noon: passage`, reel: true, music: trackInfo(trackFor(`${iso}-2-passage`, ["chill"], iso, 4, taken, release)), ...SLOTS.passage(iso),
           data: { kind: "passage", seed: numberOf(iso) + 90, text: tidy(ps.text), author: ps.author, book: ps.book, year: ps.year }, caption: [
@@ -573,7 +617,7 @@ async function main() {
       // evening: yesterday's teaser, answered; noon: yesterday's most-answered other prompt
       const ep = y.prompts[slotFor(yIso)];
       const np = y.prompts.filter((p, k) => k !== slotFor(yIso) && full(p)).sort((a, b) => b.a.length - a.a.length)[0];
-      const fn = np ? pickFormat("reveal", history, (f) => FORMATS[f].ok(np), [], iso, 2) : null;
+      const fn = np && PER_DAY > 2 ? pickFormat("reveal", history, (f) => FORMATS[f].ok(np), [], iso, 2) : null;
       if (fn) add(iso, 2, fn, np, SLOTS.noon(iso));
       const fe = ep ? pickFormat("reveal", history, (f) => FORMATS[f].ok(ep), fn ? [fn] : [], iso, 3) : null;
       if (fe) add(iso, 3, fe, ep, SLOTS.answers(iso));
@@ -634,7 +678,7 @@ async function main() {
     fs.writeFileSync(path.join(__dirname, "music.json"), JSON.stringify(MUSIC, null, 1) + "\n");
     for (const p of posts) {
       const item = p.reel
-        ? { id: p.id, ...(p.format ? { format: p.format } : {}), ...(Number.isInteger(p.look) ? { look: p.look } : {}), ...(p.scene ? { scene: p.scene } : {}), video: `ig/${p.id}.mp4`, cover: `ig/${p.id}-cover.jpg`, music: p.music || null, ...(p.data.voice ? { mix: { music: 30, video: 100 } } : {}), caption: p.caption, at: p.at || now, until: p.until || null }
+        ? { id: p.id, ...(p.format ? { format: p.format } : {}), ...(Number.isInteger(p.look) ? { look: p.look } : {}), ...(p.topic ? { topic: p.topic } : {}), ...(p.scene ? { scene: p.scene } : {}), video: `ig/${p.id}.mp4`, cover: `ig/${p.id}-cover.jpg`, music: p.music || null, ...(p.data.voice ? { mix: { music: 30, video: 100 } } : {}), caption: p.caption, at: p.at || now, until: p.until || null }
         : { id: p.id, image: `ig/${p.id}.jpg`, caption: p.caption, at: p.at || now, until: p.until || null };
       const i = q.findIndex((e) => e.id === p.id);
       if (i >= 0) q[i] = item; else q.push(item);
@@ -650,4 +694,5 @@ async function main() {
   }
   console.log("wrote", fs.readdirSync(out).length, "files to", out);
 }
-main().catch((e) => { console.error(e); process.exit(1); });
+if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
+module.exports = { topicOf, slotFor, pickFormat, FORMATS, WEIGHTS };

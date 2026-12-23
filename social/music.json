@@ -1377,6 +1377,116 @@
    ],
    "from": "popular",
    "added": "2026-12-20 by the weekly script"
+  },
+  {
+   "id": "357937420580685",
+   "title": "Set Adrift On Memory Bliss",
+   "artist": "P.M. Dawn",
+   "moods": [
+    "trending",
+    "groove"
+   ],
+   "from": "popular",
+   "added": "2026-12-23"
+  },
+  {
+   "id": "1190594504442436",
+   "title": "That's Life",
+   "artist": "Frank Sinatra",
+   "moods": [
+    "trending",
+    "funny"
+   ],
+   "from": "popular",
+   "added": "2026-12-23"
+  },
+  {
+   "id": "2419464615093902",
+   "title": "Bam Bam",
+   "artist": "Sister Nancy",
+   "moods": [
+    "trending",
+    "groove"
+   ],
+   "from": "popular",
+   "added": "2026-12-23"
+  },
+  {
+   "id": "675991622951253",
+   "title": "Back In Black",
+   "artist": "AC/DC",
+   "moods": [
+    "trending",
+    "hype"
+   ],
+   "from": "popular",
+   "added": "2026-12-23"
+  },
+  {
+   "id": "963038759730365",
+   "title": "Eyes Without a Face (Instrumental)",
+   "artist": "Comme Un Coeur",
+   "moods": [
+    "trending",
+    "pop"
+   ],
+   "from": "popular",
+   "added": "2026-12-23"
+  },
+  {
+   "id": "1248284389072876",
+   "title": "Doomsday (Instrumental)",
+   "artist": "MF DOOM",
+   "moods": [
+    "trending",
+    "groove"
+   ],
+   "from": "popular",
+   "added": "2026-12-23"
+  },
+  {
+   "id": "153895496555595",
+   "title": "All Caps (Instrumental)",
+   "artist": "MF Doom, Madlib",
+   "moods": [
+    "trending",
+    "hype"
+   ],
+   "from": "popular",
+   "added": "2026-12-23"
+  },
+  {
+   "id": "1724757909231222",
+   "title": "Avengers: Doomsday Theme",
+   "artist": "Vagda Music",
+   "moods": [
+    "trending",
+    "epic"
+   ],
+   "from": "popular",
+   "added": "2026-12-23"
+  },
+  {
+   "id": "895514992802890",
+   "title": "The Fate of Ophelia (Deep house)",
+   "artist": "Tony Mendiola",
+   "moods": [
+    "trending",
+    "pop"
+   ],
+   "from": "popular",
+   "added": "2026-12-23"
+  },
+  {
+   "id": "2403619383769725",
+   "title": "Desert Chant (from \"Dune: Part Three\")",
+   "artist": "Timothée Chalamet, Hans Zimmer",
+   "moods": [
+    "trending",
+    "epic"
+   ],
+   "from": "popular",
+   "added": "2026-12-23"
   }
  ],
  "deny": {

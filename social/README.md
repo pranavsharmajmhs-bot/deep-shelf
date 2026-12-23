@@ -7,12 +7,23 @@ node social/render-posts.js <out-dir> week 2026-12-07 [--queue | --dry]   # 7 da
 node social/render-posts.js <out-dir> starter                             # profile picture + the 3 intro picture posts
 ```
 
-Each day gets three Reels, and Sundays a fourth:
+Each day gets two Reels, morning and evening. (With `perDay: 3` in `formats.json` there is a noon one too, and the Sunday passage runs only if its weight is above 0.)
 
 - **morning** (13 UTC, about 8 AM New York): teases today's prompt (only its Paperback answer is shown).
 - **noon** (17 UTC): reveals yesterday's most-answered prompt other than the teaser, now that its day is over.
 - **evening** (22 UTC): reveals yesterday's teaser prompt, so the morning's question gets its answers a day later.
 - **passage** (Sundays, noon): that day's "From the stacks" passage, typed out.
+
+### What the numbers say (Dec 23, 2026)
+
+From the first 60 Reels (Dec 4 to 22):
+
+- **People talking beats type on a background.** The skits never flopped (6 of 6 over 600 views, 10.5 to 12 s average watch). Most others sat near 150 views and 4 to 8 s. A new format should have characters and a situation on the very first frame.
+- **The prompt matters as much as the format.** All 7 "a book with X in its title" Reels passed 530 views; "a book by <author>" had a median of 154. `slotFor` now teases the title prompt every other day and leans to broad prompts in between (`TOPIC_WEIGHT`). Small sample, so the weekly script logs views by prompt kind.
+- **Don't make viewers wait.** Pages with their first answer at 6 s lost the average viewer before or just after it. `LEAD` in `render-posts.js` cuts the front so it comes at about 2 to 3.5 s.
+- **Two a day** since Dec 24 (`perDay` in `formats.json`), as a test: the morning Reel teases a prompt and the next evening's answers it, so the skits can promise "the rarest answer drops tomorrow".
+
+Retired formats (weight 0) keep their pages, so any of them can come back.
 
 ### Formats rotate
 
@@ -106,7 +117,7 @@ Settings (Vercel, Production): `IG_ACCESS_TOKEN` and `CRON_SECRET` (Vercel sends
 Pranav (Dec 17, 2026): every recurring job should run as a script that uses no Claude usage. So the weekly Reels batch runs on GitHub Actions (`.github/workflows/weekly-reels.yml`, Sundays 14:47 UTC, free because the repo is public) through `scripts/weekly-reels.js`:
 
 - `plan`: the batch starts the day after the last queued Reel; with 8+ days queued it does nothing.
-- `prepare`: saves every Reel's latest numbers to `insights-log.json` (the queue forgets posts a few days after they go up), reweights `formats.json` by a fixed rule (1.6x the average views or better: +0.5, max 3; half or worse over 3+ posts: -0.3, min 0.3; a fifth or worse over 6+ posts: retired), adds trending songs only when Instagram marks them not explicit or they are by an artist already in the pool (a script can't hear lyrics, and the popular list is full of explicit rap), and tops the pool up with Sound Collection tracks so at least 60 stay unused.
+- `prepare`: saves every Reel's latest numbers to `insights-log.json` (the queue forgets posts a few days after they go up), reweights `formats.json` by a fixed rule (1.6x the typical views (geometric mean) or better: +0.5, max 6; half or worse over 3+ posts: -0.3, min 0.3; a fifth or worse over 6+ posts: retired), adds trending songs only when Instagram marks them not explicit or they are by an artist already in the pool (a script can't hear lyrics, and the popular list is full of explicit rap), and tops the pool up with Sound Collection tracks so at least 60 stay unused.
 - `render-posts.js week <start> --queue` renders the 7 days in HD, as before.
 - `finish`: checks every queued future Reel (file there, 1080x1920, 5-90 s, has sound, under 14 MB, cover, caption) and leaves broken ones out, then gives queued Reels a free trending track where one is available.
 - `npm test`, then a commit straight to main, which Vercel deploys.
