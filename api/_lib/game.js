@@ -867,7 +867,8 @@ async function readJson(req, limit = 2048) {
 // A light per-instance limit on guesses from one address. It stops simple scripted
 // floods; the Vercel firewall is the place for heavier protection.
 const hits = new Map();
-function rateLimited(req, max = 90, windowMs = 60000) {
+// Per address, and a whole school can share one: a class of 30 guessing at once must fit.
+function rateLimited(req, max = 400, windowMs = 60000) {
   const ip = String(req.headers["x-real-ip"] || req.headers["x-forwarded-for"] || "local").split(",")[0].trim();
   const now = Date.now();
   const rec = hits.get(ip);

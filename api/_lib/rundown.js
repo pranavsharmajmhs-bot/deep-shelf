@@ -115,6 +115,16 @@ function sections(rep, health) {
   }
   if (bits.length) out.push({ label: "Retention", text: bits.join("; ") + "." });
 
+  // Friends: only once there is something to report
+  const ev = {};
+  for (const [k, v] of Object.entries(s.events || {})) { const name = k.split(".")[0]; ev[name] = (ev[name] || 0) + v; }
+  const taps = Object.values(s.shares || {}).reduce((a, b) => a + b, 0), sent = (ev.share_done || 0) + (ev.copy_done || 0);
+  if (taps || ev.vs_open) {
+    let t = `${taps} tapped share or copy and ${sent} went through`;
+    if (ev.copy_failed) t += ` (${ev.copy_failed} couldn't copy)`;
+    out.push({ label: "Friends", text: `${t}. ${ev.vs_open || 0} opened a friend's challenge and ${ev.vs_finish || 0} finished one.` });
+  }
+
   // Worth noticing: simple rules, only when something stands out
   const notes = [];
   const avgV = avgOf(week, (d) => d.visitors);

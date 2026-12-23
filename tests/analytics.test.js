@@ -44,7 +44,7 @@ test("visits, starts, shares and guesses are counted, and returning players are 
   const hit = require("../api/stats"), guess = require("../api/guess");
   stats.useStore(fakeStore());
   const v = (pid, date, extra = {}) => call(hit, "POST", "/api/stats", { e: "visit", date, pid, ...extra }, { "x-vercel-ip-country": "US" });
-  let r = await v("aaaaaaaaaaaa01", "2026-12-01", { ref: "l.instagram.com", src: "ig", mobile: true });
+  let r = await v("aaaaaaaaaaaa01", "2026-12-01", { ref: "l.instagram.com", src: "ig", mobile: true, app: "instagram" });
   assert.strictEqual(r.statusCode, 200);
   assert.deepStrictEqual(JSON.parse(r.body), { ok: true, counted: true, returning: false });
   await v("aaaaaaaaaaaa01", "2026-12-01"); // a reload: a page view, not a new visitor
@@ -56,7 +56,12 @@ test("visits, starts, shares and guesses are counted, and returning players are 
   await call(hit, "POST", "/api/stats", { e: "share", date: "2026-12-01", pid: "aaaaaaaaaaaa01", how: "copy" });
   await call(guess, "POST", "/api/guess", { date: "2026-12-01", i: 0, guess: "Kitty Bennet" });
   await call(guess, "POST", "/api/guess", { date: "2026-12-01", i: 0, guess: "zzz not a thing" });
+  await call(hit, "POST", "/api/stats", { e: "event", date: "2026-12-01", pid: "aaaaaaaaaaaa01", name: "copy_done", app: "instagram" });
+  await call(hit, "POST", "/api/stats", { e: "event", date: "2026-12-01", pid: "aaaaaaaaaaaa01", name: "vs_open", app: "<b>" });
+  await call(hit, "POST", "/api/stats", { e: "event", date: "2026-12-01", pid: "aaaaaaaaaaaa01", name: "made_up" });
   const d1 = await analytics.read("2026-12-01");
+  assert.deepStrictEqual(d1.events, { "copy_done.instagram": 1, "vs_open.browser": 1 });
+  assert.deepStrictEqual(d1.apps, { instagram: 1 });
   assert.strictEqual(d1.pageviews, 3);
   assert.strictEqual(d1.visitors, 2);
   assert.strictEqual(d1.newVisitors, 2);

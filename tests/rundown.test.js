@@ -17,6 +17,14 @@ test("the rundown email is written from the numbers alone", async () => {
   assert.doesNotMatch(m.html, /<script/);
 });
 
+test("the email reports shares and friend challenges once there are any", () => {
+  const with_ = day("2026-12-16", 30);
+  Object.assign(with_.site, { shares: { share: 3, copy: 1 }, events: { "share_done.browser": 2, "copy_done.instagram": 1, "vs_open.instagram": 2, "vs_open.browser": 1, "vs_finish.browser": 2 } });
+  const m = rundown.compose({ today: { date: "2026-12-17" }, days: [with_], retention: [] });
+  assert.match(m.text, /Friends: 4 tapped share or copy and 3 went through\. 3 opened a friend's challenge and 2 finished one\./);
+  assert.doesNotMatch(rundown.compose({ today: { date: "2026-12-17" }, days: [day("2026-12-16", 30)], retention: [] }).text, /Friends:/);
+});
+
 test("the health check flags missed posts, short runways and failed jobs", async () => {
   const h = await rundown.checkHealth({
     now: new Date("2026-12-17T12:40:00Z"),
