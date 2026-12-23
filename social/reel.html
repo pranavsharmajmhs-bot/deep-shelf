@@ -175,6 +175,9 @@ if (D.kind === "prompt") {
   seekFn = (t) => {
     if (!placed) { // once the fonts are in, keep the closing line clear of a long answer that wraps
       placed = true;
+      // and the clock and answers clear of a prompt long enough to stretch its box
+      const low = Math.max(0, $("box").offsetTop + $("box").offsetHeight + 36 - 1000);
+      $("timer").style.top = 1010 + low + "px"; $("worm").style.top = 1040 + low + "px"; $("reveal").style.top = 1000 + low + "px";
       const box = $("reveal"), bottom = box.offsetTop + box.offsetHeight;
       $("cta").style.top = Math.max(1404, bottom + 24) + "px";
     }
