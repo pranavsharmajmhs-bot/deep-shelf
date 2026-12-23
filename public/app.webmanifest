@@ -1,0 +1,14 @@
+{
+  "name": "Deep Shelf",
+  "short_name": "Deep Shelf",
+  "description": "A daily literature game. The rarer your answer, the deeper you go.",
+  "id": "/",
+  "start_url": "/?src=home",
+  "display": "minimal-ui",
+  "background_color": "#120e1f",
+  "theme_color": "#120e1f",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

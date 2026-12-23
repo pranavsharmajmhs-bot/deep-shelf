@@ -17,6 +17,8 @@
 <link rel="canonical" href="https://deepshelf.io/">
 <meta name="theme-color" content="#120e1f">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="app.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
@@ -43,6 +45,7 @@
           <div class="books" id="books"></div>
           <div class="names"><span class="t0c">Paperback</span><span class="t1c">Library Copy</span><span class="t2c">Hardcover</span><span class="t3c">Signed Copy</span><span class="t4c">First Edition</span></div>
         </div>
+        <p class="nudge" id="nudge" hidden></p>
         <div class="play-in"><button class="btn gold play" id="start" disabled><svg class="tri" viewBox="0 0 4 7" width="4" height="7" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><rect x="0" y="0" width="1" height="7"/><rect x="1" y="1" width="1" height="5"/><rect x="2" y="2" width="1" height="3"/><rect x="3" y="3" width="1" height="1"/></svg><span id="start-label">Opening the library</span></button></div>
         <p class="meta" id="intro-meta"></p>
         <details id="receipt" hidden><summary>Save your private access code</summary>
@@ -74,6 +77,7 @@
         </div>
         <div id="p-reveal" hidden>
           <div class="hit" id="hit"></div>
+          <p class="vs-line" id="vs-line" hidden></p>
           <div class="others" id="others"></div>
           <button class="btn gold wide" id="next" type="button">Next prompt</button>
         </div>
@@ -91,13 +95,35 @@
         <p class="hero-rank" id="end-rank" hidden></p>
       </header>
 
+        <section class="vs rv" id="vs" aria-labelledby="vs-head" hidden>
+          <h2 id="vs-head"></h2>
+          <ol id="vs-rows"></ol>
+        </section>
+
         <div class="end-btns rv">
           <div class="row">
-            <button class="btn gold" id="copy" type="button">Copy result</button>
-            <button class="btn dark" id="share" type="button" hidden>Share&hellip;</button>
+            <button class="btn gold" id="share" type="button">Challenge a friend</button>
+            <button class="btn dark" id="copy" type="button">Copy</button>
           </div>
-          <p class="follow">See the answers every evening: <a href="https://www.instagram.com/playdeepshelf/" target="_blank" rel="noopener">@playdeepshelf on Instagram</a></p>
+          <div id="by-hand" hidden>
+            <label for="by-hand-text">Press and hold to copy, then paste it to a friend</label>
+            <textarea id="by-hand-text" readonly rows="5"></textarea>
+          </div>
         </div>
+
+        <section class="tomorrow rv" id="tomorrow" aria-label="Your streak and tomorrow's shelf">
+          <p class="streak-line" id="streak-line"></p>
+          <ol class="week" id="week"></ol>
+          <p class="next-topic" id="next-topic" hidden></p>
+          <p class="next-in"><span class="glass" id="glass"></span><span id="next-in"></span></p>
+          <button class="btn gold wide" id="play-new" type="button" hidden>Today's new shelf is open</button>
+          <div class="row">
+            <a class="btn dark" id="remind" href="/reminder.ics">Remind me daily</a>
+            <button class="btn dark" id="install" type="button" hidden>Add to home screen</button>
+          </div>
+          <p class="in-app" id="in-app" hidden>Way back tomorrow: tap the link in the @playdeepshelf bio, or type deepshelf.io in your browser. Your streak stays with the one you play in.</p>
+          <p class="follow">See the answers every evening: <a href="https://www.instagram.com/playdeepshelf/" target="_blank" rel="noopener">@playdeepshelf on Instagram</a></p>
+        </section>
 
       <div class="ledger">
         <section class="sec rv" id="sec-readers" aria-labelledby="h-readers" hidden>
@@ -123,7 +149,6 @@
         <section class="sec rv" aria-labelledby="h-book">
           <h2 class="sec-h" id="h-book">Logbook</h2>
           <div class="stats" id="stats"></div>
-          <p class="next-in"><span class="glass" id="glass"></span><span id="next-in"></span></p>
         </section>
       </div>
 
@@ -155,6 +180,7 @@
 <div class="toast" id="toast" role="status"></div>
 <script src="passages.js"></script>
 <script src="scene.js"></script>
+<script src="challenge.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
