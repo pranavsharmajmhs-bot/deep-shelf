@@ -26,6 +26,7 @@ Each day has exactly 5 prompts. Each prompt is:
 - Each answer is `[tier, "Display name", "extra spelling", ...]`. The display name is the canonical entity: one real character, book or person, named the way most readers know it. Extra spellings are the other accepted names for that same entity. Matching already ignores case, accents, punctuation, a leading "the/a/an" and leading titles like "Professor", and it forgives typos in proportion to length (swapped, missing or doubled letters, a wrong vowel, a key next to the right one in long words, spelling by sound, missing spaces). It also accepts part of a title ("Chocolate Factory") and a fuller name ("Hermione Jean Granger"), and it reads numbers in words ("Catch Twenty-Two", "Henry the Fourth"), swapped word order and "Mister" for "Mr". Anything beyond a different way of writing the same name (a typo, a partial title, a number in words) is shown to the player as "did you mean ...?" and only counts once they confirm it. So only add spellings that differ in words: nicknames, alternate titles, translations.
 - `from` (optional) is the supporting reference: where each answer comes from, shown next to it on the results page. Use it whenever the prompt is a themed list (dogs, villains, dragons, places) so a player who didn't know an answer can see why it counts. Keys must be display names.
 - `about` (for prompts about characters, creatures, gods and other figures) says what each well-known answer is, in a few plain words a player might type instead of the name: `"Wilbur": "pig runt"`, `"Kanga": "kangaroo mother mom"`, `"Thor": "thunder hammer"`. Names of other characters the answer goes with come after a `|`: `"Fawkes": "phoenix | dumbledore"`. They help a guess like "Dumbledore's phoenix" but never count alone, so a wrong guess like "Snoopy" on a birds day doesn't hand out Woodstock. Cover every tier 0 and 1 answer. Keys must be display names. Players never see it: it only lets the game read "the pig" as Wilbur and offer it back as a "did you mean".
+- `known` says, in up to 120 characters, how a 14-year-old who never read the book would know an answer anyway: a film, a show, a game, a school classic, everyday life (`"known": "Dumbledore, Snape, Miss Honey and Ms. Frizzle"`). Every prompt needs it except one stretch prompt a day. Players never see it. See "Can a teenager land it?" below.
 - `no` (optional) lists near-misses: answers players are likely to try that fail one of the conditions, as `["Name", "short reason", "other spelling", ...]`. A player who types one sees "Not on this shelf: <reason>" instead of a bare miss. Write reasons kindly and in a few words. The tests check that no near-miss matches a real answer.
 
 ## What Deep Shelf asks about
@@ -44,7 +45,21 @@ The fun is a choice made in 20 seconds: an answer comes to mind at once, and the
   - themed prompts: *Name a fictional dog from a book*, *Name a famous fictional detective*, *Name a book villain*
   - wordplay prompts: *Name a book with a number in its title*, *Name a book with a color in its title*
 
-Open categories (like a color in the title) have the most possible answers, and a correct answer we don't list feels unfair. Only use one when you can list several hundred answers you're sure of (aim for about 1,000), and use at most one a day.
+Open categories (like a color in the title) have the most possible answers, and a correct answer we don't list feels unfair. Only use one when you can list several hundred answers you're sure of (aim for about 1,000), and use one a day.
+
+## Can a teenager land it?
+
+Most players are teenagers who read a little. The measure is the landed share: of the players who finished a day, how many got any answer accepted on that prompt. From Dec 2 to 22, 2026 it was about 80% on good days and 40 to 55% on the worst ones, and one hard prompt is enough to make someone feel stupid and not come back. A long answer list doesn't fix that, because it rewards deep readers but doesn't help someone who can't think of a first answer.
+
+Ask one question of every prompt: **could a 14-year-old who never read the book name two answers from a film, a show, a game, school or daily life?** If yes, write how in `known`. If you can't fill in `known` honestly, the prompt is a stretch.
+
+- **At most one stretch prompt a day.** The other four need `known` and at least 6 answers in tiers 0 and 1. The tests enforce this from Dec 25, 2026 on.
+- **What lands (75% or more of players):** superheroes and comics, Disney-size fairy tales, Greek and Roman gods, Harry Potter and other filmed franchises, Shakespeare's best-known plays, creatures and animals with cartoon stars, "name an author".
+- **What doesn't (under half):** one older author's bibliography (H. G. Wells 12%, Neil Gaiman 22%, Agatha Christie 23%, Jules Verne 30%), the cast of one unread classic (The Wind in the Willows 8%), mythologies not taught in US schools, and narrow title words (food 21%, body parts 37%). Turn these around so the obscure answers still count inside a broad prompt: "a mythical creature" welcomes the Aswang and the Vetala, and "a famous novelist" welcomes Machado de Assis.
+- **At most one "book by <author>" prompt a day**, and only for an author with several titles teenagers know from films or school (Roald Dahl, Dr. Seuss, J. R. R. Tolkien).
+- **Exactly one prompt about a book's title every day** ("with X in its title", "with a one-word title"). The daily Reels are built on it, and it did about nine times better there than author prompts. Prefer broad ones (a name, a color, one word) to a narrow word.
+- The usual mix still holds. "Easy" means you expect 80% to land it, "medium" about 65%, and the creative or open one may be the stretch.
+- Every prompt has answers in all five tiers, so the deep end stays worth hunting for.
 
 ## Does an answer qualify?
 
@@ -86,7 +101,8 @@ A model never just outputs a confident rarity score with no task behind it. Its 
 
 A defensible list can still make a frustrating game. Before adding a day, read each prompt as a player would:
 
-- Could a casual reader name something within 5 seconds?
+- Could a 14-year-old who hasn't read it name something within 5 seconds? Is that what `known` says?
+- Type the bare words a player would try first ("wolf", "queen", "ring"). Do they reach the famous answer and not a deep cut?
 - Is the boundary clear from the prompt and rule alone? If a common guess would be rejected, either accept it or say why in `rule` or `no`.
 - Are the deep answers satisfying discoveries (a reader thinks "oh, of course!") rather than trivia nobody could know?
 - When someone misses, will the results page (the full list with sources) show them why?
@@ -130,6 +146,7 @@ A scheduled task runs every day and reviews the day that has just ended everywhe
 2. If no one played and there are no wrong guesses, stop: there's nothing to review.
 3. `npm run review -- D stats.json misses.json > content/reviews/D.md`. It shows our tiers against real picks and lists each wrong guess with a hint (a known near-miss, or the closest accepted answer).
 4. Fill in a verdict, reason, evidence and action for every wrong guess, using the verdicts in "What a model does here". Verify every `correct-missing` before acting on it. The repo is public, so for a `junk` row that is rude or personal, replace the guess text with "(hidden)".
+   Also read the "Landed an answer" line of each prompt. That share, not the guess hit rate, says whether a prompt was too hard: a few players typing the same filler names ("james", "bob") on every prompt drag the hit rate down on their own. If a known prompt lands under 50% with 10 or more players, add a line to `content/LESSONS.md` naming the kind of prompt, and swap out upcoming ones like it that haven't started.
 5. Apply the decisions to day D:
    - `correct-missing`: add the answer with a fair tier and a `from` entry (`scripts/add-answers.js`).
    - `other-spelling`: add the spelling to that answer (an `=` row in `scripts/add-answers.js`). A translated, original-language or romanized name for an answer counts as `other-spelling`. A guess that describes the answer instead of naming it ("mom" for Kanga, "the butler" for Alfred) goes in that answer's `about` words instead.

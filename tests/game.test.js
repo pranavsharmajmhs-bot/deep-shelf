@@ -110,6 +110,25 @@ test("no prompt repeats within 90 days", () => {
   assert.deepStrictEqual(bad, []);
 });
 
+test("days stay easy enough to land: known prompts, one stretch, one title prompt", () => {
+  // The floor from PUZZLE_WRITING.md ("Can a teenager land it?"), for days written from Dec 25, 2026 on.
+  const { DAYS } = require("../api/_lib/game");
+  const bad = [];
+  for (const d of DAYS.filter((x) => x.date >= "2026-12-25")) {
+    const stretch = d.prompts.filter((p) => !p.known);
+    if (stretch.length > 1) bad.push(`${d.date}: ${stretch.length} prompts without "known": ${stretch.map((p) => p.q).join(" | ")}`);
+    if (d.prompts.filter((p) => /^Name an? (book|play|novel|story|poem|book or story) by /.test(p.q)).length > 1) bad.push(`${d.date}: more than one single-author prompt`);
+    if (!d.prompts.some((p) => /\btitle$/.test(p.q))) bad.push(`${d.date}: no prompt about a book's title`);
+    for (const p of d.prompts) {
+      const at = `${d.date} "${p.q}"`, count = (t) => p.a.filter((e) => e[0] === t).length;
+      if (p.known !== undefined && (typeof p.known !== "string" || !p.known.trim() || p.known.length > 120 || /[<>]/.test(p.known))) bad.push(at + ": bad known");
+      if (p.known && count(0) + count(1) < 6) bad.push(at + ": fewer than 6 answers in the two easiest tiers");
+      if ([0, 1, 2, 3, 4].some((t) => !count(t))) bad.push(at + ": an empty tier");
+    }
+  }
+  assert.deepEqual(bad, []);
+});
+
 test("matching on the new days", () => {
   const { DAYS, puzzleFor } = require("../api/_lib/game");
   const find = (q) => { for (const d of PUZZLES) for (const p of d) if (p.q === q) return p; throw new Error(q); };

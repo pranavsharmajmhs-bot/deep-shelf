@@ -46,6 +46,9 @@ function build(date, stats, misses) {
     const rows = p.a.map((e) => ({ name: e[1], tier: e[0], n: picks[e[1]] || 0 }))
       .filter((r) => r.n > 0 || r.tier === 0).sort((a, b) => b.n - a.n || a.tier - b.tier);
     if (players) {
+      // the share of finishers who got any answer in: the measure of whether a prompt was fair
+      const landed = Math.min(players, Object.values(picks).reduce((sum, n) => sum + (Number(n) || 0), 0));
+      out.push(`Landed an answer: ${landed} of ${players} players (${Math.round((landed / players) * 100)}%).`, "");
       out.push("### Our tiers against real picks", "", "| Answer | Our tier | Picked by | Picks suggest | Gap |", "|---|---|---|---|---|");
       rows.forEach((r) => {
         const share = r.n / players, s = tierFor(share), gap = r.tier - s;
