@@ -261,7 +261,7 @@ async function insights(now = new Date(), queue = QUEUE) {
   const posted = queue.length ? (await store.run([["MGET", ...queue.map((p) => "ig:done:" + p.id)]]))[0] || [] : [];
   const items = queue.map((p, i) => ({ p, d: parse(posted[i]) })).filter((x) => x.d && x.d.state === "posted" && x.d.media);
   const one = async ({ p, d }) => {
-    const row = { id: p.id, format: formatOf(p), type: p.video ? "reel" : "image", posted: d.t, media: d.media };
+    const row = { id: p.id, format: formatOf(p), type: p.video ? "reel" : "image", ...(p.topic ? { topic: p.topic } : {}), ...(p.scene ? { scene: p.scene } : {}), posted: d.t, media: d.media };
     try {
       const m = await ig("GET", `/${d.media}`, { fields: "permalink,like_count,comments_count", access_token: tok });
       row.link = m.permalink; row.likes = m.like_count; row.comments = m.comments_count;
@@ -272,6 +272,9 @@ async function insights(now = new Date(), queue = QUEUE) {
     };
     try {
       await read(p.video ? [...METRICS, "ig_reels_avg_watch_time"] : METRICS);
+      // Newer metrics Meta still marks as in development, so they are read apart: skip rate (share of
+      // views gone within 3 seconds) and reposts. Losing one never costs the numbers above.
+      if (p.video) for (const m of ["reels_skip_rate", "reposts"]) await read([m]).catch(() => {});
     } catch (e) { // an older API version or an image may not know every metric; fall back to the basics
       try { await read(["reach", "likes", "comments", "shares", "saved"]); } catch (e2) { row.insightsError = errText(e2); }
     }

@@ -57,35 +57,42 @@ function mergeLog(log, rows) {
   const by = new Map((log.posts || []).map((p) => [p.id, p]));
   for (const r of rows) {
     if (r.error || !r.format || r.type === "image") continue;
-    by.set(r.id, { id: r.id, format: r.format, posted: r.posted, views: r.views ?? null, likes: r.likes ?? 0, comments: r.comments ?? 0, shares: r.shares ?? 0, saved: r.saved ?? 0 });
+    by.set(r.id, { id: r.id, format: r.format, posted: r.posted, views: r.views ?? null, likes: r.likes ?? 0, comments: r.comments ?? 0, shares: r.shares ?? 0, saved: r.saved ?? 0, watch: r.ig_reels_avg_watch_time ?? null, skip: r.reels_skip_rate ?? null, topic: r.topic ?? null, scene: r.scene ?? null });
   }
   const cutoff = Date.now() - 90 * DAY;
   return { _about: "Each Reel's latest numbers, kept by scripts/weekly-reels.js (the queue forgets posts a few days after they go up). Used to reweight formats.", posts: [...by.values()].filter((p) => Date.parse(p.posted) > cutoff).sort((a, b) => a.posted.localeCompare(b.posted)) };
 }
 
 // The old task's rule, made exact: posts 2+ days old from the last 28 days; per format with 2+
-// posts, average views; a format at 1.6x the overall average or better goes up 0.5 (max 3), one at
-// half or worse over 3+ posts goes down 0.3 (min 0.3); a format at a fifth or worse over 6+ posts is
-// retired (0). Everything else stays. Returns the changes and a history line.
+// posts, typical views (the geometric mean, since one lucky Reel with 5,000 views would otherwise carry
+// its format for a month); a format at 1.6x the overall figure or better goes up 0.5 (max 6), one at half
+// or worse over 3+ posts goes down 0.3 (min 0.3); a format at a fifth or worse over 6+ posts is retired
+// (0). A retired format stays retired. Everything else stays. Returns the changes and a history line.
+const typical = (list) => Math.exp(list.reduce((s, p) => s + Math.log(Math.max(1, p.views)), 0) / Math.max(1, list.length));
 function reweight(weights, posts, now = Date.now()) {
   const ripe = posts.filter((p) => p.views != null && Date.parse(p.posted) < now - 2 * DAY && Date.parse(p.posted) > now - 28 * DAY);
   if (ripe.length < 6) return { weights, changes: [], line: null };
   const by = {};
   for (const p of ripe) (by[p.format] = by[p.format] || []).push(p);
-  const overall = ripe.reduce((s, p) => s + p.views, 0) / ripe.length;
+  const overall = typical(ripe);
   const out = { ...weights }, changes = [], stats = [];
   for (const [f, list] of Object.entries(by)) {
-    if (!(f in out) || list.length < 2) continue;
-    const avg = list.reduce((s, p) => s + p.views, 0) / list.length;
+    if (!out[f] || list.length < 2) continue; // unknown, or retired
+    const avg = typical(list);
     const eng = list.reduce((s, p) => s + (p.shares || 0) + (p.saved || 0) + (p.comments || 0), 0) / Math.max(1, list.reduce((s, p) => s + p.views, 0)) * 100;
     const r = avg / overall, was = out[f];
-    stats.push(`${f} ${Math.round(avg)} avg views over ${list.length} (${round(eng, 2)} per 100)`);
-    if (r >= 1.6) out[f] = Math.min(3, round(was + 0.5));
+    stats.push(`${f} ${Math.round(avg)} typical views over ${list.length} (${round(eng, 2)} per 100)`);
+    if (r >= 1.6) out[f] = Math.min(6, round(was + 0.5));
     else if (r <= 0.2 && list.length >= 6) out[f] = 0;
     else if (r <= 0.5 && list.length >= 3) out[f] = Math.max(0.3, round(was - 0.3));
     if (out[f] !== was) changes.push(`${f} ${was} -> ${out[f]}`);
   }
-  const line = `${today()} (weekly script): over ${ripe.length} Reels 2-28 days old, ${Math.round(overall)} avg views. ${stats.join("; ")}. ${changes.length ? "Changed: " + changes.join(", ") + "." : "No clear winners or flops, so no changes."}`;
+  // The kind of prompt matters as much as the format (see topicOf in render-posts.js); logged so the
+  // manager can see whether that holds, but not acted on here.
+  const topics = {};
+  for (const p of ripe) if (p.topic) (topics[p.topic] = topics[p.topic] || []).push(p);
+  const byTopic = Object.entries(topics).map(([k, l]) => `${k} ${Math.round(typical(l))} (${l.length})`).join(", ");
+  const line = `${today()} (weekly script): over ${ripe.length} Reels 2-28 days old, ${Math.round(overall)} typical views. ${stats.join("; ")}. ${changes.length ? "Changed: " + changes.join(", ") + "." : "No clear winners or flops, so no changes."}${byTopic ? ` Prompt kinds: ${byTopic}.` : ""}`;
   return { weights: out, changes, line };
 }
 
