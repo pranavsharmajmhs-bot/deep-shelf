@@ -18,6 +18,7 @@ const stats = require("../_lib/stats");
 const report = require("../_lib/report");
 const rundown = require("../_lib/rundown");
 const instagram = require("../_lib/instagram");
+const crosspost = require("../_lib/crosspost");
 const { DAYS } = require("../_lib/game");
 
 // Builds today's rundown email from the saved snapshots plus a health check of every automation.
@@ -25,7 +26,9 @@ async function buildRundown(now = new Date()) {
   const rep = await report.report(30, now, false);
   let igStatus = null;
   try { igStatus = await instagram.status(now); } catch (e) { /* reported by the health check */ }
-  const health = await rundown.checkHealth({ now, igStatus, puzzlesLast: DAYS[DAYS.length - 1].date, queueLast: igStatus && igStatus.lastQueued });
+  let xpStatus = null;
+  try { xpStatus = await crosspost.status(now); } catch (e) { /* reported by the health check */ }
+  const health = await rundown.checkHealth({ now, igStatus, xpStatus, puzzlesLast: DAYS[DAYS.length - 1].date, queueLast: igStatus && igStatus.lastQueued });
   const mail = rundown.compose({ ...rep, days: rep.days.slice(0, 8) }, health);
   return { ...mail, health, csvText: rundown.csv(rep.days) };
 }

@@ -146,7 +146,7 @@ function sections(rep, health) {
 
 // Checks that every automation did its job. Each check is best effort: a check that can't run
 // says so instead of failing the email.
-async function checkHealth({ now = new Date(), igStatus, puzzlesLast, queueLast, gh = fetchGitHub } = {}) {
+async function checkHealth({ now = new Date(), igStatus, xpStatus, puzzlesLast, queueLast, gh = fetchGitHub } = {}) {
   const lines = [], problems = [];
   const today = now.toISOString().slice(0, 10);
   // Instagram posts due in the last day
@@ -160,6 +160,20 @@ async function checkHealth({ now = new Date(), igStatus, puzzlesLast, queueLast,
     if (dropped) lines.push(`${dropped} went up without their music track.`);
     if (!igStatus.configured) problems.push("The Instagram token is missing.");
   } else problems.push("Couldn't read the Instagram queue status.");
+  // The TikTok and YouTube copies. "scheduled" is fine: the next publish run confirms it.
+  if (xpStatus && !xpStatus.configured) lines.push("TikTok and YouTube posting isn't switched on yet.");
+  else if (xpStatus && !xpStatus.lastRun) lines.push("TikTok and YouTube posting starts at the next publish run.");
+  else if (xpStatus) {
+    const due = (xpStatus.posts || []).filter((p) => Date.parse(p.at) <= now.getTime() && Date.parse(p.at) > now.getTime() - DAY);
+    for (const [key, name] of [["tiktok", "TikTok"], ["youtube", "YouTube"]]) {
+      const mine = due.filter((p) => p.platform === key);
+      const bad = mine.filter((p) => p.error || p.state === "missed" || p.state === "sending" || p.state === "waiting");
+      if (bad.length) problems.push(`${bad.length} of ${mine.length} ${name} posts due in the last day didn't go up (${bad.map((p) => `${p.id}: ${p.error || p.state}`).join("; ")}).`);
+      else if (mine.length) lines.push(`${name}: ${mine.filter((p) => p.state === "sent").length} of ${mine.length} confirmed up, the rest scheduled.`);
+    }
+    const said = ((xpStatus.lastRun || {}).problems || []).filter((m) => / in Buffer|Buffer key/.test(m));
+    if (said.length) problems.push(said.join(" "));
+  }
   // Runways
   if (queueLast) {
     const d = Math.round((Date.parse(queueLast.slice(0, 10)) - Date.parse(today)) / DAY);
