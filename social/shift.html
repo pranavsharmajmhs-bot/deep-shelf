@@ -197,7 +197,7 @@ function seek(t) {
   $("me").style.opacity = pl ? 1 : 0;
   if (pl) $("me").style.transform = `scale(${(0.5 + 0.5 * outBack(clamp((t - at(PLEASE)) / 0.16))).toFixed(3)})`;
   // the punchline over the dimmed shift
-  $("dim").style.opacity = end ? 0.4 : t >= at(BIG) ? 0.72 : 0;
+  $("dim").style.opacity = end ? 0.8 : t >= at(BIG) ? 0.72 : 0;
   slam($("punch"), t, g, BIG, OUTRO === "card" ? END : LAST + 4, 2.0);
   slam($("sub"), t, g, BIG + 1.5, OUTRO === "card" ? END : LAST + 4, 1.4);
   if (OUTRO === "card") slam($("end"), t, g, END, LAST + 4, 1.4);
