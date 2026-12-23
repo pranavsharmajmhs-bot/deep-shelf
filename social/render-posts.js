@@ -50,7 +50,7 @@ const weekday = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-US"
 // <author>" had a median of 154 and one book's cast 203, because anyone can play the first kind and only
 // a reader of that book can play the others. So every other day teases the title prompt, and the days
 // between draw from the rest, leaning toward the prompts most people can answer.
-const TOPIC_WEIGHT = { title: 3, myth: 1.5, open: 1.5, cast: 1, author: 0.1 };
+const TOPIC_WEIGHT = { title: 3, myth: 1.5, open: 1.5, cast: 1, author: 0 };
 function topicOf(q) {
   const s = String(q).toLowerCase();
   if (/\bin its title\b/.test(s)) return "title";
@@ -136,7 +136,7 @@ const PAGES = { loot: "loot.html", tierlist: "tierlist.html", bold: "bold.html",
 // Seconds of build-up cut from the front. These pages put their first answer on screen at 6 s, but the
 // average viewer had left by 5 to 8 s; the skits, which start on people talking, hold for 11. So the video
 // starts this far into the page, with the prompt already up and the first answer about 3 s away.
-const LEAD = { loot: 3, tierlist: 3.8, boss: 3, chat: 2.4, speedrun: 4.3, appraisal: 3, build: 3, shift: 2.4 };
+const LEAD = { loot: 3, tierlist: 3.8, boss: 3, chat: 2.4, speedrun: 4.3, appraisal: 3, build: 3, shift: 4.2 };
 const GL_PAGES = new Set(["build", "platform", "huss", "town"]); // three.js pages (see glBrowser in main)
 
 // A Reel (social/reel.html, or one of the edit-style pages above): every frame
@@ -485,7 +485,7 @@ function pickFormat(slot, history, ok, avoid = [], iso = "", n = 0) {
   // a skit changes its room, cast and script every time, so it only has to skip one pick
   const fresh = pool.filter((f) => gap(f) > (f.startsWith("skit") ? 1 : cool));
   const choices = (fresh.length ? fresh : pool).sort();
-  const score = choices.map((f) => (WEIGHTS[f] ?? 1) * (1 + 0.3 * Math.min(gap(f), 8)));
+  const score = choices.map((f) => (WEIGHTS[f] ?? 1) * (1 + 0.3 * (f.startsWith("skit") ? 8 : Math.min(gap(f), 8)))); // every skit is a new scene, so it always counts as rested
   let r = rnd(iso, n) * score.reduce((a, b) => a + b, 0);
   for (let i = 0; i < choices.length; i++) { r -= score[i]; if (r <= 0) return choices[i]; }
   return choices[choices.length - 1];
@@ -495,7 +495,7 @@ async function main() {
   const args = process.argv.slice(2);
   const queue = args.includes("--queue");
   const beat = args.includes("--beat"), dry = args.includes("--dry");
-  const pos = args.filter((a) => !["--queue", "--beat", "--dry"].includes(a) && !/^--(look|prompt|only|days)=/.test(a));
+  const pos = args.filter((a) => !["--queue", "--beat", "--dry"].includes(a) && !/^--(look|prompt|only|days|reuse)=/.test(a));
   const daysArg = args.find((a) => a.startsWith("--days=")), DAYS = daysArg ? Math.max(1, Math.min(21, +daysArg.slice(7) || 7)) : 7; // week mode: how many days from the start date
   const [out, mode] = pos, sampleOf = mode === "sample" ? pos[2] : null, from = mode === "sample" ? pos[3] : pos[2];
   if (!out || !["starter", "week", "loot", "sample"].includes(mode) || (mode !== "starter" && !/^\d{4}-\d{2}-\d{2}$/.test(from || ""))
@@ -628,6 +628,8 @@ async function main() {
   const onlyArg = args.find((a) => a.startsWith("--only="));
   const only = onlyArg ? new Set(onlyArg.slice(7).split(",")) : null;
   if (only) posts.splice(0, posts.length, ...posts.filter((p) => only.has(p.id)));
+  // --reuse=<dir>: videos already rendered there (by --only runs side by side, say) are taken as they are
+  const reuseArg = args.find((a) => a.startsWith("--reuse=")), reuse = reuseArg ? reuseArg.slice(8) : null;
   if (dry) { // just the plan: which format and prompt each slot gets
     for (const p of posts) console.log(p.at || "", p.id.padEnd(28), String(p.look ?? "").padStart(4), (p.data.q || p.data.book || "").slice(0, 40).padEnd(40), p.music ? p.music.title + (MUSIC.tracks.find((t) => t.id === p.music.id).moods.includes("trending") ? "" : "  (not trending yet)") : "");
     await browser.close();
@@ -638,7 +640,9 @@ async function main() {
     p.caption = p.caption.join("\n");
     if (p.reel) {
       const mp4 = path.join(out, p.id + ".mp4"), cover = path.join(out, p.id + "-cover.jpg");
-      const secs = await shootReel(GL_PAGES.has(p.data.kind) ? glPage : reelPage, p.data, mp4, cover);
+      const ready = reuse && [".mp4", "-cover.jpg"].every((x) => fs.existsSync(path.join(reuse, p.id + x)));
+      if (ready) { fs.copyFileSync(path.join(reuse, p.id + ".mp4"), mp4); fs.copyFileSync(path.join(reuse, p.id + "-cover.jpg"), cover); }
+      const secs = ready ? +execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", mp4], { encoding: "utf8" }) : await shootReel(GL_PAGES.has(p.data.kind) ? glPage : reelPage, p.data, mp4, cover);
       md.push(`## ${p.id}.mp4`, `${p.title} · ${secs.toFixed(1)} s · music: ${p.music ? `${p.music.title} by ${p.music.artist} ([listen](https://www.instagram.com/reels/audio/${p.music.id}/))` : "none"}`, "```", p.caption, "```", ``);
       if (queue) {
         fs.mkdirSync(IG_DIR, { recursive: true });

@@ -214,7 +214,7 @@ window.REEL = {
   peak: 0.5,
   seek(t) { seek(t); return true; },
 };
-document.fonts.ready.then(() => { REEL.seek(0); document.body.dataset.ready = "1"; });
+document.fonts.ready.then(() => { const p = $("punch"); $("sub").style.top = p.offsetTop + p.offsetHeight + 56 + "px"; REEL.seek(0); document.body.dataset.ready = "1"; }); // the small line sits under the punchline however many lines it wraps to
 </script>
 </body>
 </html>
