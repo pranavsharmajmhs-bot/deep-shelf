@@ -123,3 +123,12 @@ Pranav (Dec 17, 2026): every recurring job should run as a script that uses no C
 - `npm test`, then a commit straight to main, which Vercel deploys.
 
 What the script doesn't do that the old Claude task did: invent a new format each week, judge new songs by ear, and look at the frames. New formats now come from a Claude thread when Pranav asks. A push to a `claude/` branch that changes the workflow or the script runs a test instead: three sample Reels, frames pushed to the `claude/reels-test-output` branch, nothing queued.
+
+## TikTok and YouTube Shorts
+
+`api/_lib/crosspost.js` sends every queued Reel to TikTok and YouTube too, through [Buffer](https://buffer.com) (TikTok keeps posts from unapproved apps private and doesn't approve apps made for your own account; Buffer is approved, and its free plan includes the API). It runs in the same cron as Instagram, hands Buffer whatever is due in the next 18 hours with its exact time, and the next run checks that it went up. No extra step for new Reels: anything in `ig-queue.json` goes everywhere.
+
+- Same video, with "link in bio" and Instagram-only hashtags swapped out, and a YouTube title taken from the prompt. The Instagram library track isn't in the file and Buffer can't add sounds, so these copies only have the Reel's own sound effects and voices.
+- `/api/ig-status` lists every copy under `crosspost`, and the morning rundown says when one failed. A copy stuck on `sending` means Buffer never answered: check Buffer before doing anything, since it may have gone up.
+- Setting (Vercel, Production): `BUFFER_API_KEY`, from publish.buffer.com/settings/api. It lasts at most a year. Redeploy after changing it. Removing it switches cross-posting off.
+- Buffer's free plan allows 2 YouTube posts a day, which is what `perDay: 2` in `formats.json` gives. At 3 a day the third is refused on YouTube.

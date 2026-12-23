@@ -37,7 +37,7 @@ Your score is shown as *shelves deep* (10 points per shelf), with a shareable em
 - Every input is checked: dates must be real calendar dates, prompt numbers must be in range, guesses are capped at 80 characters, and request bodies are capped at 2 KB.
 - Guesses are rate limited per address.
 - There are no accounts or logins. The Redis store holds counts, wrong-guess text and a random browser id, nothing that names a player.
-- Secrets (the Redis token, `CRON_SECRET`, `IG_ACCESS_TOKEN`) are Vercel environment variables, never in the repo or the page.
+- Secrets (the Redis token, `CRON_SECRET`, `IG_ACCESS_TOKEN`, `BUFFER_API_KEY`) are Vercel environment variables, never in the repo or the page.
 - `vercel.json` sends strict security headers: a Content Security Policy that only allows the site's own scripts, no framing, no MIME sniffing, HSTS, and a locked-down permissions policy.
 - The page never inserts player text as HTML; everything is escaped.
 
