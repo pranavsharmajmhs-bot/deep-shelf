@@ -1531,6 +1531,39 @@
    ],
    "from": "popular",
    "added": "2026-12-23"
+  },
+  {
+   "id": "611233979364228",
+   "title": "Can't Take My Eyes off You",
+   "artist": "Frankie Valli",
+   "moods": [
+    "trending",
+    "groove"
+   ],
+   "from": "popular",
+   "added": "2026-12-23"
+  },
+  {
+   "id": "344336409303879",
+   "title": "Grease (2006 Remaster)",
+   "artist": "Frankie Valli",
+   "moods": [
+    "trending",
+    "groove"
+   ],
+   "from": "popular",
+   "added": "2026-12-23"
+  },
+  {
+   "id": "153905875270412",
+   "title": "It's Been A Long, Long Time",
+   "artist": "Helen Forrest, Harry James",
+   "moods": [
+    "trending",
+    "funny"
+   ],
+   "from": "popular",
+   "added": "2026-12-23"
   }
  ],
  "deny": {
