@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
+<style>
+  /* "NPC": an old RPG, the villager everybody skips (1080 x 1920). He asks yesterday's prompt, a
+     dialogue menu opens, and the player picks the obvious answer ("he will remember that."), then a
+     decent one, then the "???" row, which turns into the First Edition. Friendship hearts keep
+     score. The NPC and the question are up on frame one, the menu by 2 s. Words sit between y 236
+     and 1520. Nothing moves on its own: render-posts.js calls REEL.seek(t) for every frame. */
+  :root{--ink:#120e1f;--gold:#f2c14e;--white:#fbf6e9;--paper:#f3e7c9}
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{width:1080px;height:1920px;overflow:hidden;background:var(--ink);color:var(--white);font:400 60px/1 "Jersey 10",monospace;-webkit-font-smoothing:none;font-variant-ligatures:none;position:relative}
+  #bg{position:absolute;left:0;top:0;width:1080px;height:1920px;image-rendering:pixelated}
+  #hook{position:absolute;left:0;right:0;top:236px;text-align:center;font-family:"Pixelify Sans",monospace;font-weight:700;font-size:60px;color:var(--gold)}
+  #hook span{display:inline-block;background:var(--ink);padding:6px 28px 14px}
+  #quest{position:absolute;left:0;right:0;top:324px;text-align:center}
+  #quest span{display:inline-block;max-width:940px;background:var(--ink);padding:12px 28px 18px;font-size:52px;line-height:1;text-wrap:balance}
+  #pop{position:absolute;left:0;right:0;top:884px;text-align:center;opacity:0}
+  #pop span{display:inline-block;background:rgba(18,14,31,.92);padding:8px 28px 16px;font-size:58px}
+  #panel{position:absolute;left:50px;right:50px;top:1010px;height:500px;background:var(--box);box-shadow:0 0 0 8px var(--white),0 0 0 16px var(--ink),14px 30px 0 rgba(0,0,0,.4)}
+  #name{position:absolute;left:30px;top:-46px;background:var(--white);color:var(--ink);padding:4px 26px 12px;font-size:60px}
+  #hearts{position:absolute;right:26px;top:-44px;background:var(--ink);padding:10px 14px;display:flex;gap:8px}
+  #hearts canvas{width:54px;height:48px;image-rendering:pixelated;display:block}
+  #say{position:absolute;left:44px;right:44px;top:56px;white-space:pre-wrap}
+  #more{position:absolute;right:36px;bottom:26px;width:0;height:0;border:20px solid transparent;border-top-color:var(--white);border-bottom:0}
+  .row{position:absolute;left:24px;right:24px;height:104px;display:flex;align-items:center;padding:0 20px 8px 84px;white-space:nowrap}
+  .row.on{background:var(--sel);color:var(--ink)}
+  .row.gold{background:var(--gold);color:var(--ink);font-family:"Pixelify Sans",monospace;font-weight:700;box-shadow:0 0 0 8px var(--ink)}
+  .row.used{opacity:.4;text-decoration:line-through}
+  #cur{position:absolute;left:46px;width:0;height:0;border:22px solid transparent;border-left:32px solid var(--ink);border-right:0}
+  #card{position:absolute;left:40px;right:40px;top:620px;text-align:center;font-family:"Pixelify Sans",monospace;font-weight:700;line-height:1;opacity:0}
+  #flash{position:absolute;inset:0;background:#fff6dc;opacity:0}
+</style>
+</head>
+<body>
+<canvas id="bg" width="135" height="240"></canvas>
+<div id="game">
+  <div id="hook"><span></span></div><div id="quest"><span></span></div>
+  <div id="pop"><span></span></div>
+  <div id="panel"><div id="name"></div><div id="hearts"></div><div id="say"></div><div id="more"></div><div id="menu"></div></div>
+</div>
+<div id="card"></div>
+<div id="flash"></div>
+<script src="kit.js"></script>
+<script>
+// Data arrives as JSON in the URL hash:
+//   { kind: "npc", q, picks: [paperback, library, hardcover, signed, firstEdition], look, seed }
+const D = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+const { clamp, outBack, slam, pick } = Kit;
+const $ = (id) => document.getElementById(id);
+const h3 = Kit.makeHash(D.seed);
+const LOOK = D.look ?? D.seed ?? 0, OUTRO = Kit.outro(LOOK);
+const lc = (s) => String(s).toLowerCase();
+const Q = lc(D.q).replace(/\.$/, ""), ANSWERS = [D.picks[0], D.picks[1], D.picks[2], D.picks[4]].map(lc);
+
+// ---------- the characters ----------
+// ask: over the question; bad / ok / wow / end: what they say to the obvious answer, the decent one
+// and the First Edition; pops: the game's own messages. Same order as WHO in render-posts.js.
+const P = (salt, list) => pick(list, LOOK, salt);
+const NPCS = [
+  { who: "old man", hook: P(1, ["the npc everyone skips", "nobody talks to this npc", "pov: you didn't skip the npc"]), ask: P(2, ["wait. don't skip me.", "you stopped. nobody stops.", "finally. a player."]),
+    bad: P(3, ["everyone says that.", "the last 4,000 players said that.", "i liked you more when you were walking."]), ok: P(4, ["hm. i've heard that twice.", "better. sit down.", "ok. you read."]),
+    wow: P(5, ["nobody has said that in 200 years.", "i've waited my whole life for that.", "that wasn't even in my script."]), end: P(1, ["take my house.", "i'm real, by the way.", "you can have my horse."]),
+    pops: ["he will remember that.", "he's warming up to you.", P(1, ["you got: his house", "wait what", "you got: a horse"])] },
+  { who: "gate guard", hook: P(1, ["he's guarded this door for 9 years", "the guard has one question", "you can't fight this one"]), ask: P(2, ["halt.", "nobody gets in without this.", "state your business. actually,"]),
+    bad: P(3, ["the last guy said that. he's still outside.", "wow. never heard that one.", "do you see the line behind you."]), ok: P(4, ["ok. i lowered the spear a little.", "my wife said that one.", "getting warmer."]),
+    wow: P(5, ["...i need to call my manager.", "i'm not trained for that answer.", "nobody told me that was a real one."]), end: P(1, ["go in. it's a closet.", "you're the guard now.", "i quit. here's the spear."]),
+    pops: ["guard disliked that.", "guard blinked.", P(1, ["you got: a closet", "you got: a job", "you got: a spear"])] },
+  { who: "cat", hook: P(1, ["you can talk to the cat", "this cat has a side quest", "secret dialogue with the cat"]), ask: P(2, ["meow.", "mrrp.", "*stares*"]),
+    bad: P(3, ["*knocks your answer off the table*", "*looks at the wall instead*", "*leaves. comes back. leaves*"]), ok: P(4, ["*slow blink*", "*one ear moves*", "*sits slightly closer*"]),
+    wow: P(5, ["...ok i can talk.", "finally. a smart one.", "i was not going to speak today."]), end: P(1, ["tell no one.", "now feed me.", "meow."]),
+    pops: ["cat hated that.", "cat tolerates you.", P(1, ["you got: a secret", "you got: responsibilities", "cat will deny this"])] },
+  { who: "swamp witch", hook: P(1, ["wrong answer = frog", "she only asks one question", "she turned the last guy into a frog"]), ask: P(2, ["answer or frog.", "one question. then maybe frog.", "careful with this one."]),
+    bad: P(3, ["i have six frogs who said that.", "ribbit practice starts now.", "so you want to be a frog."]), ok: P(4, ["fine. half frog.", "ok. just the legs.", "a tall frog, then."]),
+    wow: P(5, ["...where did you read that.", "even my book doesn't have that.", "who sent you."]), end: P(1, ["you're the witch now.", "take a frog. take two.", "fine. stay human."]),
+    pops: ["your legs feel green.", "witch is listening.", P(1, ["you got: a hat", "you got: greg (frog)", "you stayed human"])] },
+];
+const N = pick(NPCS, LOOK), KIND = N.who;
+
+// ---------- this Reel's look ----------
+const TH = pick([
+  { sky: "#7fb8e8", far: "#5a93c9", mid: "#3f7f4a", low: "#2f6238", box: "#23306b", sel: "#ffd9a0" },
+  { sky: "#e89a6a", far: "#b8604f", mid: "#6b3a4a", low: "#4a2738", box: "#4a1c33", sel: "#ffc4d4" },
+  { sky: "#2a2f63", far: "#3f4a8c", mid: "#24504f", low: "#17383a", box: "#0f4a48", sel: "#a8f0dc" },
+  { sky: "#8fcfb0", far: "#5fa58f", mid: "#8a6a34", low: "#62491f", box: "#3a2363", sel: "#d9c2ff" },
+  { sky: "#6a5a9c", far: "#4c3f7c", mid: "#3f5a2c", low: "#2b401d", box: "#4d2c10", sel: "#ffd08a" },
+], LOOK);
+document.body.style.setProperty("--box", TH.box); document.body.style.setProperty("--sel", TH.sel);
+
+// ---------- the script, in beats ----------
+// say: the NPC types a line; menu: the choices, where the cursor walks to `to` and presses at `press`
+const DROP = 20, END = 34, LAST = OUTRO === "card" ? END : END - 4;
+const SAY = [
+  { from: 0, to: 3.5, text: `${N.ask}\n${Q}.`, face: "flat", typed: true },
+  { from: 7, to: 10.5, text: N.bad, face: "bad", pop: N.pops[0] },
+  { from: 14, to: 17.5, text: N.ok, face: "ok", pop: N.pops[1] },
+  { from: 24.5, to: 26, text: "...", face: "wow" },
+  { from: 26, to: 30, text: N.wow, face: "wow" },
+  { from: 30, to: 99, text: N.end, face: "ok", pop: N.pops[2] },
+];
+const MENU = [
+  { from: 3.5, press: 6.5, to: 7, steps: [[3.5, 0]] },
+  { from: 10.5, press: 13.5, to: 14, steps: [[10.5, 0], [11.25, 1], [12, 2]], used: [0] },
+  { from: 17.5, press: DROP, to: 24.5, steps: [[17.5, 2], [18.25, 3]], used: [0, 2] },
+];
+const HEARTS = [[0, 2], [7, 1], [14, 3], [26, 5]];
+const g = Kit.grid(DROP, LAST, [7, 14, 26, 30].filter((b) => b < LAST));
+const at = g.at, DURATION = at(END) + (OUTRO === "card" ? 3 : 1);
+const cue = (b, kind, n = 0) => ({ t: +at(b).toFixed(3), kind, n });
+const SFX = g.sfx.concat(MENU.flatMap((m) => m.steps.slice(1).map(([b]) => cue(b, "tick")).concat(cue(m.press, "tickHi"))), SAY.filter((s) => s.pop).map((s) => cue(s.from + 1.25, "pop")));
+
+// ---------- the scene, a 135 x 240 pixel canvas (x8); the NPC stands behind the text box ----------
+const ctx = $("bg").getContext("2d");
+const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+const INK = "#120e1f";
+function place(t) {
+  R(0, 0, 135, 240, TH.sky);
+  if (KIND === "gate guard") { // castle wall and a wooden door
+    R(0, 0, 135, 240, TH.far);
+    for (let y = 0; y < 240; y += 10) for (let x = -10; x < 135; x += 20) { R(x + (y / 10 % 2) * 10, y, 19, 9, h3(x + 20, y, 1) > 0.6 ? TH.mid : TH.low); }
+    R(26, 58, 83, 100, INK); R(30, 62, 75, 100, "#5a3a1f");
+    for (let x = 30; x < 105; x += 15) R(x, 62, 1, 100, "#3d2614");
+    R(30, 84, 75, 4, "#8a8f9c"); R(30, 116, 75, 4, "#8a8f9c");
+    [8, 119].forEach((x, i) => { const f = Math.floor(t * 8 + i) % 2; R(x, 88, 8, 16, "#3d2614"); R(x - 1, 78 - f, 10, 10 + f, "#e0703f"); R(x + 2, 81 - f, 4, 6 + f, "#ffe08a"); });
+    return;
+  }
+  for (let i = 0; i < 5; i++) { // clouds drift
+    const x = ((h3(i, 1, 1) * 170 + t * (1 + i % 3)) % 175) - 30, y = 62 + h3(i, 2, 1) * 24;
+    R(x, y, 22, 4, TH.far); R(x + 5, y - 3, 11, 3, TH.far);
+  }
+  for (let x = 0; x < 135; x += 3) R(x, 100 - Math.round(7 * Math.sin(x / 17 + LOOK) + 4 * Math.sin(x / 7)), 3, 140, TH.far);
+  if (KIND === "old man") { // his house
+    R(80, 74, 50, 60, "#d9c08f"); R(80, 74, 50, 2, INK); for (let i = 0; i < 16; i++) R(76 + i * 1.6, 74 - i, 58 - i * 3.2, 1, i % 4 ? "#a8483a" : "#7d3029");
+    R(110, 84, 14, 13, INK); R(111, 85, 12, 11, "#ffe08a"); R(116, 85, 1, 11, INK);
+  } else if (KIND === "swamp witch") { // dead trees and a cauldron
+    [[12, 60], [118, 66]].forEach(([x, y], i) => { R(x, y, 6, 90, INK); R(x + (i ? -12 : 6), y + 14, 12, 3, INK); R(x + (i ? -12 : 15), y + 6, 3, 8, INK); R(x + (i ? 6 : -8), y + 28, 8, 3, INK); });
+    R(98, 108, 28, 24, INK); R(95, 105, 34, 5, "#3b3f48"); R(98, 103, 28, 3, "#a6e06a");
+    for (let i = 0; i < 4; i++) { const k = (t * 0.6 + i * 0.27) % 1; R(101 + i * 6, 101 - k * 26, 4 - k * 2, 4 - k * 2, "#a6e06a"); }
+  } else { // the cat's market stall
+    for (let x = 0; x < 135; x += 15) R(x, 58, 15, 14, x / 15 % 2 ? "#fbf6e9" : "#c9473f"); R(0, 72, 135, 2, INK);
+    R(4, 74, 4, 70, "#5a3a1f"); R(127, 74, 4, 70, "#5a3a1f");
+  }
+  R(0, 118, 135, 122, TH.mid);
+  for (let i = 0; i < 46; i++) R(h3(i, 5, 2) * 135, 120 + h3(i, 6, 2) * 118, 3, 1, TH.low);
+}
+function eyes(l, r, y, face, blink, iris) { // two eyes, their brows and what the face does with them
+  const wide = face === "wow", h = blink ? 1 : wide ? 8 : face === "bad" ? 3 : 5;
+  [l, r].forEach((x, i) => {
+    R(x - 1, y - (wide ? 3 : 0) - 1, 8, h + 2, INK); if (!blink) { R(x, y - (wide ? 3 : 0), 6, h, "#fbf6e9"); R(x + (face === "bad" ? 0 : 2), y + (wide ? 0 : 1), 2, Math.min(3, h - 1), iris || INK); }
+  });
+}
+function npc(t, face, talk) {
+  const y = Math.floor(t / Kit.B) % 2 + (face === "wow" && t < at(26.5) ? -3 : 0), x = 67, blink = t > 1 && (t + LOOK) % 2.9 < 0.12 && face !== "wow";
+  const m = talk && Math.floor(t * 9) % 2;
+  if (KIND === "old man") {
+    const robe = pick(["#6e4aa0", "#3f6fb5", "#8a5a2c"], LOOK, 1), hair = "#e6e2d6", skin = "#e8b48a";
+    R(x - 25, 109 + y, 50, 40, INK); R(x - 24, 110 + y, 48, 40, robe); R(x - 24, 110 + y, 6, 40, "rgba(0,0,0,.25)");
+    R(x - 16, 70 + y, 32, 40, INK); R(x - 15, 71 + y, 30, 32, skin);
+    R(x - 17, 78 + y, 4, 18, hair); R(x + 13, 78 + y, 4, 18, hair); R(x - 13, 68 + y, 26, 3, INK); R(x - 12, 69 + y, 24, 3, skin);
+    eyes(x - 10, x + 4, 84 + y, face, blink);
+    const br = face === "wow" ? -5 : face === "bad" ? 1 : 0; R(x - 12, 80 + br + y, 9, 3, hair); R(x + 3, 80 + br + y, 9, 3, hair);
+    R(x - 3, 89 + y, 6, 6, "#d1946a");
+    R(x - 15, 96 + y, 30, 14, hair); R(x - 11, 110 + y, 22, 9, hair); R(x - 6, 119 + y, 12, 7, hair); R(x - 8, 95 + y, 16, 3, "#cfc9b8");
+    if (m || face === "wow") R(x - 3, 99 + y, 6, face === "wow" ? 6 : 4, "#6b2a2a"); else R(x - 4, 100 + y, 8, 1, "#8f897a");
+  } else if (KIND === "gate guard") {
+    const plume = pick(["#e0523f", "#4fd6e0", "#f2c14e"], LOOK, 1), st = "#aeb6c6", dk = "#7a8296";
+    R(x + 31, 60, 3, 90, "#5a3a1f"); R(x + 28, 58, 9, 3, dk); R(x + 30, 50, 5, 8, "#d7dbe3");
+    R(x - 27, 109 + y, 54, 40, INK); R(x - 26, 110 + y, 52, 40, dk); R(x - 14, 110 + y, 28, 40, plume); R(x - 26, 110 + y, 12, 9, st); R(x + 14, 110 + y, 12, 9, st);
+    R(x - 18, 70 + y, 36, 41, INK); R(x - 17, 71 + y, 34, 39, st); R(x - 17, 71 + y, 5, 39, dk);
+    R(x - 3, 60 + y, 6, 12, plume); R(x + 2, 58 + y, 12, 6, plume);
+    R(x - 13, 82 + y, 26, 13, INK); eyes(x - 10, x + 4, 86 + y, face, blink);
+    const op = m || face === "wow" ? 3 : 0; for (let i = 0; i < 4; i++) R(x - 10 + i * 6, 100 + op + y, 2, 7, INK); R(x - 17, 97 + op + y, 34, 1, dk);
+  } else if (KIND === "cat") {
+    const fur = pick(["#e8954a", "#4a4a5c", "#e6dcc8"], LOOK, 1), dk = pick(["#b8662a", "#33333f", "#a8916a"], LOOK, 1), iris = "#2f7a3f";
+    const tail = Math.round(Math.sin(t * 3) * 3); R(x + 24, 98 + tail, 6, 40, INK); R(x + 25, 99 + tail, 4, 40, fur); R(x + 25, 99 + tail, 4, 7, dk);
+    R(x - 19, 107 + y, 38, 40, INK); R(x - 18, 108 + y, 36, 40, fur); R(x - 8, 110 + y, 16, 40, "#fbf6e9");
+    const ear = face === "bad" ? 4 : 0;
+    [[-22, 1], [10, -1]].forEach(([dx]) => { R(x + dx, 66 + ear + y, 12, 14, INK); R(x + dx + 1, 67 + ear + y, 10, 14, fur); R(x + dx + 4, 70 + ear + y, 4, 7, "#f0a0a0"); });
+    R(x - 24, 75 + y, 48, 34, INK); R(x - 23, 76 + y, 46, 32, fur);
+    [-6, -1, 4].forEach((dx) => R(x + dx, 76 + y, 3, 7, dk)); R(x - 23, 88 + y, 5, 2, dk); R(x + 18, 88 + y, 5, 2, dk);
+    eyes(x - 15, x + 9, 86 + y, face, blink || (face === "ok" && t < at(17.5) && t % 1.8 > 1), iris);
+    R(x - 7, 95 + y, 14, 10, "#fbf6e9"); R(x - 2, 95 + y, 4, 3, "#e07a8a"); R(x, 98 + y, 1, 2, INK);
+    if (m || face === "wow") R(x - 2, 100 + y, 5, 4, "#6b2a2a"); else R(x - 4, 100 + y, 9, 1, INK);
+    [-1, 1].forEach((s) => { R(x + (s < 0 ? -31 : 16), 96 + y, 15, 1, INK); R(x + (s < 0 ? -30 : 16), 100 + y, 14, 1, INK); });
+  } else {
+    const hat = pick(["#4a2a6e", "#1f4a44", "#6e1f3a"], LOOK, 1), skin = pick(["#9ac46a", "#8fb8a0", "#c4b46a"], LOOK, 1), hair = pick(["#d7dbe3", "#e0703f", "#2b2433"], LOOK, 2);
+    R(x - 25, 111 + y, 50, 40, INK); R(x - 24, 112 + y, 48, 40, hat); R(x - 3, 114 + y, 6, 6, "#f2c14e");
+    R(x - 22, 82 + y, 44, 34, INK); R(x - 21, 82 + y, 42, 33, hair);
+    R(x - 15, 78 + y, 30, 32, INK); R(x - 14, 78 + y, 28, 31, skin);
+    R(x - 30, 76 + y, 60, 6, INK); R(x - 29, 77 + y, 58, 4, hat);
+    for (let i = 0; i < 9; i++) { R(x - 17 + i * 1.8 - 1, 74 - i * 2.4 + y, 36 - i * 3.6, 3, INK); R(x - 17 + i * 1.8, 74 - i * 2.4 + y, 34 - i * 3.6, 3, i === 0 ? "#f2c14e" : hat); }
+    eyes(x - 10, x + 4, 87 + y, face, blink); if (face === "bad") { R(x - 11, 84 + y, 9, 2, INK); R(x + 2, 84 + y, 9, 2, INK); }
+    R(x - 1, 92 + y, 5, 7, "rgba(0,0,0,.25)"); R(x + 3, 97 + y, 2, 2, "#5a7a3a");
+    if (m || face === "wow") R(x - 4, 102 + y, 8, 4, "#4a1a2a"); else R(x - 5, 103 + y, 10, 1, INK);
+  }
+}
+
+// ---------- the words ----------
+const fit = (s, sizes) => sizes.find(([n]) => s.length <= n)[1];
+$("hook").firstElementChild.textContent = N.hook;
+$("quest").firstElementChild.textContent = "quest: " + Q;
+$("name").textContent = N.who;
+const rows = ANSWERS.map((a, i) => { const r = document.createElement("div"); r.className = "row"; r.style.top = 36 + i * 110 + "px"; $("menu").appendChild(r); return r; });
+const cur = document.createElement("div"); cur.id = "cur"; $("menu").appendChild(cur);
+const rowSize = (s) => fit(s, [[22, 84], [28, 68], [36, 54], [48, 42], [999, 34]]);
+const hearts = [0, 1, 2, 3, 4].map(() => { const c = document.createElement("canvas"); c.width = 9; c.height = 8; $("hearts").appendChild(c); return c; });
+function heart(c, on) {
+  const x = c.getContext("2d"), p = ["011000110", "111101111", "111111111", "111111111", "011111110", "001111100", "000111000", "000010000"];
+  x.clearRect(0, 0, 9, 8); x.fillStyle = on ? "#ff5a6e" : "#4a4560"; p.forEach((r, j) => [...r].forEach((v, i) => { if (+v) x.fillRect(i, j, 1, 1); }));
+}
+$("card").innerHTML = OUTRO === "card" ? Kit.card("new prompts every day") : "";
+$("game").insertAdjacentHTML("beforeend", OUTRO === "card" ? "" : `<div id="hd" style="position:absolute;left:0;right:0;top:-50px">${Kit.handle()}</div>`);
+
+function seek(t) {
+  const b = t / Kit.B, s = [...SAY].reverse().find((x) => b >= x.from), menu = MENU.find((m) => b >= m.from && b < m.to);
+  const face = b >= DROP && b < 24.5 ? "wow" : s.face, card = OUTRO === "card" && b >= END;
+  place(t);
+  const n = s.typed ? 999 : Math.floor((t - at(s.from)) * 34);
+  npc(t, face, !menu && (s.typed ? t < 1.3 : n < s.text.length));
+  if (card) R(0, 0, 135, 240, "rgba(18,14,31,.82)");
+  $("game").style.opacity = card ? 0 : 1;
+  // what they say, letter by letter (the first line is already up)
+  $("say").style.display = menu ? "none" : "block";
+  $("say").innerHTML = `${Kit.esc(s.text.slice(0, n))}<span style="opacity:0">${Kit.esc(s.text.slice(n))}</span>`;
+  $("say").style.fontSize = fit(s.text, [[30, 118], [60, 98], [90, 84], [999, 70]]) + "px";
+  $("more").style.opacity = !menu && n >= s.text.length && b < 30 && Math.floor(b * 2) % 2 ? 1 : 0;
+  // the menu
+  $("menu").style.display = menu ? "block" : "none";
+  if (menu) {
+    const sel = menu.steps.filter(([f]) => b >= f).pop()[1], open = menu.press === DROP && b >= DROP;
+    rows.forEach((r, i) => {
+      const hidden = i === 3 && !open, used = (menu.used || []).includes(i), gold = i === 3 && open;
+      r.textContent = hidden ? "???" : ANSWERS[i];
+      r.className = "row" + (gold ? " gold" : i === sel ? " on" : "") + (used && i !== sel ? " used" : "");
+      const sz = hidden ? 84 : rowSize(ANSWERS[i]); r.style.fontSize = (gold ? sz * 0.86 : sz) + "px";
+      const blink = i === sel && b >= menu.press && !gold && Math.floor(t * 14) % 2, x = clamp((t - at(DROP)) / 0.2);
+      r.style.visibility = blink ? "hidden" : "visible";
+      const shake = i === 3 && hidden && sel === 3 ? Math.round((h3(Math.floor(t * 20), 3, 1) - 0.5) * 12) : 0;
+      r.style.transform = gold ? `scale(${(1.35 - 0.31 * outBack(x) + 0.02 * g.punch(t)).toFixed(3)})` : `translateX(${shake}px)`;
+      if (i === 3) r.style.zIndex = gold ? 2 : 0;
+    });
+    cur.style.top = 62 + sel * 110 + "px"; cur.style.left = 46 + (Math.floor(b * 2) % 2) * 8 + "px"; cur.style.zIndex = 3; cur.style.opacity = open ? 0 : 1;
+  }
+  // "he will remember that."
+  const p = !menu && s.pop && b >= s.from + 1.25 ? clamp((t - at(s.from + 1.25)) / 0.18) : 0;
+  if (p) { $("pop").firstElementChild.textContent = s.pop; $("pop").firstElementChild.style.color = s.face === "bad" ? "#ff8f9c" : "#f2c14e"; }
+  $("pop").style.opacity = p; $("pop").style.transform = `translateY(${Math.round((1 - outBack(p)) * 30)}px)`;
+  const love = HEARTS.filter(([f]) => b >= f).pop(); hearts.forEach((c, i) => { heart(c, i < love[1]); c.style.transform = love[0] && t - at(love[0]) < 0.25 ? "scale(1.2)" : "none"; });
+  if ($("hd")) $("hd").style.opacity = b >= 30 ? 1 : 0;
+  const hit = t - at(DROP), sh = hit >= 0 && hit < 0.3 ? Math.round((h3(Math.floor(t * 30), 1, 2) - 0.5) * 24 * (1 - hit / 0.3)) : 0;
+  $("game").style.transform = `translateX(${sh}px)`;
+  $("flash").style.opacity = hit >= 0 && hit < 0.3 ? (0.45 * Math.exp(-hit * 12)).toFixed(3) : 0;
+  if (OUTRO === "card") slam($("card"), t, g, END, END + 9, 1.4);
+}
+
+window.REEL = { duration: DURATION, cover: at(9.5), sfx: SFX, peak: 0.5, seek(t) { seek(t); return true; } };
+document.fonts.ready.then(() => { REEL.seek(0); document.body.dataset.ready = "1"; });
+</script>
+</body>
+</html>

@@ -5,7 +5,7 @@
 //
 // It runs inside the Instagram cron (api/cron/ig-publish.js, three times a day), next to the
 // Instagram run and never in its way. Each run hands Buffer every Reel due within HORIZON, with the
-// Reel's own `at` as its exact posting time; a Reel already past `at` but still before `until` goes
+// Reel's own `at` as its exact posting time (YouTube: see timeOf); a Reel already past `at` but still before `until` goes
 // up at once, and one past `until` is skipped, the same rule Instagram follows. The next run asks
 // Buffer whether the scheduled ones really went up.
 //
@@ -53,6 +53,12 @@ function platformsOf(queue) {
   return Object.fromEntries(reels.map((p) => [p.id, best.get(dayOf(p)) === p ? PLATFORMS : ["tiktok"]]));
 }
 
+// When a copy goes up. TikTok follows Instagram. YouTube always posts at 13:00 UTC, whichever of the
+// day's Reels it gets: Buffer seems to count its 1-a-day limit over a rolling 24 hours (Dec 24, 2026: a
+// morning Reel was refused hours after an evening one), so an evening skit then a morning one would
+// lose the second. An evening Reel answers yesterday's prompt, so going up early gives nothing away.
+const timeOf = (p, platform) => Date.parse(platform === "youtube" ? p.at.slice(0, 10) + "T13:00:00Z" : p.at);
+
 // ---------- wording ----------
 
 // "Link in bio" means nothing on the other platforms, so captions point at the site instead.
@@ -82,11 +88,11 @@ function youtube(c) {
 
 // The createPost input for one Reel on one platform. Pure, for tests.
 function postInput(p, platform, channelId, assetId, now) {
-  const later = Date.parse(p.at) > now.getTime() + 120000;
+  const at = timeOf(p, platform), later = at > now.getTime() + 120000;
   const y = youtube(p.caption);
   return {
     channelId, schedulingType: "automatic",
-    ...(later ? { mode: "customScheduled", dueAt: new Date(p.at).toISOString() } : { mode: "shareNow" }),
+    ...(later ? { mode: "customScheduled", dueAt: new Date(at).toISOString() } : { mode: "shareNow" }),
     text: platform === "youtube" ? y.description : caption(p.caption),
     assets: [{ video: { id: assetId } }],
     metadata: platform === "youtube"
@@ -101,8 +107,8 @@ function postInput(p, platform, channelId, assetId, now) {
 function plan(queue, now, done, horizon = HORIZON) {
   const t = now.getTime(), due = [], missed = [], to = platformsOf(queue);
   for (const p of queue.filter((x) => x.video).sort((a, b) => Date.parse(a.at) - Date.parse(b.at))) {
-    const open = to[p.id].filter((f) => !done.has(f + ":" + p.id));
-    if (!open.length || Date.parse(p.at) > t + horizon) continue;
+    const open = to[p.id].filter((f) => !done.has(f + ":" + p.id) && timeOf(p, f) <= t + horizon);
+    if (!open.length) continue;
     (untilOf(p) <= t ? missed : due).push({ p, platforms: open });
   }
   return { due, missed };

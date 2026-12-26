@@ -1564,6 +1564,78 @@
    ],
    "from": "popular",
    "added": "2026-12-23"
+  },
+  {
+   "id": "1402414611942108",
+   "title": "The Good, the Bad and the Ugly",
+   "artist": "Luca Artioli, Cult Movie Orchestra",
+   "moods": [
+    "trending",
+    "epic",
+    "funny"
+   ],
+   "from": "popular",
+   "added": "2026-12-26"
+  },
+  {
+   "id": "492541762741731",
+   "title": "Secret Agent Symphony",
+   "artist": "Global Genius",
+   "moods": [
+    "trending",
+    "epic",
+    "funny"
+   ],
+   "from": "popular",
+   "added": "2026-12-26"
+  },
+  {
+   "id": "2271715946347145",
+   "title": "Pow Bang Zoom (Instrumental)",
+   "artist": "Janapriyan Levine",
+   "moods": [
+    "trending",
+    "hype",
+    "game"
+   ],
+   "from": "popular",
+   "added": "2026-12-26"
+  },
+  {
+   "id": "107291672351036",
+   "title": "Ready To Play (Instrumental)",
+   "artist": "Joe Kye",
+   "moods": [
+    "trending",
+    "funny",
+    "game"
+   ],
+   "from": "popular",
+   "added": "2026-12-26"
+  },
+  {
+   "id": "158735308154855",
+   "title": "Be My Lover",
+   "artist": "La Bouche",
+   "moods": [
+    "trending",
+    "pop",
+    "hype"
+   ],
+   "from": "popular",
+   "added": "2026-12-26"
+  },
+  {
+   "id": "356961051454562",
+   "title": "December, 1963 (Oh, What a Night)",
+   "artist": "Frankie Valli & The Four Seasons",
+   "moods": [
+    "trending",
+    "groove",
+    "pop"
+   ],
+   "from": "popular",
+   "added": "2026-12-26"
   }
  ],
  "deny": {
