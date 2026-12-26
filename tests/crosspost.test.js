@@ -134,6 +134,17 @@ test("YouTube gets one Reel a day, the skit when there is one; TikTok gets them 
   assert.deepStrictEqual(due.map((x) => [x.p.id, x.platforms.length]), [["a", 1], ["b", 2]]);
 });
 
+test("YouTube posts are always 24 hours apart, even when an evening skit is followed by a morning one", () => {
+  const q = [["a", "2026-12-28T13:00:00Z", "countdown"], ["b", "2026-12-28T22:00:00Z", "skit"], ["c", "2026-12-29T13:00:00Z", "skit-today"], ["d", "2026-12-29T22:00:00Z", "tierlist"]]
+    .map(([id, at, format]) => reel({ id, at, format, until: null }));
+  const now = new Date("2026-12-27T22:55:00Z"); // the evening run hands over the next morning's copies
+  const { due } = xp.plan(q, now, new Set());
+  assert.deepStrictEqual(due.map((x) => [x.p.id, x.platforms]), [["a", ["tiktok"]], ["b", ["youtube"]]]);
+  assert.strictEqual(xp.postInput(q[1], "youtube", "cy", "a1", now).dueAt, "2026-12-28T13:00:00.000Z");
+  assert.strictEqual(xp.postInput(q[2], "youtube", "cy", "a1", now).dueAt, "2026-12-29T13:00:00.000Z");
+  assert.strictEqual(xp.postInput(q[1], "tiktok", "ct", "a1", now).dueAt, "2026-12-28T22:00:00.000Z");
+});
+
 test("every queued Reel's wording fits TikTok and YouTube", () => {
   for (const p of QUEUE.filter((x) => x.video)) {
     const y = xp.youtube(p.caption), t = xp.caption(p.caption);
