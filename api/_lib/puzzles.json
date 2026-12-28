@@ -21561,7 +21561,7 @@
         [3, "Forge"],
         [3, "Domino", "Neena Thurman"],
         [3, "Mister Sinister", "Nathaniel Essex"],
-        [3, "Pyro", "St. John Allerdyce"],
+        [3, "Pyro", "St. John Allerdyce", "John Allerdyce"],
         [3, "Blob", "Fred Dukes"],
         [3, "Avalanche", "Dominic Petros"],
         [3, "Lady Deathstrike", "Yuriko Oyama"],
@@ -21665,7 +21665,12 @@
         [4, "Genesis", "Evan Sabahnur"],
         [4, "Changeling", "Kevin Sidney"],
         [4, "Wither"],
-        [4, "Monet St. Croix", "Monet"]
+        [4, "Monet St. Croix", "Monet"],
+        [4, "Benjamin Deeds", "Ben Deeds"],
+        [4, "Goldballs", "Fabio Medina"],
+        [4, "Tempus", "Eva Bell"],
+        [4, "Triage", "Christopher Muse"],
+        [4, "Hijack", "David Bond"]
       ], "no": [
         ["Spider-Man", "an Avenger, not an X-Man"],
         ["Thor", "an Avenger, not an X-Man"]
@@ -21686,7 +21691,7 @@
         [0, "Nagini"],
         [1, "Basilisk", "Slytherin's basilisk"],
         [1, "Jormungandr", "Midgard Serpent", "World Serpent", "Jormungand"],
-        [1, "The Serpent of Eden", "serpent", "serpent in the garden"],
+        [1, "The Serpent of Eden", "serpent", "serpent in the garden", "Satan", "Lucifer", "the devil"],
         [2, "Nag"],
         [2, "The Brazilian Boa Constrictor", "brazilian boa", "zoo snake"],
         [2, "The Hydra", "Lernaean Hydra", "hydra of lerna"],
@@ -21722,7 +21727,8 @@
         [4, "Ophion"],
         [4, "Yurlungur"],
         [4, "Sisiutl"],
-        [4, "Uktena"]
+        [4, "Uktena"],
+        [3, "Crowley", "Crawly", "Anthony J. Crowley"]
       ], "from": {
         "Kaa": "The Jungle Book",
         "Nagini": "Harry Potter",
@@ -21764,7 +21770,8 @@
         "Ophion": "Greek myth",
         "Yurlungur": "Aboriginal Australian myth",
         "Sisiutl": "Kwakwaka'wakw myth",
-        "Uktena": "Cherokee myth"
+        "Uktena": "Cherokee myth",
+        "Crowley": "Good Omens"
       }, "no": [
         ["Medusa", "a Gorgon with snakes for hair, not a snake"],
         ["Sir Hiss", "from Disney's Robin Hood film, not a book"],
@@ -21926,7 +21933,12 @@
         [4, "Dorotabo"],
         [4, "Okiku"],
         [4, "Oiwa"],
-        [4, "Kuzunoha"]
+        [4, "Kuzunoha"],
+        [1, "Ryu", "dragon", "Japanese dragon", "tatsu"],
+        [3, "Mizuchi", "water dragon"],
+        [3, "Seiryu", "Azure Dragon", "blue dragon"],
+        [3, "Nure-onna"],
+        [4, "Ikuchi"]
       ], "from": {
         "Kitsune": "fox spirit",
         "Kappa": "river imp",
@@ -22018,10 +22030,16 @@
         "Dorotabo": "mud field ghost",
         "Okiku": "plate-counting ghost",
         "Oiwa": "ghost of Yotsuya Kaidan",
-        "Kuzunoha": "fox wife"
+        "Kuzunoha": "fox wife",
+        "Ryu": "Japanese dragon",
+        "Mizuchi": "water dragon",
+        "Seiryu": "Azure Dragon of the east",
+        "Nure-onna": "snake with a woman's head",
+        "Ikuchi": "giant sea serpent"
       }, "no": [
         ["Momotaro", "a folk hero, not a creature"],
-        ["Godzilla", "a film monster, not folklore"]
+        ["Godzilla", "a film monster, not folklore"],
+        ["Yokai", "the word for all these creatures; name one kind"]
       ], "about": {
         "Kitsune": "fox",
         "Kappa": "water turtle",
@@ -22098,7 +22116,9 @@
         [4, "The King of the Copper Mountains"],
         [4, "The King's Curse"],
         [4, "The King's Peace"],
-        [4, "The King's Speech"]
+        [4, "The King's Speech"],
+        [2, "King", "King: A Street Story"],
+        [3, "King: A Life"]
       ], "no": [
         ["The Lion King", "a Disney film first, not a book"],
         ["Stephen King", "an author's name, not a title"]
@@ -24663,7 +24683,7 @@
   {"date": "2026-12-26", "prompts": [
       {"q": "Name a character in The Outsiders", "src": "S. E. Hinton", "rule": "Anyone in S. E. Hinton's The Outsiders, the book.", "people": true, "known": "Read in most US middle schools, plus the film and musical", "a": [
         [0, "Ponyboy Curtis", "Ponyboy", "Pony"],
-        [0, "Johnny Cade", "Johnny"],
+        [0, "Johnny Cade", "Johnny", "john"],
         [1, "Dallas Winston", "Dally"],
         [1, "Sodapop Curtis", "Sodapop", "Soda"],
         [1, "Darry Curtis", "Darrel Curtis"],
@@ -25869,7 +25889,29 @@
         [4, "A Separate Peace"],
         [4, "The Chosen"],
         [4, "The Eagle of the Ninth", "The Eagle"],
-        [4, "Johnny Tremain"]
+        [4, "Johnny Tremain"],
+        [3, "Dekada '70", "Dekada Setenta", "The Seventies"],
+        [4, "Bata, Bata... Pa'no Ka Ginawa?", "Bata Bata Paano Ka Ginawa", "Lea's Story"],
+        [4, "Bulaklak sa City Jail"],
+        [3, "Noli Me Tangere", "The Social Cancer", "Touch Me Not", "Noli"],
+        [4, "El Filibusterismo", "The Reign of Greed", "El Fili"],
+        [4, "Sa mga Kuko ng Liwanag", "Maynila sa mga Kuko ng Liwanag", "In the Claws of Light"],
+        [4, "Laro sa Baga"],
+        [4, "A Portrait of the Artist as Filipino", "Ang Larawan"],
+        [4, "The Summer Solstice", "Tatarin"],
+        [4, "Smaller and Smaller Circles"],
+        [4, "ABNKKBSNPLAko?!"],
+        [4, "Lumayo Ka Nga sa Akin"],
+        [4, "Ligo na U, Lapit na Me"],
+        [4, "Bakit Hindi Ka Crush ng Crush Mo?"],
+        [3, "Diary ng Panget"],
+        [3, "She's Dating the Gangster"],
+        [4, "Talk Back and You're Dead"],
+        [3, "Darna"],
+        [4, "Ang Panday", "Panday"],
+        [4, "Lastikman"],
+        [4, "Zsazsa Zaturnnah"],
+        [4, "Captain Barbell"]
       ], "from": {
         "300": "Frank Miller",
         "1408": "Stephen King",
@@ -26863,7 +26905,29 @@
         "Moll Flanders": "Daniel Defoe",
         "Gulliver's Travels": "Jonathan Swift",
         "Don Quixote": "Miguel de Cervantes",
-        "Inferno": "Dante Alighieri"
+        "Inferno": "Dante Alighieri",
+        "Dekada '70": "Lualhati Bautista; film 2002",
+        "Bata, Bata... Pa'no Ka Ginawa?": "Lualhati Bautista; film 1998",
+        "Bulaklak sa City Jail": "Lualhati Bautista; film 1984",
+        "Noli Me Tangere": "Jose Rizal; film 1961",
+        "El Filibusterismo": "Jose Rizal; film 1962",
+        "Sa mga Kuko ng Liwanag": "Edgardo M. Reyes; film 1975",
+        "Laro sa Baga": "Edgardo M. Reyes; film 2000",
+        "A Portrait of the Artist as Filipino": "Nick Joaquin play; film 1965",
+        "The Summer Solstice": "Nick Joaquin story; film Tatarin, 2001",
+        "Smaller and Smaller Circles": "F. H. Batacan; film 2017",
+        "ABNKKBSNPLAko?!": "Bob Ong; film 2014",
+        "Lumayo Ka Nga sa Akin": "Bob Ong; film 2016",
+        "Ligo na U, Lapit na Me": "Eros S. Atalia; film 2011",
+        "Bakit Hindi Ka Crush ng Crush Mo?": "Ramon Bautista; film 2012",
+        "Diary ng Panget": "Wattpad novel; film 2014",
+        "She's Dating the Gangster": "Bianca Bernardino; film 2014",
+        "Talk Back and You're Dead": "Wattpad novel; film 2014",
+        "Darna": "Mars Ravelo comic; film 1951",
+        "Ang Panday": "Carlo J. Caparas comic; film 1980",
+        "Lastikman": "Mars Ravelo comic; several films",
+        "Zsazsa Zaturnnah": "Carlo Vergara comic; film 2006",
+        "Captain Barbell": "Mars Ravelo comic; several films"
       }},
       {"q": "Name a king or queen from a book or fairy tale", "src": "Books, comics and myth", "rule": "A king or queen in a book, comic, fairy tale, play or legend. Emperors and empresses count, princesses don't.", "people": true, "known": "King Arthur, the Queen of Hearts and Narnia are known from films and games", "a": [
         [0, "King Arthur", "Arthur", "Arthur Pendragon", "Rey Arturo"],
@@ -28259,7 +28323,9 @@
         [4, "The Secret Lives of Color"],
         [4, "The Secrets We Kept"],
         [4, "The Secret Keeper"],
-        [4, "The Secret Life of Saeed"]
+        [4, "The Secret Life of Saeed"],
+        [2, "The Secret Life of Pets"],
+        [4, "The Secret Life of Pets 2"]
       ], "no": [
         ["The Secret of NIMH", "the film's title; the book is Mrs. Frisby and the Rats of NIMH"]
       ]}
@@ -40744,7 +40810,13 @@
         [4, "Lysbeth"],
         [4, "Marie"],
         [4, "Finished"],
-        [4, "Moonfleet"]
+        [4, "Moonfleet"],
+        [3, "Darna"],
+        [4, "Dyesebel"],
+        [4, "Trese"],
+        [4, "Dogeaters"],
+        [4, "Ilustrado"],
+        [4, "Insurrecto"]
       ], "from": {
         "300": "Frank Miller",
         "1408": "Stephen King",
@@ -42589,7 +42661,13 @@
         "Lysbeth": "Older novels and poems",
         "Marie": "Older novels and poems",
         "Finished": "Older novels and poems",
-        "Moonfleet": "Older novels and poems"
+        "Moonfleet": "Older novels and poems",
+        "Darna": "Mars Ravelo comic",
+        "Dyesebel": "Mars Ravelo comic",
+        "Trese": "Budjette Tan and Kajo Baldisimo",
+        "Dogeaters": "Jessica Hagedorn",
+        "Ilustrado": "Miguel Syjuco",
+        "Insurrecto": "Gina Apostol"
       }, "no": [
         ["The Hunger Games", "that's two words after The"],
         ["Harry Potter", "that's two words"],
@@ -45291,7 +45369,9 @@
         [3, "Dragon"],
         [3, "Dragonling"],
         [3, "The Last of the Dragons"],
-        [3, "Dragon Head"]
+        [3, "Dragon Head"],
+        [1, "Raya and the Last Dragon"],
+        [2, "Pete's Dragon"]
       ], "from": {
         "The Girl with the Dragon Tattoo": "Stieg Larsson",
         "How to Train Your Dragon": "Cressida Cowell",
@@ -45461,7 +45541,9 @@
         "Dragon": "Steven Brust",
         "Dragonling": "Jackie French Koller",
         "The Last of the Dragons": "E. Nesbit",
-        "Dragon Head": "Manga"
+        "Dragon Head": "Manga",
+        "Raya and the Last Dragon": "Disney junior novelization, 2021",
+        "Pete's Dragon": "Disney junior novel, 2016"
       }, "no": [
         ["The Hobbit", "has a dragon, but not in its title"],
         ["Eragon", "has a dragon, but not in its title"]
@@ -49191,7 +49273,9 @@
         [3, "ABC Warriors"],
         [4, "It Was the War of the Trenches"],
         [3, "War Stories"],
-        [3, "Warriors of the Storm"]
+        [3, "Warriors of the Storm"],
+        [3, "War for the Planet of the Apes"],
+        [2, "Captain America: Civil War"]
       ], "from": {
         "War and Peace": "Leo Tolstoy",
         "The War of the Worlds": "H. G. Wells",
@@ -49311,7 +49395,9 @@
         "ABC Warriors": "British comics",
         "It Was the War of the Trenches": "European comics",
         "War Stories": "Gordon Korman",
-        "Warriors of the Storm": "Bernard Cornwell"
+        "Warriors of the Storm": "Bernard Cornwell",
+        "War for the Planet of the Apes": "Greg Cox novelization, 2017",
+        "Captain America: Civil War": "Marvel junior novel, 2016"
       }, "no": [
         ["Number the Stars", "set in World War II, but war isn't in its title"]
       ]}
@@ -56573,7 +56659,9 @@
         [3, "A Little History of the World"],
         [3, "Riverworld", "Riverworld Saga"],
         [3, "The World in Winter"],
-        [3, "Beanworld"]
+        [3, "Beanworld"],
+        [1, "Jurassic World"],
+        [3, "Jurassic World: Fallen Kingdom"]
       ], "from": {
         "Brave New World": "Aldous Huxley",
         "The War of the Worlds": "H. G. Wells",
@@ -56693,7 +56781,9 @@
         "A Little History of the World": "Ernst Gombrich",
         "Riverworld": "Philip José Farmer",
         "The World in Winter": "John Christopher",
-        "Beanworld": "Graphic novels for kids and teens"
+        "Beanworld": "Graphic novels for kids and teens",
+        "Jurassic World": "David Lewman junior novelization, 2015",
+        "Jurassic World: Fallen Kingdom": "David Lewman junior novelization"
       }}
   ]},
   {"date": "2027-01-05", "prompts": [
@@ -63658,7 +63748,9 @@
         [4, "Fire Truck"],
         [4, "The Fire Chronicle"],
         [4, "Fire Sea"],
-        [4, "Fire Watch"]
+        [4, "Fire Watch"],
+        [4, "El Filibusterismo"],
+        [4, "Dekada '70"]
       ], "from": {
         "King Lear": "William Shakespeare",
         "Oedipus Rex": "Sophocles",
@@ -65063,7 +65155,9 @@
         "Fire Truck": "Peter Sis",
         "The Fire Chronicle": "John Stephens",
         "Fire Sea": "Margaret Weis and Tracy Hickman",
-        "Fire Watch": "Connie Willis"
+        "Fire Watch": "Connie Willis",
+        "El Filibusterismo": "Jose Rizal",
+        "Dekada '70": "Lualhati Bautista"
       }, "no": [
         ["Holes", "that's one word"],
         ["Twilight", "that's one word"],
@@ -84397,7 +84491,8 @@
         [4, "A Middle English Vocabulary"],
         [4, "Fire from Heaven"],
         [4, "Fire and Hemlock"],
-        [4, "Fire and Fury"]
+        [4, "Fire and Fury"],
+        [3, "Noli Me Tangere"]
       ], "from": {
         "Romeo and Juliet": "William Shakespeare",
         "Pride and Prejudice": "Jane Austen",
@@ -85283,7 +85378,8 @@
         "A Middle English Vocabulary": "J. R. R. Tolkien",
         "Fire from Heaven": "Mary Renault",
         "Fire and Hemlock": "Diana Wynne Jones",
-        "Fire and Fury": "Michael Wolff"
+        "Fire and Fury": "Michael Wolff",
+        "Noli Me Tangere": "Jose Rizal"
       }, "no": [
         ["Holes", "that's one word"],
         ["The Hunger Games", "that's two words after The"],
@@ -91639,7 +91735,18 @@
         [4, "All of Us Are Dead"],
         [4, "Sweet Home"],
         [4, "True Beauty"],
-        [4, "Hellbound"]
+        [4, "Hellbound"],
+        [3, "Trese"],
+        [3, "Darna"],
+        [4, "Dyesebel"],
+        [4, "Varga"],
+        [4, "Flash Bomba"],
+        [4, "Tiny Tony"],
+        [4, "Captain Boom", "Kapitan Boom"],
+        [4, "Maruja", "Nasaan Ka Maruja"],
+        [4, "Captain Barbell"],
+        [4, "Lastikman"],
+        [4, "Dragonna"]
       ], "from": {
         "Harry Potter": "J. K. Rowling",
         "Percy Jackson and the Olympians": "Rick Riordan",
@@ -92310,7 +92417,18 @@
         "All of Us Are Dead": "Joo Dong-geun",
         "Sweet Home": "Kim Carnby and Hwang Young-chan",
         "True Beauty": "Yaongyi",
-        "Hellbound": "Yeon Sang-ho and Choi Gyu-seok"
+        "Hellbound": "Yeon Sang-ho and Choi Gyu-seok",
+        "Trese": "Budjette Tan and Kajo Baldisimo comic",
+        "Darna": "Mars Ravelo comic",
+        "Dyesebel": "Mars Ravelo comic",
+        "Varga": "Mars Ravelo comic",
+        "Flash Bomba": "Mars Ravelo comic",
+        "Tiny Tony": "Mars Ravelo comic",
+        "Captain Boom": "Mars Ravelo comic",
+        "Maruja": "Mars Ravelo comic",
+        "Captain Barbell": "Mars Ravelo comic",
+        "Lastikman": "Mars Ravelo comic",
+        "Dragonna": "Mars Ravelo comic"
       }, "no": [
         ["Stranger Things", "the show came first"],
         ["SpongeBob SquarePants", "the show came first"],
@@ -92740,7 +92858,12 @@
         [4, "Harold, the Last of the Saxon Kings"],
         [4, "Dragons at Crumbling Castle"],
         [4, "Bernard Prince"],
-        [4, "Thieves & Kings"]
+        [4, "Thieves & Kings"],
+        [1, "The Lion King"],
+        [1, "The Princess and the Frog"],
+        [2, "King Kong"],
+        [2, "King", "King: A Street Story"],
+        [3, "King: A Life"]
       ], "from": {
         "King Lear": "William Shakespeare",
         "The Emperor's New Clothes": "Hans Christian Andersen",
@@ -92810,9 +92933,13 @@
         "Dragons at Crumbling Castle": "Terry Pratchett",
         "Bernard Prince": "European comics",
         "Thieves & Kings": "Early and small-press comics",
-        "A Game of Thrones": "George R. R. Martin"
+        "A Game of Thrones": "George R. R. Martin",
+        "The Lion King": "Disney novelization, Elizabeth Rudnick",
+        "The Princess and the Frog": "Disney junior novelization, Irene Trimble",
+        "King Kong": "Delos W. Lovelace, 1932",
+        "King": "John Berger",
+        "King: A Life": "Jonathan Eig"
       }, "no": [
-        ["The Lion King", "a Disney film first, not a book"],
         ["Stephen King", "an author's name, not a title"]
       ]},
       {"q": "Name a character with Mr., Mrs., Ms. or Miss in the name", "src": "Books, comics and cartoons", "rule": "Any character from a story usually called Mr., Mrs., Ms., Miss or Mister something. Real people don't count.", "people": true, "known": "Mr. Fox, Ms. Frizzle, Miss Trunchbull, Ms. Marvel, Mr. Darcy and all the Mr. Men", "a": [
