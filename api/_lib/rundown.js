@@ -171,7 +171,7 @@ async function checkHealth({ now = new Date(), igStatus, xpStatus, puzzlesLast, 
       if (bad.length) problems.push(`${bad.length} of ${mine.length} ${name} posts due in the last day didn't go up (${bad.map((p) => `${p.id}: ${p.error || p.state}`).join("; ")}).`);
       else if (mine.length) lines.push(`${name}: ${mine.filter((p) => p.state === "sent").length} of ${mine.length} confirmed up, the rest scheduled.`);
     }
-    const said = ((xpStatus.lastRun || {}).problems || []).filter((m) => / in Buffer|Buffer key/.test(m));
+    const said = ((xpStatus.lastRun || {}).problems || []).filter((m) => / in Buffer|Buffer key|Free plan/.test(m) && !problems.some((x) => x.includes(m.slice(m.indexOf(": ") + 2))));
     if (said.length) problems.push(said.join(" "));
   }
   // Runways
