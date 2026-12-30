@@ -132,7 +132,7 @@ async function shoot(page, data, file, type = "png") {
 // the settings skit.html can play in, for each slot (see sceneFor in main)
 const SKIT_SCENES = { today: ["court", "library", "diner", "lab", "kitchen", "class", "bedroom"], reveal: ["bridge", "vip", "gameshow", "dinner", "class", "bedroom", "lockers", "office"] };
 const PAGES = { loot: "loot.html", tierlist: "tierlist.html", bold: "bold.html", boss: "boss.html", rarer: "rarer.html", chat: "chat.html", skit: "skit.html", appraisal: "appraisal.html",
-  build: "build.html", planets: "planets.html", platform: "platform.html", huss: "huss.html", town: "town.html", speedrun: "speedrun.html", shift: "shift.html", texts: "texts.html", npc: "npc.html" };
+  build: "build.html", planets: "planets.html", platform: "platform.html", huss: "huss.html", town: "town.html", speedrun: "speedrun.html", shift: "shift.html", texts: "texts.html", npc: "npc.html", drivethru: "drivethru.html" };
 // Seconds of build-up cut from the front. These pages put their first answer on screen at 6 s, but the
 // average viewer had left by 5 to 8 s; the skits, which start on people talking, hold for 11. So the video
 // starts this far into the page, with the prompt already up and the first answer about 3 s away.
@@ -438,6 +438,18 @@ const FORMATS = {
         `${lowerFirst(p.q)}. what are you telling the ${who}? 👇`,
         `secret dialogue unlocked: ${picks[4]}. ${lowerFirst(p.q)}, what's your pick? 👇`,
       ], look), ...soft(look + 13), ``, "#deepshelf #booktok #rpg #npc #booktrivia"] };
+  } },
+  // Dec 30: a drive-thru that takes answers (social/drivethru.html). The first car orders
+  // the obvious one (sold out), then something that isn't a car orders the First Edition.
+  drivethru: { slot: "reveal", moods: ["funny", "trending"], ok: full, make: (p, iso, look) => {
+    const picks = picksOf(p, look + 4), who = pickL(["a horse", "a shopping cart", "a ufo", "a toy car"], look); // same order as RIDE in drivethru.html
+    return { title: `drive-thru (${who} orders the First Edition)`,
+      data: { kind: "drivethru", seed: numberOf(iso) + 210, look, q: p.q, picks },
+      caption: [pickL([
+        `the drive-thru is out of ${picks[0]}. ${lowerFirst(p.q)}, what are you ordering? 👇`,
+        `someone came through on ${who} and ordered ${picks[4]}. ${lowerFirst(p.q)} 👇`,
+        `${lowerFirst(p.q)}. you're at the speaker. there's a line behind you. go 👇`,
+      ], look), ...soft(look + 14), ``, "#deepshelf #booktok #drivethru #nightshift #booktrivia"] };
   } },
   // Dec 14: a speedrunner's split timer (social/speedrun.html). Each of yesterday's answers is a
   // split, the Paperback way behind pace ("everyone's route"); odd looks end on a gold First

@@ -1636,6 +1636,89 @@
    ],
    "from": "popular",
    "added": "2026-12-26"
+  },
+  {
+   "id": "832229768738606",
+   "title": "End of Beginning",
+   "artist": "Djo",
+   "moods": [
+    "trending",
+    "pop",
+    "groove"
+   ],
+   "from": "popular",
+   "added": "2026-12-30"
+  },
+  {
+   "id": "370698360073920",
+   "title": "Viva La Vida",
+   "artist": "Coldplay",
+   "moods": [
+    "trending",
+    "pop",
+    "epic"
+   ],
+   "from": "popular",
+   "added": "2026-12-30"
+  },
+  {
+   "id": "1213759944403168",
+   "title": "The Boy Who Lived (from \"Harry Potter and the Philosopher's Stone\")",
+   "artist": "Hans Zimmer, Kara Talve, Anže Rozman",
+   "moods": [
+    "trending",
+    "epic"
+   ],
+   "from": "popular",
+   "added": "2026-12-30"
+  },
+  {
+   "id": "2136966506961211",
+   "title": "Avengers: Doomsday End Credits (From \"Avengers: Doomsday\"/Score)",
+   "artist": "Alan Silvestri",
+   "moods": [
+    "trending",
+    "epic",
+    "hype"
+   ],
+   "from": "popular",
+   "added": "2026-12-30"
+  },
+  {
+   "id": "1166275563957646",
+   "title": "Anything Could Happen",
+   "artist": "Ellie Goulding",
+   "moods": [
+    "trending",
+    "pop",
+    "hype"
+   ],
+   "from": "popular",
+   "added": "2026-12-30"
+  },
+  {
+   "id": "3489381707982232",
+   "title": "Mirrors",
+   "artist": "Justin Timberlake",
+   "moods": [
+    "trending",
+    "pop",
+    "groove"
+   ],
+   "from": "popular",
+   "added": "2026-12-30"
+  },
+  {
+   "id": "185997028869125",
+   "title": "East Bound and Down",
+   "artist": "Jerry Reed",
+   "moods": [
+    "trending",
+    "funny",
+    "groove"
+   ],
+   "from": "popular",
+   "added": "2026-12-30"
   }
  ],
  "deny": {
@@ -1708,7 +1791,9 @@
   "1589469406086575": "Too Tired To Be Sad (Summer Islands): sad",
   "683474321384896": "Garam Baraf (Rapper Big Deal): rap, lyrics not verified clean",
   "461342583202821": "Teenage Karma (Corduroy Egg): not verified",
-  "2439523592879298": "Happy Hanukkah (Matisyahu): Hanukkah 2026 ended Dec 12, out of season"
+  "2439523592879298": "Happy Hanukkah (Matisyahu): Hanukkah 2026 ended Dec 12, out of season",
+  "1162230486265554": "Vintage December (Peaceful Reveries): December song, out of season after New Year",
+  "2297690564428211": "Little December Things (Peaceful Reveries): December song, out of season after New Year"
  },
  "used": {
   "158209132866603": "2026-12-04-1-prompt",

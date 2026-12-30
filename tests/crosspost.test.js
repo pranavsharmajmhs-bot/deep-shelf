@@ -161,5 +161,11 @@ test("the rundown flags cross-posts that failed, and only those", async () => {
   assert.ok(good.ok, good.problems.join());
   const bad = await rundown.checkHealth({ ...base, xpStatus: { configured: true, lastRun: { problems: ["TikTok needs reconnecting in Buffer."] }, posts: [post("tiktok", "waiting"), post("youtube", "error", { error: "too long" })] } });
   assert.match(bad.problems.join(" "), /TikTok posts.*YouTube posts.*too long.*reconnecting/);
+  // a plan-wide refusal shows even when no copy was due in the last day, and only once when one was
+  const refusal = "buffer refused the post: Automatic publishing to YouTube is not available on the Free plan right now.", lastRun = { problems: ["YouTube r2: " + refusal] };
+  for (const posts of [[post("tiktok", "sent")], [post("youtube", "waiting", { error: refusal })]]) {
+    const h = await rundown.checkHealth({ ...base, xpStatus: { configured: true, lastRun, posts } });
+    assert.strictEqual(h.problems.join(" ").split("Free plan").length, 2, h.problems.join(" "));
+  }
   assert.ok((await rundown.checkHealth({ ...base, xpStatus: { configured: false, posts: [] } })).ok);
 });

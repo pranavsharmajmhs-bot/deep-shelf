@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
+<style>
+  /* "Drive-thru": a drive-thru that takes answers instead of orders (1080 x 1920). The
+     minivan orders yesterday's obvious answer (sold out), the next car gets a decent one, then
+     something that isn't a car rolls up and orders the First Edition, and the worker on the speaker
+     loses it. A car is at the speaker and the worker is talking on frame one; the first order is in
+     by 2 s. Words sit between y 236 and 1530. Nothing moves on its own: render-posts.js calls
+     REEL.seek(t) for every frame. */
+  :root{--ink:#120e1f;--gold:#f2c14e;--white:#fbf6e9}
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{width:1080px;height:1920px;overflow:hidden;background:var(--ink);color:var(--white);font:400 60px/1 "Jersey 10",monospace;-webkit-font-smoothing:none;font-variant-ligatures:none;position:relative}
+  #bg{position:absolute;left:0;top:0;width:1080px;height:1920px;image-rendering:pixelated}
+  #game{position:absolute;inset:0}
+  #hook{position:absolute;left:0;right:0;top:236px;text-align:center;font-family:"Pixelify Sans",monospace;font-weight:700;font-size:58px;color:var(--gold)}
+  #hook span{display:inline-block;background:var(--ink);padding:6px 28px 14px}
+  #board{position:absolute;left:70px;right:70px;top:334px;height:300px;background:var(--box);box-shadow:0 0 0 8px var(--white),0 0 0 16px var(--ink),14px 26px 0 8px rgba(0,0,0,.4);text-align:center}
+  #q{position:absolute;left:30px;right:30px;top:6px;height:140px;display:flex;align-items:center;justify-content:center;text-wrap:balance}
+  #lcd{position:absolute;left:30px;right:30px;bottom:18px;height:134px;background:#0c1a14;box-shadow:inset 0 0 0 6px var(--ink);color:#8dffb0}
+  #lcd .l{position:absolute;left:24px;top:8px;font-size:46px;opacity:.75}
+  #lcd .st{position:absolute;right:24px;top:8px;font-size:50px}
+  #lcd .a{position:absolute;left:20px;right:20px;bottom:0;height:90px;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+  #lcd.gold{background:var(--gold);color:var(--ink)}
+  .bub{position:absolute;min-width:260px;max-width:900px;background:var(--white);color:var(--ink);padding:18px 36px 30px;box-shadow:0 0 0 8px var(--ink),12px 20px 0 4px rgba(0,0,0,.35);text-wrap:balance;opacity:0;line-height:.98}
+  .bub i{position:absolute;top:100%;width:32px;height:var(--th);background:var(--white);box-shadow:0 8px 0 0 var(--ink),8px 0 0 0 var(--ink),-8px 0 0 0 var(--ink)}
+  #spk{left:60px;background:var(--say)} #spk i{left:56px;background:var(--say)}
+  #drv{right:60px;text-align:center} #drv i{right:var(--tail)}
+  #drv.gold{background:var(--gold);font-family:"Pixelify Sans",monospace;font-weight:700} #drv.gold i{background:var(--gold)}
+  #card{position:absolute;left:40px;right:40px;top:620px;text-align:center;font-family:"Pixelify Sans",monospace;font-weight:700;line-height:1;opacity:0}
+  #flash{position:absolute;inset:0;background:#fff6dc;opacity:0}
+</style>
+</head>
+<body>
+<canvas id="bg" width="135" height="240"></canvas>
+<div id="game">
+  <div id="hook"><span></span></div>
+  <div id="board"><div id="q"></div><div id="lcd"><div class="l">your order</div><div class="st"></div><div class="a"></div></div></div>
+  <div class="bub" id="spk"><i></i><b style="font-weight:400"></b></div>
+  <div class="bub" id="drv"><i></i><b style="font-weight:inherit"></b></div>
+</div>
+<div id="card"></div>
+<div id="flash"></div>
+<script src="kit.js"></script>
+<script>
+// Data arrives as JSON in the URL hash:
+//   { kind: "drivethru", q, picks: [paperback, library, hardcover, signed, firstEdition], look, seed }
+const D = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+const { clamp, outBack, outCubic, slam, pick } = Kit;
+const $ = (id) => document.getElementById(id);
+const h3 = Kit.makeHash(D.seed);
+const LOOK = D.look ?? D.seed ?? 0, OUTRO = Kit.outro(LOOK);
+const lc = (s) => String(s).toLowerCase();
+const Q = lc(D.q).replace(/\.$/, ""), A = [D.picks[0], D.picks[2], D.picks[4]].map(lc);
+
+// ---------- this Reel's look ----------
+const P = (salt, list) => pick(list, LOOK, salt);
+const TH = pick([
+  { sky: "#1b1b42", far: "#2c2c63", wall: "#8a3b4a", trim: "#f2c14e", road: "#2b2b38", box: "#6e1f3a", say: "#ffd9a0" },
+  { sky: "#e88f6a", far: "#b8604f", wall: "#2f6f73", trim: "#fbf6e9", road: "#4a3a4a", day: 1, box: "#174a50", say: "#c9f2e4" },
+  { sky: "#0f2f3a", far: "#1c4a56", wall: "#d08a3a", trim: "#e0523f", road: "#1f2a30", box: "#7a3410", say: "#ffe08a" },
+  { sky: "#3f2a63", far: "#5a3f86", wall: "#4f8a4a", trim: "#ff9ac4", road: "#2a2140", box: "#23306b", say: "#ffc4d4" },
+  { sky: "#8fb8d8", far: "#6a93b8", wall: "#c94f3f", trim: "#fbf6e9", road: "#5a5f6b", day: 1, box: "#2f2f3f", say: "#d9c2ff" },
+], LOOK);
+["box", "say"].forEach((k) => document.body.style.setProperty("--" + k, TH[k]));
+// the last customer, same order as RIDES in render-posts.js; tail: how far from the right edge the bubble points
+const RIDE = pick([
+  { who: "horse", see: P(1, ["sir that's a horse.", "is that a horse.", "you can't bring a horse."]) },
+  { who: "shopping cart", see: P(1, ["ma'am that's a shopping cart.", "where's the rest of your car.", "did you walk here in that."]) },
+  { who: "ufo", see: P(1, ["ok that's not a honda.", "we don't validate spaceships.", "...is that street legal."]) },
+  { who: "toddler", see: P(1, ["how old are you.", "does your mom know you're here.", "that car is plastic."]) },
+], LOOK);
+
+// ---------- the script, in beats ----------
+const DROP = 22.5, END = 36, LAST = OUTRO === "card" ? END : END - 4;
+const SAY = [
+  { from: 0, to: 3, who: "spk", text: P(1, ["hi. can i take your answer.", "welcome in. what's your answer.", "go ahead with your answer."]) },
+  { from: 3, to: 6.5, who: "drv", text: P(2, ["uhh can i get", "yeah lemme get", "hi just the"]).replace(/ the$/, /^(the|an?) /.test(A[0]) ? "" : " the") + ` ${A[0]}`, order: 0 },
+  { from: 6.5, to: 10, who: "spk", text: P(3, ["we're out. everybody got that.", "that's the 4,000th one today.", "sir. literally everyone orders that."]) },
+  { from: 11.5, to: 14.5, who: "drv", text: A[1], order: 1 },
+  { from: 14.5, to: 17.5, who: "spk", text: P(4, ["ooh. ok. you've been here before.", "that's off the menu. i respect it.", "finally. somebody who reads."]) },
+  { from: 19, to: DROP, who: "spk", text: RIDE.see },
+  { from: DROP, to: 26.5, who: "drv", text: A[2], order: 2 },
+  { from: 26.5, to: 28, who: "spk", text: "..." },
+  { from: 28, to: 32, who: "spk", text: P(5, ["nobody has ever ordered that.", "i have to get my manager.", "there's no button for that."]) },
+  { from: 32, to: 99, who: "spk", text: P(1, ["pull forward. it's free.", "manager's crying. pull forward.", "ok. you work here now."]) },
+];
+const STATUS = [P(1, ["sold out", "x 4,113 today", "we're out"]), P(2, ["secret menu", "off menu", "nice"]), "first edition"];
+// each customer: when they arrive (null: already there) and when they pull away
+const CARS = [{ in: null, out: 9.5, kind: P(0, ["van", "sedan", "truck"]), c: P(1, ["#5f8fd0", "#c9c2b0", "#6fae6a", "#d0705f"]) },
+  { in: 10, out: 17, kind: P(1, ["van", "sedan", "truck"]), c: P(3, ["#5f8fd0", "#c9c2b0", "#6fae6a", "#d0705f"]) },
+  { in: 17.5, out: 1e9, kind: RIDE.who }];
+const g = Kit.grid(DROP, LAST, [6.5, 14.5, 28, 32].filter((b) => b < LAST));
+const at = g.at, DURATION = at(END) + (OUTRO === "card" ? 3 : 0.4);
+const cue = (b, kind, n = 0) => ({ t: +at(b).toFixed(3), kind, n });
+const SFX = g.sfx.concat([3, 11.5].map((b) => cue(b, "tickHi")), [19, 26.5].map((b) => cue(b, "pop")));
+
+// ---------- the scene, a 135 x 240 pixel canvas (x8) ----------
+const ctx = $("bg").getContext("2d"), INK = "#120e1f", ROAD = 190;
+const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+const wheel = (x, y, r, t, on) => { R(x - r, y - r + 2, r * 2, r * 2 - 4, INK); R(x - r + 2, y - r, r * 2 - 4, r * 2, INK); R(x - 3, y - 3, 6, 6, "#c9ccd6"); const s = on ? Math.floor(t * 14) % 2 : 0; R(x - (s ? 3 : 1), y - (s ? 1 : 3), s ? 6 : 2, s ? 2 : 6, "#7d8290"); };
+function place(t, talk) {
+  R(0, 0, 135, 240, TH.sky);
+  for (let i = 0; i < 26; i++) if (!TH.day && Math.floor(t * 1.5 + i * 0.7) % 5) R(h3(i, 1, 1) * 135, h3(i, 2, 1) * 128, 1, 1, "#fbf6e9");
+  for (let i = 0; i < 9; i++) { const h = 22 + h3(i, 3, 1) * 34; R(i * 16 - 3, 160 - h, 15, h, TH.far); for (let j = 0; j < 4; j++) if (h3(i, j, 5) > 0.45) R(i * 16 + (j % 2) * 6, 165 - h + (j >> 1) * 8, 3, 4, "#ffe08a"); }
+  // the restaurant: striped awning, a lit window with the worker in it
+  R(58, 118, 77, ROAD - 118, INK); R(59, 119, 76, ROAD - 119, TH.wall); for (let y = 126; y < ROAD; y += 8) R(59, y, 76, 1, "rgba(0,0,0,.18)");
+  for (let i = 0; i < 10; i++) R(56 + i * 8, 116, 8, 7 + (i % 2), i % 2 ? TH.trim : "#fbf6e9"); R(56, 115, 79, 1, INK);
+  // road
+  R(0, ROAD, 135, 56, TH.road); R(0, ROAD, 135, 2, "#c9c2b0"); for (let i = 0; i < 5; i++) R(i * 32 - 4, 218, 18, 3, "#e6d27a");
+  // the board's legs and the speaker box
+  R(10, 80, 4, ROAD - 80, INK); R(121, 80, 4, 38, INK);
+  const j = talk ? Math.floor(t * 16) % 2 : 0;
+  R(17, 158, 4, ROAD - 157, INK); R(8, 132 - j, 23, 30, INK); R(9, 133 - j, 21, 28, "#8a8f9c"); R(11, 135 - j, 17, 15, "#3b3f48");
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 5; x++) R(12 + x * 3.2, 137 - j + y * 3.4, 2, 2, talk ? TH.say : "#6b707d");
+  R(12, 154 - j, 4, 4, talk ? "#8dffb0" : "#e0523f"); R(19, 155 - j, 9, 2, INK);
+  if (talk) [0, 1].forEach((i) => { const d = (Math.floor(t * 6) + i) % 2; R(33 + i * 4, 139 - i * 2, 1, 8 + i * 4, d ? TH.say : "rgba(0,0,0,0)"); });
+}
+function head(x, y, skin, hair, blink, open, o = {}) { // facing left
+  R(x - 1, y - 1, 15, 16, INK); R(x, y, 13, 14, skin); R(x, y - 2, 14, 5, hair); R(x + 9, y + 2, 5, o.long ? 14 : 6, hair);
+  if (o.cap) { R(x - 5, y + 1, 8, 2, o.cap); R(x, y - 3, 13, 5, o.cap); }
+  R(x + 2, y + 5, 2, blink ? 1 : 3, INK); R(x + 7, y + 5, 2, blink ? 1 : 3, INK); R(x + 2, y + 10, 5, open ? 3 : 1, open ? "#6b2a2a" : INK);
+}
+const SK = ["#e8b98c", "#8a5a3a", "#f0cfa8", "#b98050"], HR = ["#3a2418", "#d8a84a", "#1c1a26", "#a8483a"];
+function ride(i, x, t, moving, open) {
+  const c = CARS[i], k = c.kind, y = ROAD + 4 + (moving ? 0 : Math.floor(t * 9) % 2 && i < 2 ? -1 : 0), blink = (t + i) % 2.7 < 0.12;
+  const skin = pick(SK, LOOK, i), hair = pick(HR, LOOK, i * 2 + 1);
+  if (k === "van" || k === "sedan" || k === "truck") {
+    const w = 78, top = 48, cab = k === "van" ? 60 : k === "sedan" ? 42 : 32, cx = x + (k === "van" ? 10 : 15), dk = "rgba(0,0,0,.25)";
+    R(cx - 1, y - top, cab + 2, 26, INK); R(cx, y - top + 1, cab, 25, c.c);                       // cab
+    R(x - 1, y - 25, w + 2, 22, INK); R(x, y - 24, w, 20, c.c); R(x, y - 10, w, 6, dk);              // body
+    if (k === "truck") { R(x + 47, y - 24, 30, 6, INK); R(x + 49, y - 32, 12, 9, "#a8763f"); R(x + 62, y - 29, 10, 6, "#8a5a2a"); }
+    R(cx + 4, y - top + 4, 23, 19, "#24314f"); head(cx + 8, y - top + 8, skin, hair, blink, open, { cap: i ? null : pick(["#e0523f", null, "#3f7f4a"], LOOK), long: i === 1 }); R(cx + 4, y - 25, 23, 2, INK); R(cx + 4, y - 24, 23, 6, c.c);
+    if (cab > 36) R(cx + 31, y - top + 4, cab - 35, 16, "#24314f");
+    R(x, y - 21, 5, 5, "#ffe9a8"); R(x + w - 4, y - 21, 4, 6, "#e0523f"); R(x - 3, y - 8, 6, 4, "#c9ccd6"); R(cx + 30, y - 17, 6, 2, INK);
+    if (!moving || i < 2) { const n = Math.floor(t * 6) % 3; R(x + w + 3 + n * 3, y - 8 - n * 2, 4 + n, 4 + n, "rgba(230,230,240," + (0.5 - n * 0.14) + ")"); }
+    wheel(x + 15, y - 1, 8, t, moving); wheel(x + 62, y - 1, 8, t, moving);
+  } else if (k === "horse") {
+    const f = pick(["#8a5a35", "#d9d2c4", "#4a3a3a"], LOOK, 2), d = pick(["#3d2614", "#8a8478", "#1c1620"], LOOK, 2), s = moving ? Math.floor(t * 10) % 2 : 0;
+    [[24, s], [33, 1 - s], [60, s], [68, 1 - s]].forEach(([lx, u]) => { R(x + lx - 1, y - 24, 8, 24 - u * 3, INK); R(x + lx, y - 24, 6, 20 - u * 3, f); });
+    R(x + 19, y - 45, 58, 24, INK); R(x + 20, y - 44, 56, 22, f); R(x + 75, y - 43, 6, 24 + s * 2, d);   // body, tail
+    R(x + 10, y - 63, 18, 30, INK); R(x + 11, y - 62, 16, 30, f); R(x + 23, y - 65, 6, 30, d);             // neck, mane
+    R(x - 5, y - 67, 26, 16, INK); R(x - 4, y - 66, 24, 14, f); R(x - 4, y - 59, 7, 7, "#e0b9a0"); R(x + 14, y - 71, 4, 6, f); R(x + 8, y - 63, 3, blink ? 1 : 3, INK); R(x - 2, y - 57, 2, 2, INK);
+    R(x + 4, y - 66, 2, 14, "#c94f3f"); R(x + 5, y - 55, 38, 1, "#c94f3f");
+    const by = y - 62; R(x + 40, by, 18, 24, INK); R(x + 41, by, 16, 23, "#5a6fb0"); R(x + 34, by + 6, 10, 4, skin); R(x + 45, y - 40, 9, 18, "#3a4468"); R(x + 42, y - 24, 12, 5, INK);
+    head(x + 42, by - 15, skin, hair, false, open); R(x + 36, by - 17, 26, 3, INK); R(x + 42, by - 23, 14, 7, "#7a4a24"); R(x + 37, by - 17, 24, 2, "#7a4a24"); // cowboy hat
+  } else if (k === "shopping cart") {
+    const m = "#aeb4c4"; R(x + 28, y - 62, 24, 40, INK); R(x + 29, y - 61, 22, 38, pick(["#c94f7f", "#4f8a9c", "#8a6fc0"], LOOK, 1)); R(x + 18, y - 48, 14, 5, skin);
+    head(x + 33, y - 77, skin, hair, blink, open, { long: true });
+    R(x + 5, y - 44, 64, 3, INK); for (let i2 = 0; i2 < 10; i2++) R(x + 7 + i2 * 6 + 0, y - 42, 2, 26, m); for (let j = 0; j < 4; j++) R(x + 7, y - 42 + j * 8, 58, 2, m);
+    R(x + 6, y - 15, 60, 3, INK); R(x + 66, y - 52, 3, 40, INK); R(x + 66, y - 53, 12, 4, "#e0523f");
+    R(x + 54, y - 54, 10, 12, "#c9a24a"); R(x + 10, y - 53, 9, 11, "#6fae6a"); wheel(x + 14, y - 5, 5, t, moving); wheel(x + 60, y - 5, 5, t, moving);
+  } else if (k === "ufo") {
+    const u = y - 18 + Math.round(Math.sin(t * 3) * 2); for (let i2 = 0; i2 < 16; i2++) R(x + 24 - i2 * 0.6, u + 6 + i2, 32 + i2 * 1.2, 1, `rgba(160,255,190,${0.45 - i2 * 0.025})`);
+    R(x + 19, u - 45, 42, 30, INK); R(x + 23, u - 49, 34, 6, INK); R(x + 20, u - 44, 40, 28, "#3f6f8a"); R(x + 24, u - 48, 32, 5, "#3f6f8a");
+    R(x + 29, u - 41, 22, 18, "#8fe06a"); R(x + 33, u - 24, 14, 10, "#8fe06a"); R(x + 31, u - 35, 7, blink ? 1 : 7, INK); R(x + 42, u - 35, 7, blink ? 1 : 7, INK); if (!blink) { R(x + 32, u - 34, 2, 2, "#fbf6e9"); R(x + 43, u - 34, 2, 2, "#fbf6e9"); } R(x + 37, u - 25, 5, open ? 3 : 1, INK);
+    R(x + 22, u - 42, 3, 12, "rgba(255,255,255,.4)");
+    R(x + 2, u - 16, 76, 14, INK); R(x + 8, u - 19, 64, 22, INK); R(x + 3, u - 15, 74, 12, "#c9ccd6"); R(x + 9, u - 18, 62, 20, "#c9ccd6"); R(x + 9, u - 4, 62, 6, "#8a8f9c");
+    for (let i2 = 0; i2 < 7; i2++) R(x + 10 + i2 * 9, u - 10, 5, 4, (Math.floor(t * 5) + i2) % 3 ? "#e0523f" : "#ffe08a");
+  } else {
+    const p = pick(["#e0523f", "#f28fb8", "#f2c14e"], LOOK, 1);
+    R(x + 26, y - 48, 22, 26, INK); R(x + 27, y - 47, 20, 25, "#7fb0ff"); R(x + 16, y - 36, 14, 4, "#f0cfa8");
+    const hy = y - 68; R(x + 24, hy - 1, 23, 22, INK); R(x + 25, hy, 21, 20, "#f0cfa8"); R(x + 25, hy, 21, 3, "#d8a84a"); R(x + 34, hy - 5, 4, 5, "#d8a84a"); R(x + 29, hy + 8, 3, blink ? 1 : 4, INK); R(x + 38, hy + 8, 3, blink ? 1 : 4, INK); R(x + 26, hy + 13, 4, 2, "#f0a0a0"); R(x + 41, hy + 13, 4, 2, "#f0a0a0"); R(x + 32, hy + 15, 6, open ? 4 : 1, open ? "#6b2a2a" : INK);
+    R(x + 3, y - 27, 68, 22, INK); R(x + 4, y - 26, 66, 20, p); R(x + 58, y - 75, 5, 50, INK); R(x + 59, y - 74, 3, 49, p); R(x + 10, y - 79, 53, 5, INK); R(x + 11, y - 78, 51, 3, "#f2c14e"); R(x + 11, y - 74, 3, 48, p);
+    R(x + 15, y - 40, 3, 14, INK); R(x + 6, y - 21, 6, 6, "#fbf6e9"); R(x + 8, y - 19, 3, 3, INK); R(x + 5, y - 11, 12, 2, INK); R(x + 28, y - 23, 20, 14, "rgba(0,0,0,.2)");
+    wheel(x + 17, y - 1, 8, t, moving); wheel(x + 57, y - 1, 8, t, moving);
+  }
+}
+
+// ---------- the words ----------
+const fit = (s, sizes) => sizes.find(([n]) => s.length <= n)[1];
+$("hook").firstElementChild.textContent = P(2, ["drive-thru rule: order something rare", "this drive-thru only takes answers", "worst shift at the drive-thru"]);
+$("hook").firstElementChild.style.fontSize = fit($("hook").textContent.trim(), [[30, 62], [38, 50], [99, 44]]) + "px";
+$("q").textContent = Q; $("q").style.fontSize = fit(Q, [[24, 104], [36, 72], [64, 64], [999, 52]]) + "px";
+$("card").innerHTML = OUTRO === "card" ? Kit.card("new prompts every day") : "";
+$("game").insertAdjacentHTML("beforeend", OUTRO === "card" ? "" : `<div id="hd" style="position:absolute;left:0;right:0;top:90px">${Kit.handle()}</div>`);
+const TAIL = { horse: "220px", "shopping cart": "270px", ufo: "270px", toddler: "310px" }[RIDE.who];
+// bubbles sit just above whoever is at the speaker: the y of a bubble's bottom edge, and a tail that
+// reaches down to the driver, or to the speaker box (y 1104)
+const LOW = { horse: 850, "shopping cart": 890, ufo: 975, toddler: 885 }[RIDE.who];
+const lcd = $("lcd"), PARK = 47;
+
+function seek(t) {
+  const b = t / Kit.B, s = SAY.find((x) => b >= x.from && b < x.to), card = OUTRO === "card" && b >= END;
+  place(t, !!s && s.who === "spk" && s.text !== "..." && t - at(s.from) < 1.3);
+  CARS.forEach((c, i) => {
+    const a = c.in === null ? 1 : clamp((b - c.in) / 1.5), o = clamp((b - c.out) / 1.6);
+    if (a <= 0 || o >= 1) return;
+    const x = PARK + (1 - outCubic(a)) * 100 - o * o * 140;
+    ride(i, x, t, a < 0.95 || o > 0, !!s && s.who === "drv" && t - at(s.from) < 1.1 && Math.floor(t * 9) % 2 === 0);
+  });
+  if (card) R(0, 0, 135, 240, "rgba(18,14,31,.82)");
+  $("game").style.opacity = card ? 0 : 1;
+  // the bubbles
+  ["spk", "drv"].forEach((id) => {
+    const el = $(id), on = s && s.who === id; el.style.opacity = on ? 1 : 0; if (!on) return;
+    const x = s.from ? clamp((t - at(s.from)) / 0.2) : 1, gold = s.order === 2;
+    el.lastElementChild.textContent = s.text; el.classList.toggle("gold", gold);
+    el.style.fontSize = fit(s.text, [[4, 130], [16, 116], [20, 100], [44, 78], [56, 70], [999, 58]]) * (gold ? 0.92 : 1) + "px";
+    const third = b >= 19, y = third ? LOW : 1070;
+    el.style.bottom = 1920 - y + "px"; el.style.setProperty("--th", (id === "spk" ? 1090 - y : third ? 24 : 90) + "px"); el.style.setProperty("--tail", third ? TAIL : "390px");
+    el.style.transformOrigin = id === "spk" ? "60px 100%" : "80% 100%";
+    el.style.transform = `scale(${(0.6 + 0.4 * outBack(x) + (gold ? 0.03 * g.punch(t) : 0)).toFixed(3)})`;
+  });
+  // the order screen
+  const o = [...SAY].reverse().find((x) => x.order !== undefined && b >= x.from + (x.order === 2 ? 0 : 1)), next = o && o.order < 2 && b >= CARS[o.order].out + 0.8;
+  const idle = !o || next, txt = idle ? (Math.floor(b * 2) % 2 ? "_" : "") : A[o.order];
+  lcd.className = !idle && o.order === 2 ? "gold" : "";
+  lcd.querySelector(".a").textContent = txt; lcd.querySelector(".a").style.fontSize = fit(txt, [[20, 88], [26, 76], [34, 60], [48, 46], [999, 36]]) + "px";
+  const st = lcd.querySelector(".st"), show = !idle && (o.order === 2 || b >= (o.order ? 14.5 : 6.5));
+  st.textContent = show ? STATUS[o.order] : ""; st.style.color = idle ? "" : ["#ff8f7a", "#f2c14e", INK][o.order];
+  if ($("hd")) $("hd").style.opacity = b >= 32 ? 1 : 0;
+  const hit = t - at(DROP), sh = hit >= 0 && hit < 0.3 ? Math.round((h3(Math.floor(t * 30), 1, 2) - 0.5) * 24 * (1 - hit / 0.3)) : 0;
+  $("game").style.transform = `translateX(${sh}px)`;
+  $("flash").style.opacity = hit >= 0 && hit < 0.3 ? (0.45 * Math.exp(-hit * 12)).toFixed(3) : 0;
+  if (OUTRO === "card") slam($("card"), t, g, END, END + 9, 1.4);
+}
+
+window.REEL = { duration: DURATION, cover: at(21), sfx: SFX, peak: 0.5, seek(t) { seek(t); return true; } };
+document.fonts.ready.then(() => { REEL.seek(0); document.body.dataset.ready = "1"; });
+</script>
+</body>
+</html>
